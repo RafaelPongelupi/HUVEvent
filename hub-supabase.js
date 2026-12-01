@@ -1,0 +1,516 @@
+/* =====================================================================
+   HUB de Eventos · Camada Supabase
+   Fornece ao HUB as mesmas peças que ele usava dentro do Claude
+   (window.claude.use: db, user, sample, assets, downloads), agora
+   ligadas ao Supabase: banco, login, arquivos e IA.
+   Também cuida da tela de login, "esqueci minha senha", convite e "Sair".
+   ===================================================================== */
+(function () {
+  'use strict';
+  const CFG = window.HUB_CONFIG || {};
+  const TIPO_LINK = (/[#&]type=(invite|recovery|signup|magiclink)/.exec(location.hash) || [])[1] || null;
+  const ERRO_LINK = (/[#&]error_description=([^&]+)/.exec(location.hash) || [])[1] || null;
+
+  if (!window.supabase || !CFG.supabaseUrl || !CFG.supabaseKey) {
+    document.addEventListener('DOMContentLoaded', () => {
+      document.body.innerHTML = '<p style="font:16px system-ui;padding:40px">Configuração do HUB incompleta (config.js).</p>';
+    });
+    return;
+  }
+
+  const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' },
+    realtime: { params: { eventsPerSecond: 20 } }
+  });
+  window.HUB_SB = sb;
+  const BUCKET = CFG.bucket || 'arquivos';
+
+  /* ------------------------------------------------------------------
+     Utilitários
+     ------------------------------------------------------------------ */
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  const ehObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  function juntar(a, b) {               // mesma regra do servidor: objetos se juntam, o resto substitui
+    if (!ehObj(a) || !ehObj(b)) return clone(b);
+    const out = clone(a);
+    for (const k of Object.keys(b)) out[k] = ehObj(out[k]) && ehObj(b[k]) ? juntar(out[k], b[k]) : clone(b[k]);
+    return out;
+  }
+  function erro(code, message) { const e = new Error(message || code); e.code = code; return e; }
+  function mapErr(e) {
+    if (!e) return erro('unavailable');
+    if (e.code && ['invalid_argument', 'unavailable', 'quota_exceeded', 'rate_limited', 'revoked'].includes(e.code)) return e;
+    const msg = e.message || String(e);
+    if (/fetch|network|Failed to fetch|timeout|ECONN/i.test(msg)) return erro('unavailable', msg);
+    if (e.code === '42501' || e.code === 'P0002' || /row-level security|permission|nao_encontrado/i.test(msg)) return erro('invalid_argument', msg);
+    if (e.code === '53100' || /disk|quota|exceed/i.test(msg)) return erro('quota_exceeded', msg);
+    if (e.status >= 500) return erro('unavailable', msg);
+    return erro('invalid_argument', msg);
+  }
+  async function tentar(fn) {           // uma nova tentativa em falha passageira de rede
+    try { return await fn(); }
+    catch (e) {
+      const m = mapErr(e);
+      if (m.code !== 'unavailable') throw m;
+      await new Promise(r => setTimeout(r, 400 + Math.random() * 600));
+      try { return await fn(); } catch (e2) { throw mapErr(e2); }
+    }
+  }
+  function partes(path) {
+    const s = String(path || '').split('/').filter(Boolean);
+    if (!s.length) throw new TypeError('caminho vazio');
+    return s;
+  }
+
+  /* ------------------------------------------------------------------
+     Banco de dados (mesma interface que o HUB já usava)
+     ------------------------------------------------------------------ */
+  const COLS = new Map();               // col -> {docs: Map(id -> {data, version}), carregado, ouvintes:Set, carregando}
+  const CONSULTAS = new Set();          // consultas com filtro/ordem/limite que estão sendo ouvidas
+  const DOC_OUVINTES = new Map();       // 'col/id' -> Set(fn)
+
+  function estadoCol(col) {
+    let st = COLS.get(col);
+    if (!st) { st = { docs: new Map(), carregado: false, ouvintes: new Set(), carregando: null }; COLS.set(col, st); }
+    return st;
+  }
+  function snapDoc(id, reg, pend) {
+    const data = reg ? reg.data : undefined;
+    return { id, exists: !!reg, data: () => data, metadata: { fromCache: false, hasPendingWrites: !!pend } };
+  }
+  function snapLista(regs, pend) {
+    const docs = regs.map(([id, reg]) => snapDoc(id, reg, pend));
+    return { docs, size: docs.length, empty: !docs.length, docChanges: () => docs.map((d, i) => ({ type: 'added', doc: d, oldIndex: -1, newIndex: i })), metadata: { fromCache: false, hasPendingWrites: !!pend } };
+  }
+  const ordenarId = m => [...m.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+
+  function passa(data, w) {
+    const v = data ? data[w.f] : undefined;
+    switch (w.op) {
+      case '==': return v === w.v;
+      case '!=': return v !== w.v;
+      case '<': return v < w.v;
+      case '<=': return v <= w.v;
+      case '>': return v > w.v;
+      case '>=': return v >= w.v;
+      case 'in': return Array.isArray(w.v) && w.v.includes(v);
+      case 'not-in': return Array.isArray(w.v) && !w.v.includes(v);
+      case 'array-contains': return Array.isArray(v) && v.includes(w.v);
+      default: return true;
+    }
+  }
+
+  async function buscar(col, q) {       // lê do servidor, em páginas de 1000
+    q = q || { wh: [], ord: null, lim: 0 };
+    const out = []; const passo = 1000; let de = 0;
+    for (;;) {
+      let r = sb.from('docs').select('id,data,version').eq('col', col);
+      for (const w of q.wh) if (w.op === '==' && typeof w.v === 'string') r = r.eq('data->>' + w.f, w.v);
+      r = q.ord ? r.order('data->' + q.ord.f, { ascending: q.ord.dir !== 'desc', nullsFirst: false }).order('id') : r.order('id');
+      const n = q.lim ? Math.min(passo, q.lim - out.length) : passo;
+      r = r.range(de, de + n - 1);
+      const { data, error } = await r;
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < n || (q.lim && out.length >= q.lim)) break;
+      de += n;
+    }
+    return out.filter(row => q.wh.every(w => passa(row.data, w)));
+  }
+
+  async function carregarCol(col, forcar) {
+    const st = estadoCol(col);
+    if (st.carregado && !forcar) return st;
+    if (st.carregando) return st.carregando;
+    st.carregando = (async () => {
+      try {
+        const rows = await tentar(() => buscar(col));
+        const m = new Map(); rows.forEach(r => m.set(r.id, { data: r.data, version: r.version }));
+        st.docs = m; st.carregado = true;
+        avisarCol(col);
+        return st;
+      } finally { st.carregando = null; }
+    })();
+    return st.carregando;
+  }
+
+  function avisarCol(col, pend) {
+    const st = COLS.get(col); if (!st) return;
+    if (st.ouvintes.size) { const s = snapLista(ordenarId(st.docs), pend); st.ouvintes.forEach(o => { try { o.next(s); } catch (e) { console.error(e); } }); }
+    CONSULTAS.forEach(c => { if (c.col === col) c.reler(); });
+  }
+  function avisarDoc(col, id, pend) {
+    const set = DOC_OUVINTES.get(col + '/' + id); if (!set) return;
+    const st = COLS.get(col); const reg = st && st.docs.get(id);
+    set.forEach(fn => { try { fn(snapDoc(id, reg, pend)); } catch (e) { console.error(e); } });
+  }
+  function aplicarLocal(col, id, reg, pend) {
+    const st = COLS.get(col);
+    if (st && st.carregado) { if (reg) st.docs.set(id, reg); else st.docs.delete(id); avisarCol(col, pend); }
+    else CONSULTAS.forEach(c => { if (c.col === col) c.reler(); });
+    avisarDoc(col, id, pend);
+  }
+
+  /* Tempo real: um único canal para a tabela; cada mudança é relida do servidor
+     (assim registros grandes chegam inteiros e as regras de acesso valem). */
+  const PEND_RELER = new Map();         // col -> Set(id)
+  let timerReler = null;
+  function agendarReler(col, id) {
+    if (!PEND_RELER.has(col)) PEND_RELER.set(col, new Set());
+    PEND_RELER.get(col).add(id);
+    clearTimeout(timerReler); timerReler = setTimeout(relerPendentes, 120);
+  }
+  async function relerPendentes() {
+    const lote = [...PEND_RELER.entries()]; PEND_RELER.clear();
+    for (const [col, ids] of lote) {
+      const st = COLS.get(col);
+      const interessa = (st && (st.carregado || st.ouvintes.size)) || [...ids].some(id => DOC_OUVINTES.has(col + '/' + id)) || [...CONSULTAS].some(c => c.col === col);
+      if (!interessa) continue;
+      const lista = [...ids];
+      try {
+        for (let i = 0; i < lista.length; i += 100) {
+          const pedaco = lista.slice(i, i + 100);
+          const { data, error } = await sb.from('docs').select('id,data,version').eq('col', col).in('id', pedaco);
+          if (error) throw error;
+          const achou = new Set(data.map(r => r.id));
+          data.forEach(r => { const atual = st && st.docs.get(r.id); if (!atual || atual.version !== r.version || JSON.stringify(atual.data) !== JSON.stringify(r.data)) { if (st && st.carregado) st.docs.set(r.id, { data: r.data, version: r.version }); avisarDoc(col, r.id); } });
+          pedaco.forEach(id => { if (!achou.has(id) && st && st.docs.has(id)) { st.docs.delete(id); avisarDoc(col, id); } });
+        }
+        if (st && st.carregado) avisarCol(col); else CONSULTAS.forEach(c => { if (c.col === col) c.reler(); });
+      } catch (e) { console.warn('releitura', col, e); }
+    }
+  }
+  let canal = null, caiu = false;
+  function ligarTempoReal() {
+    if (canal) return;
+    canal = sb.channel('hub-docs')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, p => {
+        const r = p.new && p.new.col ? p.new : p.old;
+        if (!r || !r.col) return;
+        if (p.eventType === 'DELETE') { const st = COLS.get(r.col); if (st && st.docs.has(r.id)) aplicarLocal(r.col, r.id, null); else avisarDoc(r.col, r.id); return; }
+        agendarReler(r.col, r.id);
+      })
+      .subscribe(status => {
+        if (status === 'SUBSCRIBED') { if (caiu) { caiu = false; ressincronizar(); } }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') caiu = true;
+      });
+  }
+  async function ressincronizar() {
+    for (const [col, st] of COLS) if (st.carregado || st.ouvintes.size) { try { await carregarCol(col, true); } catch (e) { } }
+    CONSULTAS.forEach(c => c.reler());
+    DOC_OUVINTES.forEach((_, k) => { const i = k.lastIndexOf('/'); agendarReler(k.slice(0, i), k.slice(i + 1)); });
+  }
+  let escondidoEm = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) escondidoEm = Date.now();
+    else if (escondidoEm && Date.now() - escondidoEm > 60000) ressincronizar();
+  });
+
+  function docRef(col, id) {
+    const path = col + '/' + id;
+    return {
+      id, path,
+      async get() {
+        const st = COLS.get(col);
+        if (st && st.carregado && !PEND_RELER.has(col)) return snapDoc(id, st.docs.get(id));
+        const { data, error } = await tentar(async () => { const r = await sb.from('docs').select('data,version').eq('col', col).eq('id', id).maybeSingle(); if (r.error) throw r.error; return r; });
+        if (error) throw mapErr(error);
+        return snapDoc(id, data ? { data: data.data, version: data.version } : null);
+      },
+      async set(obj) {
+        if (!ehObj(obj)) throw erro('invalid_argument', 'o registro precisa ser um objeto');
+        const corpo = clone(obj);
+        const st = COLS.get(col); const antes = st && st.docs.get(id);
+        aplicarLocal(col, id, { data: corpo, version: (antes ? antes.version : 0) + 1 }, true);
+        try {
+          await tentar(async () => { const { error } = await sb.from('docs').upsert({ col, id, data: corpo }, { onConflict: 'col,id' }); if (error) throw error; });
+        } catch (e) { agendarReler(col, id); throw mapErr(e); }
+      },
+      async update(patch) {
+        if (!ehObj(patch)) throw erro('invalid_argument', 'a alteração precisa ser um objeto');
+        const st = COLS.get(col); const antes = st && st.docs.get(id);
+        if (antes) aplicarLocal(col, id, { data: juntar(antes.data, patch), version: antes.version + 1 }, true);
+        try {
+          await tentar(async () => { const { error } = await sb.rpc('docs_atualizar', { p_col: col, p_id: id, p_patch: clone(patch) }); if (error) throw error; });
+        } catch (e) { agendarReler(col, id); throw mapErr(e); }
+      },
+      async delete() {
+        const st = COLS.get(col); const antes = st && st.docs.get(id);
+        if (antes) aplicarLocal(col, id, null, true);
+        try {
+          await tentar(async () => { const { error } = await sb.from('docs').delete().eq('col', col).eq('id', id); if (error) throw error; });
+        } catch (e) { agendarReler(col, id); throw mapErr(e); }
+      },
+      onSnapshot(next, onErr) {
+        ligarTempoReal();
+        const k = col + '/' + id; if (!DOC_OUVINTES.has(k)) DOC_OUVINTES.set(k, new Set());
+        const fn = s => next(s); DOC_OUVINTES.get(k).add(fn);
+        this.get().then(s => { if (DOC_OUVINTES.get(k)?.has(fn)) next(s); }).catch(e => onErr && onErr(mapErr(e)));
+        return () => { const s = DOC_OUVINTES.get(k); if (s) { s.delete(fn); if (!s.size) DOC_OUVINTES.delete(k); } };
+      },
+      collection(sub) { return colRef(path + '/' + sub); },
+      async acquire() { return { acquired: true }; }
+    };
+  }
+
+  function consulta(col, q) {
+    const temFiltro = q.wh.length || q.ord || q.lim;
+    const api = {
+      where(f, op, v) { return consulta(col, { ...q, wh: [...q.wh, { f, op, v }] }); },
+      orderBy(f, dir) { return consulta(col, { ...q, ord: { f, dir: dir || 'asc' } }); },
+      limit(n) { return consulta(col, { ...q, lim: Math.max(1, Math.min(1000, +n || 1)) }); },
+      async get() {
+        if (!temFiltro) { const st = await carregarCol(col); return snapLista(ordenarId(st.docs)); }
+        const rows = await tentar(() => buscar(col, q));
+        return snapLista(rows.map(r => [r.id, { data: r.data, version: r.version }]));
+      },
+      onSnapshot(next, onErr) {
+        ligarTempoReal();
+        if (!temFiltro) {
+          const st = estadoCol(col); const o = { next };
+          st.ouvintes.add(o);
+          if (st.carregado) setTimeout(() => { if (st.ouvintes.has(o)) next(snapLista(ordenarId(st.docs))); }, 0);
+          else carregarCol(col).catch(e => onErr && onErr(mapErr(e)));
+          return () => st.ouvintes.delete(o);
+        }
+        let vivo = true, t = null;
+        const c = {
+          col,
+          reler() { clearTimeout(t); t = setTimeout(async () => { if (!vivo) return; try { const rows = await buscar(col, q); if (vivo) next(snapLista(rows.map(r => [r.id, { data: r.data, version: r.version }]))); } catch (e) { console.warn(e); } }, 250); }
+        };
+        CONSULTAS.add(c);
+        (async () => { try { const rows = await tentar(() => buscar(col, q)); if (vivo) next(snapLista(rows.map(r => [r.id, { data: r.data, version: r.version }]))); } catch (e) { onErr && onErr(mapErr(e)); } })();
+        return () => { vivo = false; CONSULTAS.delete(c); };
+      }
+    };
+    return api;
+  }
+
+  function colRef(path) {
+    const s = partes(path);
+    if (s.length % 2 !== 1) throw new TypeError('caminho de coleção precisa ter número ímpar de partes: ' + path);
+    const col = s.join('/');
+    const base = consulta(col, { wh: [], ord: null, lim: 0 });
+    return Object.assign({}, base, {
+      path: col,
+      doc(id) { return docRef(col, id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8))); },
+      async add(data) { const r = this.doc(); await r.set(data); return r; }
+    });
+  }
+
+  const db = Object.freeze({
+    doc(path) { const s = partes(path); if (s.length % 2 !== 0) throw new TypeError('caminho de documento precisa ter número par de partes: ' + path); return docRef(s.slice(0, -1).join('/'), s[s.length - 1]); },
+    collection: colRef
+  });
+
+  /* ------------------------------------------------------------------
+     Pessoas (quem sou eu, nomes)
+     ------------------------------------------------------------------ */
+  let PERFIL = null; const NOMES = new Map();
+  const user = Object.freeze({
+    async me() { return { id: PERFIL.legacy_id, email: PERFIL.email, name: PERFIL.nome, isOwner: !!PERFIL.is_admin }; },
+    async id() { return PERFIL.legacy_id; },
+    async isOwner() { return !!PERFIL.is_admin; },
+    async canEdit() { return !!PERFIL.is_admin; },
+    async can() { return true; },
+    async profiles(ids) {
+      const faltam = [...new Set(ids || [])].filter(id => id && !NOMES.has(id));
+      if (faltam.length) {
+        try { const { data } = await sb.from('perfis').select('legacy_id,nome,email').in('legacy_id', faltam); (data || []).forEach(p => NOMES.set(p.legacy_id, { name: p.nome || p.email, email: p.email })); } catch (e) { }
+        faltam.forEach(id => { if (!NOMES.has(id)) NOMES.set(id, {}); });
+      }
+      const out = {}; (ids || []).forEach(id => { const p = NOMES.get(id); if (p && p.name) out[id] = { name: p.name }; }); return out;
+    }
+  });
+
+  /* ------------------------------------------------------------------
+     Arquivos (pasta privada "arquivos" do Supabase)
+     ------------------------------------------------------------------ */
+  const nomeSeguro = n => String(n || 'arquivo').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.\-]+/g, '_').slice(-120);
+  const HUB_ARQ = window.HUB_ARQ = Object.freeze({
+    limite: 50e6,
+    async enviar(file, pasta, fid) {
+      const caminho = `${nomeSeguro(pasta || 'geral')}/${fid}/${nomeSeguro(file.name)}`;
+      const { error } = await sb.storage.from(BUCKET).upload(caminho, file, { contentType: file.type || 'application/octet-stream', upsert: false });
+      if (error) throw mapErr(error);
+      return caminho;
+    },
+    async baixar(caminho) {
+      const { data, error } = await sb.storage.from(BUCKET).download(caminho);
+      if (error) throw mapErr(error);
+      return data;
+    },
+    async apagar(caminho) { if (!caminho) return; const { error } = await sb.storage.from(BUCKET).remove([caminho]); if (error) throw mapErr(error); }
+  });
+  const assets = Object.freeze({
+    async upload(file) { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); const p = await HUB_ARQ.enviar(file, 'assets', id); return { id: p, url: 'storage:' + p }; }
+  });
+
+  /* ------------------------------------------------------------------
+     Downloads
+     ------------------------------------------------------------------ */
+  const downloads = Object.freeze({
+    async save({ filename, data }) {
+      const blob = data instanceof Blob ? data : new Blob([data]);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename || 'arquivo'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+  });
+
+  /* ------------------------------------------------------------------
+     IA (função "ia" no Supabase, que guarda a chave da Anthropic)
+     ------------------------------------------------------------------ */
+  async function chamarIA(input, opts, json) {
+    opts = opts || {};
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) throw erro('not_granted', 'sessão expirada');
+    const mensagens = typeof input === 'string' ? [{ role: 'user', content: input }] : input;
+    const corpo = { messages: mensagens, modelTier: opts.modelTier || 'default', json: !!json, stream: !json && typeof opts.onText === 'function' };
+    let r;
+    try {
+      r = await fetch(CFG.supabaseUrl + '/functions/v1/ia', {
+        method: 'POST', signal: opts.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token, apikey: CFG.supabaseKey },
+        body: JSON.stringify(corpo)
+      });
+    } catch (e) { if (e.name === 'AbortError') throw erro('aborted'); throw erro('unavailable', e.message); }
+    if (r.status === 429) throw erro('rate_limited', 'limite de uso');
+    if (!r.ok) { let m = ''; try { m = (await r.json()).error || ''; } catch (e) { } throw erro(r.status === 401 ? 'not_granted' : 'unavailable', m || ('http ' + r.status)); }
+    if (corpo.stream && r.body) {
+      const leitor = r.body.getReader(); const dec = new TextDecoder(); let buf = '', texto = '';
+      for (;;) {
+        const { value, done } = await leitor.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const linha = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (!linha.startsWith('data:')) continue;
+          let ev; try { ev = JSON.parse(linha.slice(5)); } catch (e) { continue; }
+          if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') { texto += ev.delta.text; try { opts.onText({ text: texto, delta: ev.delta.text }); } catch (e) { } }
+          else if (ev.type === 'error') throw erro(ev.error && ev.error.type === 'rate_limit_error' ? 'rate_limited' : 'unavailable', ev.error && ev.error.message);
+        }
+      }
+      return { text: texto, truncated: false };
+    }
+    const out = await r.json();
+    if (json) return out.json;
+    if (typeof opts.onText === 'function') try { opts.onText({ text: out.text, delta: out.text }); } catch (e) { }
+    return { text: out.text, truncated: !!out.truncated };
+  }
+  const sample = Object.freeze(Object.assign(function (input, opts) { return chamarIA(input, opts, false); }, {
+    json(input, opts) { return chamarIA(input, opts, true); },
+    async limits() { return { images: false }; }
+  }));
+
+  /* ------------------------------------------------------------------
+     Login, convite e "esqueci minha senha"
+     ------------------------------------------------------------------ */
+  const CSS = `
+  #hubAuth{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0e1a24;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#10202c;padding:16px}
+  #hubAuth .cx{width:min(400px,100%);background:#fff;border-radius:14px;padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  #hubAuth h1{font-size:22px;margin:0 0 4px}#hubAuth p{margin:0 0 16px;color:#4a5b68;font-size:14.5px}
+  #hubAuth label{display:block;font-size:13.5px;font-weight:600;margin:12px 0 4px}
+  #hubAuth input{width:100%;box-sizing:border-box;font-size:16px;padding:11px 12px;border:1px solid #c7d2da;border-radius:8px}
+  #hubAuth input:focus{outline:2px solid #1f6feb;outline-offset:1px}
+  #hubAuth button{width:100%;margin-top:18px;min-height:44px;border:0;border-radius:8px;background:#1f6feb;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+  #hubAuth button[disabled]{opacity:.6;cursor:wait}
+  #hubAuth .lk{background:none;color:#1f6feb;font-weight:500;margin-top:10px;min-height:36px;font-size:14px}
+  #hubAuth .msg{margin-top:12px;font-size:14px;min-height:20px}#hubAuth .msg.err{color:#b42318}#hubAuth .msg.ok{color:#067647}
+  #hubSair{margin-top:6px}`;
+  function telaAuth(html) {
+    let el = document.getElementById('hubAuth');
+    if (!el) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); el = document.createElement('div'); el.id = 'hubAuth'; document.body.appendChild(el); }
+    el.innerHTML = `<div class="cx" role="dialog" aria-modal="true">${html}</div>`;
+    const f = el.querySelector('input'); if (f) setTimeout(() => f.focus(), 30);
+    return el;
+  }
+  function fecharAuth() { const el = document.getElementById('hubAuth'); if (el) el.remove(); }
+  const titulo = esc(CFG.nomeSistema || 'HUB de Eventos');
+
+  function pedirLogin(aviso) {
+    return new Promise(resolve => {
+      const el = telaAuth(`<h1>${titulo}</h1><p>Entre com o seu e-mail e senha.</p>
+        <form id="fLogin"><label for="aEmail">E-mail</label><input id="aEmail" type="email" autocomplete="username" required>
+        <label for="aSenha">Senha</label><input id="aSenha" type="password" autocomplete="current-password" required>
+        <button type="submit">Entrar</button></form>
+        <button type="button" class="lk" id="aEsqueci">Esqueci minha senha</button>
+        <div class="msg ${aviso && aviso.ok ? 'ok' : 'err'}" id="aMsg">${esc(aviso ? aviso.t : '')}</div>`);
+      const msg = (t, ok) => { const m = el.querySelector('#aMsg'); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
+      el.querySelector('#fLogin').addEventListener('submit', async e => {
+        e.preventDefault(); const b = el.querySelector('button[type=submit]'); b.disabled = true; msg('');
+        const { data, error } = await sb.auth.signInWithPassword({ email: el.querySelector('#aEmail').value.trim(), password: el.querySelector('#aSenha').value });
+        b.disabled = false;
+        if (error) { msg(/invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar: ' + error.message); return; }
+        resolve(data.session);
+      });
+      el.querySelector('#aEsqueci').addEventListener('click', async () => {
+        const email = el.querySelector('#aEmail').value.trim();
+        if (!email) { msg('Digite o seu e-mail acima e clique de novo em "Esqueci minha senha".'); return; }
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+        msg(error ? 'Não foi possível enviar: ' + error.message : 'Se este e-mail tiver acesso, você vai receber um link para criar uma nova senha.', !error);
+      });
+    });
+  }
+
+  function definirSenha(tipo) {
+    return new Promise(resolve => {
+      const el = telaAuth(`<h1>${tipo === 'invite' ? 'Bem-vindo(a) ao ' + titulo : 'Nova senha'}</h1>
+        <p>${tipo === 'invite' ? 'Crie a sua senha para entrar.' : 'Digite a sua nova senha.'}</p>
+        <form id="fSenha"><label for="sN1">Senha (mínimo 8 caracteres)</label><input id="sN1" type="password" autocomplete="new-password" minlength="8" required>
+        <label for="sN2">Repita a senha</label><input id="sN2" type="password" autocomplete="new-password" minlength="8" required>
+        <button type="submit">Salvar senha e entrar</button></form><div class="msg err" id="sMsg"></div>`);
+      el.querySelector('#fSenha').addEventListener('submit', async e => {
+        e.preventDefault(); const a = el.querySelector('#sN1').value, b2 = el.querySelector('#sN2').value, m = el.querySelector('#sMsg');
+        if (a.length < 8) { m.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
+        if (a !== b2) { m.textContent = 'As duas senhas não são iguais.'; return; }
+        const bt = el.querySelector('button'); bt.disabled = true;
+        const { error } = await sb.auth.updateUser({ password: a });
+        bt.disabled = false;
+        if (error) { m.textContent = 'Não foi possível salvar: ' + error.message; return; }
+        resolve();
+      });
+    });
+  }
+
+  async function carregarPerfil(session) {
+    const { data, error } = await sb.from('perfis').select('*').eq('user_id', session.user.id).maybeSingle();
+    if (error) throw error;
+    return data;
+  }
+
+  let RECUPERANDO = false;
+  sb.auth.onAuthStateChange((ev) => {
+    if (ev === 'PASSWORD_RECOVERY') RECUPERANDO = true;
+    if (ev === 'SIGNED_OUT' && PERFIL) location.reload();
+  });
+
+  const pronto = (async () => {
+    await new Promise(r => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r) : r()));
+    let { data: { session } } = await sb.auth.getSession();
+    if (session && (TIPO_LINK === 'invite' || TIPO_LINK === 'recovery' || RECUPERANDO)) { await definirSenha(TIPO_LINK === 'invite' ? 'invite' : 'recovery'); }
+    if (TIPO_LINK && location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
+    let aviso = ERRO_LINK ? { t: 'O link expirou ou já foi usado. Peça um novo convite ou use "Esqueci minha senha".' } : null;
+    for (;;) {
+      if (!session) session = await pedirLogin(aviso);
+      try {
+        PERFIL = await carregarPerfil(session);
+        if (PERFIL) break;
+        aviso = { t: 'Seu login existe, mas o acesso ao HUB ainda não foi liberado. Fale com o administrador.' };
+      } catch (e) { aviso = { t: 'Não foi possível carregar o seu acesso. Verifique a conexão e tente de novo.' }; }
+      await sb.auth.signOut(); session = null;
+    }
+    fecharAuth();
+    NOMES.set(PERFIL.legacy_id, { name: PERFIL.nome || PERFIL.email, email: PERFIL.email });
+    const bt = document.getElementById('hubSair');
+    if (bt) { bt.hidden = false; bt.title = 'Conectado como ' + (PERFIL.email || ''); bt.addEventListener('click', async () => { PERFIL = null; await sb.auth.signOut(); location.reload(); }); }
+    ligarTempoReal();
+    return true;
+  })();
+
+  const CAPS = { db, user, sample, assets, downloads };
+  window.claude = Object.freeze({
+    async use(nome) { await pronto; return CAPS[nome] || null; }
+  });
+})();
