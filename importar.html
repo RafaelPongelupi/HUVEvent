@@ -113,10 +113,15 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{padding:6px 4px
           const bin = atob(a.conteudo); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
           if (u.length !== m.tamanho) throw new Error('tamanho não confere');
           const caminho = `${nomeSeguro(m.eventoId || 'geral')}/${m.id}/${nomeSeguro(m.nome)}`;
-          const { error } = await SB.storage.from(bucket).upload(caminho, new Blob([u], { type: m.tipo || 'application/octet-stream' }), { upsert: true, contentType: m.tipo || 'application/octet-stream' });
-          if (error) throw error;
+          let jaEstava = false;
+          const { error } = await SB.storage.from(bucket).upload(caminho, new Blob([u], { type: m.tipo || 'application/octet-stream' }), { upsert: false, contentType: m.tipo || 'application/octet-stream' });
+          if (error) {
+            const { data: ex } = await SB.storage.from(bucket).list(caminho.split('/').slice(0, -1).join('/'), { search: caminho.split('/').pop() });
+            if (!(ex || []).some(o => o.name === caminho.split('/').pop())) throw error;
+            jaEstava = true;
+          }
           await upsertLote([{ col: 'arquivos', id: m.id, data: { ...m, partes: 0, storage: caminho } }]);
-          log(`Anexo ok: ${m.nome}`);
+          log(jaEstava ? `Anexo já estava: ${m.nome}` : `Anexo ok: ${m.nome}`);
         } catch (err) { falhas++; log(`FALHA no anexo ${m.nome}: ${err.message || err}`, 'err'); }
         avanca();
       };

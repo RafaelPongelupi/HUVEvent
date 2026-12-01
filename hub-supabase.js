@@ -408,11 +408,16 @@
      Login, convite e "esqueci minha senha"
      ------------------------------------------------------------------ */
   const CSS = `
-  #hubAuth{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0e1a24;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#10202c;padding:16px}
+  #hubAuth{color-scheme:light;position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0e1a24;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#10202c;padding:16px}
   #hubAuth .cx{width:min(400px,100%);background:#fff;border-radius:14px;padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
   #hubAuth h1{font-size:22px;margin:0 0 4px}#hubAuth p{margin:0 0 16px;color:#4a5b68;font-size:14.5px}
   #hubAuth label{display:block;font-size:13.5px;font-weight:600;margin:12px 0 4px}
-  #hubAuth input{width:100%;box-sizing:border-box;font-size:16px;padding:11px 12px;border:1px solid #c7d2da;border-radius:8px}
+  #hubAuth input{width:100%;box-sizing:border-box;font:16px/1.4 inherit;padding:12px 14px;border:1.5px solid #9fb0bd;border-radius:8px;background:#fff;color:#10202c;-webkit-text-fill-color:#10202c}
+  #hubAuth input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fff inset}
+  #hubAuth input::placeholder{color:#7b8b97}
+  #hubAuth .pw{position:relative}#hubAuth .pw input{padding-right:52px}
+  #hubAuth .olho{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#4a5b68;display:grid;place-items:center;cursor:pointer}
+  #hubAuth .olho:hover{background:#eef2f5;color:#10202c}#hubAuth .olho svg{width:22px;height:22px}
   #hubAuth input:focus{outline:2px solid #1f6feb;outline-offset:1px}
   #hubAuth button{width:100%;margin-top:18px;min-height:44px;border:0;border-radius:8px;background:#1f6feb;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
   #hubAuth button[disabled]{opacity:.6;cursor:wait}
@@ -426,6 +431,16 @@
     const f = el.querySelector('input'); if (f) setTimeout(() => f.focus(), 30);
     return el;
   }
+  const OLHO_ABERTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OLHO_FECHADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19C5.6 19 2 12 2 12a18.5 18.5 0 0 1 5.1-5.9"/><path d="M9.9 5.2A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>';
+  const campoSenha = (id, auto, extra) => `<div class="pw"><input id="${id}" type="password" autocomplete="${auto}" required ${extra || ''}><button type="button" class="olho" data-olho="${id}" aria-label="Mostrar senha" title="Mostrar senha">${OLHO_ABERTO}</button></div>`;
+  function ligarOlhos(el) {
+    el.querySelectorAll('[data-olho]').forEach(b => b.addEventListener('click', () => {
+      const inp = el.querySelector('#' + b.dataset.olho); const ver = inp.type === 'password';
+      inp.type = ver ? 'text' : 'password'; b.innerHTML = ver ? OLHO_FECHADO : OLHO_ABERTO;
+      const t = ver ? 'Esconder senha' : 'Mostrar senha'; b.setAttribute('aria-label', t); b.title = t; inp.focus();
+    }));
+  }
   function fecharAuth() { const el = document.getElementById('hubAuth'); if (el) el.remove(); }
   const titulo = esc(CFG.nomeSistema || 'HUB de Eventos');
 
@@ -433,10 +448,11 @@
     return new Promise(resolve => {
       const el = telaAuth(`<h1>${titulo}</h1><p>Entre com o seu e-mail e senha.</p>
         <form id="fLogin"><label for="aEmail">E-mail</label><input id="aEmail" type="email" autocomplete="username" required>
-        <label for="aSenha">Senha</label><input id="aSenha" type="password" autocomplete="current-password" required>
+        <label for="aSenha">Senha</label>${campoSenha('aSenha', 'current-password')}
         <button type="submit">Entrar</button></form>
         <button type="button" class="lk" id="aEsqueci">Esqueci minha senha</button>
         <div class="msg ${aviso && aviso.ok ? 'ok' : 'err'}" id="aMsg">${esc(aviso ? aviso.t : '')}</div>`);
+      ligarOlhos(el);
       const msg = (t, ok) => { const m = el.querySelector('#aMsg'); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
       el.querySelector('#fLogin').addEventListener('submit', async e => {
         e.preventDefault(); const b = el.querySelector('button[type=submit]'); b.disabled = true; msg('');
@@ -458,9 +474,10 @@
     return new Promise(resolve => {
       const el = telaAuth(`<h1>${tipo === 'invite' ? 'Bem-vindo(a) ao ' + titulo : 'Nova senha'}</h1>
         <p>${tipo === 'invite' ? 'Crie a sua senha para entrar.' : 'Digite a sua nova senha.'}</p>
-        <form id="fSenha"><label for="sN1">Senha (mínimo 8 caracteres)</label><input id="sN1" type="password" autocomplete="new-password" minlength="8" required>
-        <label for="sN2">Repita a senha</label><input id="sN2" type="password" autocomplete="new-password" minlength="8" required>
+        <form id="fSenha"><label for="sN1">Senha (mínimo 8 caracteres)</label>${campoSenha('sN1', 'new-password', 'minlength="8"')}
+        <label for="sN2">Repita a senha</label>${campoSenha('sN2', 'new-password', 'minlength="8"')}
         <button type="submit">Salvar senha e entrar</button></form><div class="msg err" id="sMsg"></div>`);
+      ligarOlhos(el);
       el.querySelector('#fSenha').addEventListener('submit', async e => {
         e.preventDefault(); const a = el.querySelector('#sN1').value, b2 = el.querySelector('#sN2').value, m = el.querySelector('#sMsg');
         if (a.length < 8) { m.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
