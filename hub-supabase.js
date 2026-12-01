@@ -9,6 +9,7 @@
   'use strict';
   const CFG = window.HUB_CONFIG || {};
   const TIPO_LINK = (/[#&]type=(invite|recovery|signup|magiclink)/.exec(location.hash) || [])[1] || null;
+  const ACESSO = (() => { const m = /[#&]acesso=([^&]+)&t=(invite|recovery)/.exec(location.hash); return m ? { token: decodeURIComponent(m[1]), tipo: m[2] } : null; })();
   const ERRO_LINK = (/[#&]error_description=([^&]+)/.exec(location.hash) || [])[1] || null;
 
   if (!window.supabase || !CFG.supabaseUrl || !CFG.supabaseKey) {
@@ -491,6 +492,21 @@
     });
   }
 
+  function confirmarAcesso(ac) {
+    return new Promise(resolve => {
+      const el = telaAuth(`<h1>${ac.tipo === 'invite' ? 'Bem-vindo(a) ao ' + titulo : titulo}</h1>
+        <p>${ac.tipo === 'invite' ? 'Clique em Continuar para criar a sua senha.' : 'Clique em Continuar para criar uma nova senha.'}</p>
+        <button type="button" id="acOk">Continuar</button><div class="msg err" id="acMsg"></div>`);
+      el.querySelector('#acOk').addEventListener('click', async () => {
+        const b = el.querySelector('#acOk'); b.disabled = true;
+        const { data, error } = await sb.auth.verifyOtp({ token_hash: ac.token, type: ac.tipo });
+        b.disabled = false;
+        if (error || !data.session) { el.querySelector('#acMsg').textContent = 'Este link expirou ou já foi usado. Peça um novo ao administrador.'; return; }
+        resolve(data.session);
+      });
+    });
+  }
+
   async function carregarPerfil(session) {
     const { data, error } = await sb.from('perfis').select('*').eq('user_id', session.user.id).maybeSingle();
     if (error) throw error;
@@ -506,6 +522,12 @@
   const pronto = (async () => {
     await new Promise(r => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r) : r()));
     let { data: { session } } = await sb.auth.getSession();
+    if (ACESSO) {
+      history.replaceState(null, '', location.pathname);
+      if (session) await sb.auth.signOut();
+      session = await confirmarAcesso(ACESSO);
+      await definirSenha(ACESSO.tipo);
+    }
     if (session && (TIPO_LINK === 'invite' || TIPO_LINK === 'recovery' || RECUPERANDO)) { await definirSenha(TIPO_LINK === 'invite' ? 'invite' : 'recovery'); }
     if (TIPO_LINK && location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
     let aviso = ERRO_LINK ? { t: 'O link expirou ou já foi usado. Peça um novo convite ou use "Esqueci minha senha".' } : null;

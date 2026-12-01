@@ -51,6 +51,9 @@ Deno.serve(async (req) => {
   if (!r.ok) { const t = await r.text(); console.error("generate_link", r.status, t.slice(0, 300)); return resp({ error: "não foi possível gerar o link" }, 502); }
   const out = await r.json();
   const link = out.action_link ?? out.properties?.action_link;
-  if (!link) return resp({ error: "o Supabase não devolveu o link" }, 502);
-  return resp({ link, tipo, nome: pre[0].nome });
+  const token = out.hashed_token ?? out.properties?.hashed_token;
+  if (!link && !token) return resp({ error: "o Supabase não devolveu o link" }, 502);
+  // token: o HUB monta um link próprio que só é usado quando a pessoa clica em "Continuar"
+  // (pré-visualizações do WhatsApp/e-mail não gastam o link)
+  return resp({ link, token, tipo, nome: pre[0].nome });
 });
