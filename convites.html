@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Links de acesso · HUB de Eventos</title>
+<style>
+/* VOICE: ferramenta de administrador, direta · IDEA: talão de convites · PICTURE: o próprio formulário e o link gerado
+   COLOUR/TYPE: tinta escura sobre branco, azul de ação, verde do WhatsApp só no botão dele · LAYOUT: uma coluna */
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f4f6f8;color:#10202c;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:clamp(24px,4vw,48px) 16px}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px}p{margin:0 0 14px}.muted{color:#4a5b68}
+.card{background:#fff;border:1px solid #dbe3e9;border-radius:12px;padding:20px;margin:16px 0}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input{width:100%;font-family:inherit;font-size:16px;line-height:1.4;padding:12px 14px;border:1.5px solid #9fb0bd;border-radius:8px;background:#fff;color:#10202c}
+input:focus,button:focus-visible,a:focus-visible{outline:2px solid #1f6feb;outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#1f6feb;color:#fff;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.btn.sec{background:#eef2f5;color:#10202c}.btn.wa{background:#1f8f4e}.btn[disabled]{opacity:.5;cursor:wait}
+#link{font:13px/1.5 ui-monospace,Menlo,monospace;background:#f4f6f8;border:1px solid #dbe3e9;border-radius:8px;padding:10px;overflow-wrap:anywhere;margin-top:10px}
+.ok{color:#067647}.err{color:#b42318}
+ul{margin:0;padding-left:20px}li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Links de acesso</h1>
+  <p class="muted">Gera o link de convite (ou de nova senha) para mandar por WhatsApp quando o e-mail não chega. Só o administrador usa esta página.</p>
+
+  <div class="card">
+    <form id="f">
+      <label for="email">E-mail da pessoa (precisa estar no pré-cadastro)</label>
+      <input id="email" type="email" required autocomplete="off" placeholder="nome@empresa.com.br">
+      <div class="row"><button class="btn" id="gerar" type="submit">Gerar link</button></div>
+    </form>
+    <p id="msg" style="margin:12px 0 0"></p>
+    <div id="saida" hidden>
+      <div id="link"></div>
+      <div class="row">
+        <button class="btn sec" id="copiar" type="button">Copiar link</button>
+        <a class="btn wa" id="wa" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <b>Como funciona</b>
+    <ul class="muted">
+      <li>Quem ainda não tem login recebe um link de <b>convite</b>; quem já tem recebe um link de <b>nova senha</b>.</li>
+      <li>Ao abrir o link, a pessoa cria a senha e já entra no HUB, ligada ao histórico dela.</li>
+      <li>O link vale por <b>1 hora</b> e só funciona uma vez. Se expirar, gere outro.</li>
+      <li>O link é pessoal: envie direto para a pessoa, nunca em grupo.</li>
+    </ul>
+  </div>
+  <p><a href="./">← Voltar ao HUB</a></p>
+</main>
+
+<script src="vendor/supabase-2.120.0.js"></script>
+<script src="config.js"></script>
+<script src="hub-supabase.js"></script>
+<script>
+{
+  const $ = s => document.querySelector(s);
+  const msg = (t, cls) => { const m = $('#msg'); m.textContent = t; m.className = cls || ''; };
+  let ADMIN = false;
+  (async () => {
+    const user = await claude.use('user'); ADMIN = await user.isOwner();
+    if (!ADMIN) { msg('Só o administrador pode gerar links de acesso.', 'err'); $('#gerar').disabled = true; }
+  })();
+
+  $('#f').addEventListener('submit', async e => {
+    e.preventDefault(); if (!ADMIN) return;
+    const email = $('#email').value.trim().toLowerCase();
+    $('#gerar').disabled = true; $('#saida').hidden = true; msg('Gerando…');
+    try {
+      const { data: { session } } = await HUB_SB.auth.getSession();
+      const r = await fetch(HUB_CONFIG.supabaseUrl + '/functions/v1/convite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token, apikey: HUB_CONFIG.supabaseKey },
+        body: JSON.stringify({ email, redirectTo: location.origin + '/Bfrees' })
+      });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(out.error || ('erro ' + r.status));
+      $('#link').textContent = out.link;
+      const nome = (out.nome || '').split(' ')[0];
+      const texto = `Olá${nome ? ', ' + nome : ''}! Este é o seu acesso ao HUB de Eventos. Abra o link, crie a sua senha e pronto (vale por 1 hora):\n${out.link}`;
+      $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent(texto);
+      $('#saida').hidden = false;
+      msg(out.tipo === 'invite' ? `Link de convite gerado para ${email}.` : `${email} já tinha login: gerado um link de nova senha.`, 'ok');
+    } catch (err) { msg('Não foi possível gerar: ' + err.message, 'err'); }
+    $('#gerar').disabled = false;
+  });
+
+  $('#copiar').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('#link').textContent); msg('Link copiado.', 'ok'); }
+    catch (e) { msg('Não deu para copiar automaticamente: selecione o link e copie.', 'err'); }
+  });
+}
+</script>
+</body>
+</html>

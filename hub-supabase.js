@@ -412,7 +412,7 @@
   #hubAuth .cx{width:min(400px,100%);background:#fff;border-radius:14px;padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
   #hubAuth h1{font-size:22px;margin:0 0 4px}#hubAuth p{margin:0 0 16px;color:#4a5b68;font-size:14.5px}
   #hubAuth label{display:block;font-size:13.5px;font-weight:600;margin:12px 0 4px}
-  #hubAuth input{width:100%;box-sizing:border-box;font:16px/1.4 inherit;padding:12px 14px;border:1.5px solid #9fb0bd;border-radius:8px;background:#fff;color:#10202c;-webkit-text-fill-color:#10202c}
+  #hubAuth input{width:100%;box-sizing:border-box;font-family:inherit;font-size:16px;line-height:1.4;padding:12px 14px;border:1.5px solid #9fb0bd;border-radius:8px;background:#fff;color:#10202c;-webkit-text-fill-color:#10202c}
   #hubAuth input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fff inset}
   #hubAuth input::placeholder{color:#7b8b97}
   #hubAuth .pw{position:relative}#hubAuth .pw input{padding-right:52px}
