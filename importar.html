@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importar dados · HUB de Eventos</title>
+<style>
+/* VOICE: ferramenta de bastidor, sóbria · IDEA: guia de remessa · PICTURE: a própria lista de etapas
+   COLOUR/TYPE: tinta escura sobre branco, um azul de ação · LAYOUT: uma coluna */
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f4f6f8;color:#10202c;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:clamp(24px,4vw,48px) 16px}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px}
+p{margin:0 0 14px}.muted{color:#4a5b68}
+.card{background:#fff;border:1px solid #dbe3e9;border-radius:12px;padding:20px;margin:16px 0}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#1f6feb;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+input[type=file]{font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{padding:6px 4px;border-bottom:1px solid #eef2f5;text-align:left}td.n,th.n{text-align:right}
+.bar{height:10px;background:#e6ecf1;border-radius:6px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:0;background:#1f6feb;transition:width .2s}
+#log{font:13px/1.5 ui-monospace,Menlo,monospace;background:#0e1a24;color:#d7e3ec;border-radius:8px;padding:12px;max-height:260px;overflow:auto;white-space:pre-wrap}
+.ok{color:#067647;font-weight:600}.err{color:#b42318;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>Importar dados do HUB antigo</h1>
+  <p class="muted">Uso único, só para o administrador. Leva jobs, Comercial, configurações e anexos do pacote de migração para o Supabase. Pode ser repetido sem duplicar nada.</p>
+
+  <div class="card" id="passo1">
+    <b>1. Escolha o pacote</b>
+    <p class="muted" style="margin-top:4px">Arquivo <code>pacote-migracao-hub.json</code> enviado pelo Claude.</p>
+    <input type="file" id="arq" accept=".json,application/json">
+    <div id="resumo"></div>
+  </div>
+
+  <div class="card">
+    <b>2. Importar</b>
+    <p class="muted" style="margin-top:4px" id="estado">Aguardando o pacote.</p>
+    <div class="bar"><i id="barra"></i></div>
+    <button class="btn" id="ir" disabled>Importar agora</button>
+  </div>
+
+  <div class="card"><b>Registro</b><div id="log" aria-live="polite"></div></div>
+</main>
+
+<script src="vendor/supabase-2.120.0.js"></script>
+<script src="config.js"></script>
+<script src="hub-supabase.js"></script>
+<script>
+{
+  const $ = s => document.querySelector(s);
+  const log = (t, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = new Date().toLocaleTimeString('pt-BR') + '  ' + t; $('#log').appendChild(d); $('#log').scrollTop = 1e9; };
+  const nomeSeguro = n => String(n || 'arquivo').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.\-]+/g, '_').slice(-120);
+  let PAC = null, SB = null, ADMIN = false;
+
+  (async () => {
+    const user = await claude.use('user');
+    SB = window.HUB_SB; ADMIN = await user.isOwner();
+    const me = await user.me();
+    if (!ADMIN) { $('#estado').innerHTML = '<span class="err">Só o administrador pode importar.</span>'; $('#arq').disabled = true; return; }
+    log('Conectado como ' + (me.email || me.id) + ' (administrador).', 'ok');
+  })();
+
+  $('#arq').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    $('#estado').textContent = 'Lendo o pacote…';
+    try {
+      PAC = JSON.parse(await f.text());
+      if (PAC.tipo !== 'pacote-migracao-hub') throw new Error('não é um pacote de migração do HUB');
+    } catch (err) { PAC = null; $('#estado').innerHTML = '<span class="err">Arquivo inválido: ' + String(err.message).replace(/</g, '&lt;') + '</span>'; return; }
+    const linhas = Object.entries(PAC.contagem).sort().map(([c, n]) => `<tr><td>${c.replace(/</g, '&lt;')}</td><td class="n">${n}</td></tr>`).join('');
+    $('#resumo').innerHTML = `<table style="margin-top:12px"><thead><tr><th>Coleção</th><th class="n">Registros</th></tr></thead><tbody>${linhas}<tr><td><b>Anexos</b></td><td class="n"><b>${PAC.anexos.length}</b></td></tr></tbody></table>`;
+    $('#estado').textContent = `Pacote pronto: ${PAC.docs.length} registros e ${PAC.anexos.length} anexos.`;
+    $('#ir').disabled = !ADMIN;
+  });
+
+  async function upsertLote(rows) {
+    for (let t = 0; t < 3; t++) {
+      const { error } = await SB.from('docs').upsert(rows, { onConflict: 'col,id' });
+      if (!error) return;
+      if (t === 2) throw error;
+      await new Promise(r => setTimeout(r, 1000 * (t + 1)));
+    }
+  }
+
+  $('#ir').addEventListener('click', async () => {
+    if (!PAC || !ADMIN) return;
+    $('#ir').disabled = true; $('#arq').disabled = true;
+    const total = PAC.docs.length + PAC.anexos.length; let feito = 0;
+    const avanca = () => { feito++; $('#barra').style.width = Math.round(feito / total * 100) + '%'; };
+    let falhas = 0;
+    try {
+      // 1. registros, em lotes de até ~1,5 MB
+      $('#estado').textContent = 'Importando registros…';
+      let lote = [], tam = 0;
+      const envia = async () => { if (!lote.length) return; await upsertLote(lote); lote.forEach(avanca); lote = []; tam = 0; };
+      for (const d of PAC.docs) {
+        const s = JSON.stringify(d.data).length;
+        if (lote.length && (tam + s > 1.5e6 || lote.length >= 200)) await envia();
+        lote.push({ col: d.col, id: d.id, data: d.data }); tam += s;
+      }
+      await envia();
+      log(`Registros importados: ${PAC.docs.length}.`, 'ok');
+
+      // 2. anexos: arquivo para a pasta "arquivos" + registro apontando para ele
+      $('#estado').textContent = 'Enviando anexos…';
+      const bucket = (window.HUB_CONFIG && HUB_CONFIG.bucket) || 'arquivos';
+      const um = async a => {
+        const m = a.meta;
+        try {
+          const bin = atob(a.conteudo); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          if (u.length !== m.tamanho) throw new Error('tamanho não confere');
+          const caminho = `${nomeSeguro(m.eventoId || 'geral')}/${m.id}/${nomeSeguro(m.nome)}`;
+          const { error } = await SB.storage.from(bucket).upload(caminho, new Blob([u], { type: m.tipo || 'application/octet-stream' }), { upsert: true, contentType: m.tipo || 'application/octet-stream' });
+          if (error) throw error;
+          await upsertLote([{ col: 'arquivos', id: m.id, data: { ...m, partes: 0, storage: caminho } }]);
+          log(`Anexo ok: ${m.nome}`);
+        } catch (err) { falhas++; log(`FALHA no anexo ${m.nome}: ${err.message || err}`, 'err'); }
+        avanca();
+      };
+      for (let i = 0; i < PAC.anexos.length; i += 3) await Promise.all(PAC.anexos.slice(i, i + 3).map(um));
+
+      // 3. conferência
+      $('#estado').textContent = 'Conferindo…';
+      const cols = [...new Set(PAC.docs.map(d => d.col))];
+      let diverg = 0;
+      for (const c of cols) {
+        const esperado = PAC.docs.filter(d => d.col === c).length;
+        const { count, error } = await SB.from('docs').select('id', { count: 'exact', head: true }).eq('col', c);
+        if (error || count < esperado) { diverg++; log(`Conferência ${c}: esperado ${esperado}, no banco ${error ? 'erro' : count}`, 'err'); }
+      }
+      const { count: nArq } = await SB.from('docs').select('id', { count: 'exact', head: true }).eq('col', 'arquivos');
+      log(`Conferência: ${cols.length} coleções verificadas, ${nArq} anexos registrados.`, diverg ? 'err' : 'ok');
+      $('#estado').innerHTML = falhas || diverg
+        ? `<span class="err">Terminou com ${falhas} anexo(s) com falha e ${diverg} divergência(s). Clique em Importar de novo para tentar outra vez.</span>`
+        : '<span class="ok">Importação concluída. Pode abrir o HUB.</span> <a href="./">Abrir o HUB →</a>';
+    } catch (err) {
+      log('Erro: ' + (err.message || err), 'err');
+      $('#estado').innerHTML = '<span class="err">A importação parou. Clique em Importar de novo: o que já foi não duplica.</span>';
+    }
+    $('#ir').disabled = false; $('#arq').disabled = false;
+  });
+}
+</script>
+</body>
+</html>
