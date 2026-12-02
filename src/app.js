@@ -72,7 +72,6 @@ addEventListener('resize',()=>{clearTimeout(sideAuto._t);sideAuto._t=setTimeout(
 addEventListener('keydown',e=>{if(e.key!=='['||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;if(document.getElementById('scrim')?.classList.contains('on'))return;sideMini(!document.body.classList.contains('mini'),true)});
 document.addEventListener('DOMContentLoaded',sideAuto); if(document.readyState!=='loading')setTimeout(sideAuto,0);
 const UI={ev:null, tab:'visao', fTar:'todas', fReg:'todos', chat:{}, busy:false};
-const LSK='hub-eventos-local-v1';
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -96,8 +95,6 @@ const pnome=id=>pessoa(id)?.nome||'';
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),ms||2600)}
 
 /* ============ ARMAZENAMENTO ============ */
-function persistLocal(){try{const o={};COLLS.forEach(c=>o[c]=[...S[c].values()]);localStorage.setItem(LSK,JSON.stringify(o))}catch(e){}}
-function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LSK)||'{}');COLLS.forEach(c=>(o[c]||[]).forEach(x=>S[c].set(x.id,x)))}catch(e){}}
 /* ===== Edição simultânea: versões conhecidas de cada documento, para mesclar em vez de sobrescrever ===== */
 const META=new Set(['id','atualizadoEm','atualizadoPor','criadoEm','criadoPor','rev']);
 const COLS_MESCLA=new Set(['eventos','tarefas','registros','pessoas','orcamento','riscos','versoes','base','planilhas','nps','oportunidades']);
@@ -167,7 +164,7 @@ async function save0(c,obj,logMsg,opt){
     try{await colRef(c,obj).doc(obj.id).set(obj);guardaVers(c,obj)}
     catch(e){ if(GRAV.get(pk)===obj)GRAV.delete(pk); if(prev)S[c].set(obj.id,prev); else S[c].delete(obj.id); schedule(); toast(await msgErroSalvar(e)); return false}
     finally{setTimeout(()=>{if(GRAV.get(pk)===obj)GRAV.delete(pk)},4000)}
-  } else persistLocal();
+  }
   if(logMsg&&(c==='eventos'||obj.eventoId))log(c==='eventos'?obj.id:obj.eventoId,logMsg);
   if(c!=='base')alimentarBase(c,obj).catch(()=>{});
   return obj;
@@ -182,7 +179,7 @@ async function excluirJob(id,o){
       for(const e of [...S.lixeira.values()].filter(e=>e.lote===lote)){S.lixeira.delete(e.id);try{await DB?.collection('lixeira').doc(e.id).delete()}catch(_){}}
       toast('Não foi possível mover o job para a lixeira. Nada foi excluído.');return false}feitos.push([cc,x])}
   for(const [cc,x] of feitos){S[cc].delete(x.id);if(DB){try{await DB.collection(cc).doc(x.id).delete()}catch(e){}}}
-  if(!DB)persistLocal();schedule();
+  schedule();
   UI.ev=null;location.hash='portfolio';toastAcao('Evento movido para a lixeira.','Desfazer','restaurarLote',lote);return true}
 async function paraLixeira(c,obj,lote,extra){
   let copia=JSON.parse(JSON.stringify(obj)),objFid=null;
@@ -190,7 +187,7 @@ async function paraLixeira(c,obj,lote,extra){
   const ent={id:uid(),c,docId:obj.id,obj:copia,objFid,lote:lote||null,eventoId:obj.eventoId||(c==='eventos'?obj.id:null),
     titulo:tituloDe(c,obj),excluidoPor:ME||null,excluidoPorNome:meuNome()||MYEMAIL||'',excluidoEm:Date.now(),expiraEm:Date.now()+LIXO_DIAS*864e5,...(extra||{})};
   S.lixeira.set(ent.id,ent);
-  if(DB){try{await DB.collection('lixeira').doc(ent.id).set(ent)}catch(e){S.lixeira.delete(ent.id);return false}} else persistLocal();
+  if(DB){try{await DB.collection('lixeira').doc(ent.id).set(ent)}catch(e){S.lixeira.delete(ent.id);return false}}
   return true}
 function tituloDe(c,o){return String(o.nome||o.titulo||o.item||o.descricao||o.label||o.texto||o.n||'(sem nome)').slice(0,140)}
 async function remove(c,id,logMsg,evId,opt){
@@ -198,14 +195,14 @@ async function remove(c,id,logMsg,evId,opt){
   const o=S[c].get(id);
   if(o&&c!=='lixeira'&&c!=='vinculos'&&!(opt&&opt.semLixeira)&&!(PRIV.has(c)&&MODE==='db')){if(!await paraLixeira(c,o,opt&&opt.lote,opt&&opt.extra)){toast('Não foi possível mover para a lixeira. Nada foi excluído.');return false}}
   S[c].delete(id); schedule();
-  if(DB){try{await colRef(c,o).doc(id).delete()}catch(e){toast('Falha ao excluir.')}} else persistLocal();
+  if(DB){try{await colRef(c,o).doc(id).delete()}catch(e){toast('Falha ao excluir.')}}
   if(logMsg&&!PRIV.has(c))log(evId,logMsg);
   return true;
 }
 async function log(evId,texto){
   const a={id:uid(),eventoId:evId,texto,ts:Date.now(),autor:ME||null};
   S.atividade.set(a.id,a); schedule();
-  if(DB){try{await DB.collection('atividade').doc(a.id).set(a)}catch(e){}} else persistLocal();
+  if(DB){try{await DB.collection('atividade').doc(a.id).set(a)}catch(e){}}
 }
 
 /* campos que a pessoa editou e ainda não foram salvos: o redesenho da tela não pode apagá-los */
@@ -390,8 +387,8 @@ const dbBtn=()=>restrito()?'':`<button class="dbbtn" data-act="abrirBase" title=
 function renderPortfolio(){
   if(restrito())return renderPortfolioExt();
   const todos=eventosOrdenados();
-  const conn=(READONLY?ROBANNER:'')+(MODE==='local'?`<div class="banner">Modo local: os dados ficam só neste navegador. Abra pelo link do hub no claude.ai para compartilhar com a equipe.</div>`:'');
-  if(!todos.length) return `<div class="row"><button class="btn ghost menu" data-act="menu">☰ Eventos${menuBadge()}</button><h1>Portfólio de eventos</h1><span class="spacer"></span>${lixBtn()}${souRafael()?bkBtn():''}${dbBtn()}</div>${conn}${avisoBackup()}${avisoEspaco()}
+  const conn=(READONLY?ROBANNER:'')+'';
+  if(!todos.length) return `<div class="row"><button class="btn ghost menu" data-act="menu">☰ Eventos${menuBadge()}</button><h1>Portfólio de eventos</h1><span class="spacer"></span>${lixBtn()}${souRafael()?bkBtn():''}${dbBtn()}</div>${conn}${avisoBackup()}
    <div class="empty"><h2 style="margin-bottom:8px">Nenhum evento ainda</h2><p>Comece pelo briefing ou RFP. O hub vai apontar o que falta em cada fase.</p>
    <div class="row" style="justify-content:center"><button class="btn pri" data-act="novoEvento" data-ro>+ Novo evento</button><button class="btn" data-act="exemplo" data-ro>Carregar evento de exemplo</button></div></div>`;
   const pf=ST_EV.includes(UI.pf)?UI.pf:'todos', pc=UI.pcli||'';
@@ -401,7 +398,7 @@ function renderPortfolio(){
   const filtros=`<div class="dfil"><div class="seg2" role="group" aria-label="Status dos jobs">${[['todos','Todos',todos.length],...ST_EV.map(st=>[st,st,todos.filter(e=>stEv(e)===st).length])].map(([k,l,n])=>`<button class="${pf===k?'on':''}" data-act="pf" data-v="${k}" aria-pressed="${pf===k}">${l} <span class="num" style="opacity:.7">(${n})</span></button>`).join('')}</div>
     <label class="small muted" for="pcli">Cliente</label><select id="pcli" class="btn" data-chg="pcli"><option value="">Todos os clientes</option>${clientes.map(c=>`<option ${pc===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
     <span class="small muted">${evs.length} job(s)</span></div>`;
-  const head=`<div class="row"><button class="btn ghost menu" data-act="menu">☰ Eventos${menuBadge()}</button><h1>Portfólio de eventos</h1><span class="spacer"></span><button class="btn pri" data-act="novoEvento" data-ro>+ Novo evento</button>${lixBtn()}${souRafael()?bkBtn()+acsBtn()+'<button class="btn" data-act="verComo" title="Ver o HUB como outro papel ou pessoa (simulação, sem gravar nada)">👁 Ver como</button><button class="btn" data-act="modelos" title="Tarefas padrão por tipo de evento">☰ Modelos</button>':''}${dbBtn()}</div>${conn}${avisoBackup()}${avisoEspaco()}${filtros}`;
+  const head=`<div class="row"><button class="btn ghost menu" data-act="menu">☰ Eventos${menuBadge()}</button><h1>Portfólio de eventos</h1><span class="spacer"></span><button class="btn pri" data-act="novoEvento" data-ro>+ Novo evento</button>${lixBtn()}${souRafael()?bkBtn()+acsBtn()+'<button class="btn" data-act="verComo" title="Ver o HUB como outro papel ou pessoa (simulação, sem gravar nada)">👁 Ver como</button><button class="btn" data-act="modelos" title="Tarefas padrão por tipo de evento">☰ Modelos</button>':''}${dbBtn()}</div>${conn}${avisoBackup()}${filtros}`;
   if(!evs.length) return head+'<div class="empty">Nenhum job com esses filtros.</div>';
   const ids=new Set(evs.map(e=>e.id));
   const all=evs.map(e=>({e,g:analisar(e),val:valorJob(e),mg:margemJob(e)}));
@@ -676,7 +673,7 @@ function tabRiscos(ev){
 
 function tabIA(ev){
   const ch=UI.chat[ev.id]||[];
-  if(!SAMPLE) return `<div class="banner info">O assistente de IA funciona quando o hub é aberto pelo link no claude.ai. A análise de gaps automática continua disponível na Visão geral.</div>`;
+  if(!SAMPLE) return `<div class="banner info">O assistente de IA está indisponível no momento. A análise de gaps automática continua disponível na Visão geral.</div>`;
   const qs=['Quais são os 5 maiores riscos para este evento agora?','O que falta para avançar para a próxima fase?','Escreva um status report para enviar ao cliente.','Monte a pauta da próxima reunião de alinhamento.','Quem está sobrecarregado e como redistribuir?','Revise o orçamento e aponte onde ganhar margem.'];
   return `<div class="card"><h3>Assistente do evento</h3><p class="small muted" style="margin-top:-6px">A IA lê todo o contexto deste evento (briefing, tarefas, registros, equipe, orçamento, riscos e gaps) a cada pergunta.</p>
    <div class="row">${qs.map(q=>`<button class="btn sm" data-act="perg" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>
@@ -744,7 +741,7 @@ const F_PESSOA=[
  {k:'_colar',l:'Preencher automaticamente (opcional): cole aqui o cartão CNPJ, a assinatura de e-mail ou os dados enviados pela pessoa ou empresa',t:'textarea',ph:'Cole o texto e clique em “Preencher com IA”'},
  {k:'nome',l:'Nome / empresa',req:true,ac:'pessoa'},{k:'tipo',l:'Tipo',t:'select',o:['Equipe interna','Cliente','Fornecedor','Freelancer']},
  {k:'natureza',l:'Pessoa física ou jurídica',t:'select',o:['','Pessoa Física','Pessoa Jurídica']},
- {k:'papel',l:'Papel / função'},{k:'area',l:'Área',t:'select',o:['',...AREAS],show:['tipo','Equipe interna|Cliente|Freelancer']},{k:'email',l:'E-mail (o da conta Claude da pessoa; ativa o sino de pendências)',t:'email',full:true},{k:'telefone',l:'Telefone / WhatsApp'},
+ {k:'papel',l:'Papel / função'},{k:'area',l:'Área',t:'select',o:['',...AREAS],show:['tipo','Equipe interna|Cliente|Freelancer']},{k:'email',l:'E-mail (o mesmo do login da pessoa no HUB; ativa o sino de pendências)',t:'email',full:true},{k:'telefone',l:'Telefone / WhatsApp'},
  {k:'contrato',l:'Contrato (fornecedor)',t:'select',o:['','Sem contrato','Em negociação','Enviado','Assinado']},{k:'valor',l:'Valor contratado (R$)',t:'number'},
  {k:'_s1',t:'sep',l:'Dados da pessoa física',show:PF},
  {k:'cpf',l:'CPF',ph:'000.000.000-00',show:PF,hint:''},{k:'rg',l:'RG',show:PF},{k:'nascimento',l:'Data de nascimento',t:'date',show:PF},{k:'pix',l:'Chave PIX',show:PF},
@@ -971,7 +968,7 @@ document.addEventListener('click',async e=>{
   case 'mpTestar': {const m=lerMapa();const r=extrairLinhas(UPL.sheets,m);$('#mpRes').innerHTML=r.linhas.length?`<b style="color:var(--ok)">${r.linhas.length} itens lidos</b> · total ${brl(r.total)} · ex.: ${esc(r.linhas.slice(0,3).map(l=>l.d+' '+brl(l.v)).join('; '))}`:'<b style="color:var(--crit)">Nenhum item lido com essas colunas.</b>';break}
   case 'mpOk': {const m=lerMapa();if(m.cfg.cNome<0||m.cfg.cTot<0){toast('Escolha a coluna do nome e a do valor.');break}const r=extrairLinhas(UPL.sheets,m);if(!r.linhas.length){$('#mpRes').innerHTML='<b style="color:var(--crit)">Nenhum item lido com essas colunas. Confira a linha do cabeçalho e a coluna do valor.</b>';break}$('#modal').style.width='';confirmarVersao(r,m);break}
   case 'cmpIA': cmpIA();break;
-  case 'claim': {const n=el.dataset.n;$('#modal').innerHTML=`<h2>Você é ${esc(n)}?</h2><p>Seu nome fica vinculado à sua conta Claude e não pode ser trocado depois. Só o dono do hub pode desfazer.</p><div class="row"><span class="spacer"></span><button class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-act="claimOk" data-n="${esc(n)}">Sim, sou eu</button></div>`;$('#scrim').classList.add('on');break}
+  case 'claim': {const n=el.dataset.n;$('#modal').innerHTML=`<h2>Você é ${esc(n)}?</h2><p>Seu nome fica vinculado ao seu login e não pode ser trocado depois. Só o dono do hub pode desfazer.</p><div class="row"><span class="spacer"></span><button class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-act="claimOk" data-n="${esc(n)}">Sim, sou eu</button></div>`;$('#scrim').classList.add('on');break}
   case 'claimNovo': {const n=($('#idNome')?.value||'').trim().replace(/\s+/g,' ');if(n.length<3){toast('Digite seu nome e sobrenome.');break}
     if(S.vinculos.get(ME)){fechar();toast('Sua conta já está vinculada.');break}if(nomesJaVinculados().has(norm(n))){toast('Esse nome já está ligado a outra conta. Fale com o administrador.');break}
     if(!nomesEquipe().some(x=>norm(x)===norm(n)))await save('base',{tipo:'equipe',nome:n,area:'',email:''});
@@ -1149,7 +1146,7 @@ function plMudou(pl,estrutura){
           if(fr&&b&&(fr.rev||0)!==(b.rev||0)){const m=mesclarPlanilha(b,S.planilhas.get(cur.id)||cur,fr);alvo={...m.pl,rev:Math.max(fr.rev||0,cur.rev||0)+1,atualizadoEm:Date.now(),atualizadoPor:ME||cur.atualizadoPor};
             S.planilhas.set(cur.id,alvo);render();toast(`Planilha juntada com as alterações de ${nomeUsuario(fr.atualizadoPor)}${m.conf?` (${m.conf} campo(s) editado(s) pelos dois: ficou o seu)`:''}.`)}}catch(e){}
         await DB.collection('planilhas').doc(alvo.id).set(alvo);PLBASE.set(alvo.id,clonar(alvo));{const atual=S.planilhas.get(alvo.id);if(!atual||igualJ({...atual,atualizadoEm:0,rev:0,atualizadoPor:0},{...alvo,atualizadoEm:0,rev:0,atualizadoPor:0}))PLDIRTY.delete(alvo.id)}PLSAVE.txt='Salvo'}
-      catch(e){PLSAVE.txt=await msgErroSalvar(e)}} else {persistLocal();PLSAVE.txt='Salvo'}
+      catch(e){PLSAVE.txt=await msgErroSalvar(e)}}
     const s2=$('#plSave'); if(s2)s2.textContent=PLSAVE.txt},900);
 }
 function plRecalc(pl){
@@ -1484,13 +1481,11 @@ async function cmpIA(){
 let ASSETS=null, DOWNLOADS=null;
 const b64=buf=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 const unb64=t=>{const s=atob(t);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
-const LIM_ARQ_BANCO=2e6; // arquivos guardados dentro do banco (quando o armazenamento de arquivos não aceita): até 2 MB
 let UPLOADS=0;
 const mb=n=>(n/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB';
 async function enviarArquivo(f,evId){
-  if(!window.HUB_ARQ&&f.size>15e6){toast('Arquivo acima de 15 MB. Coloque no Drive ou SharePoint e use o campo de link.',6000);return null}
   UPLOADS++;try{
-  if(window.HUB_ARQ){ // HUB fora do Claude: todo anexo vai para a pasta "arquivos" do Supabase
+  { // todo anexo vai para a pasta "arquivos" do Supabase
     if(f.size>HUB_ARQ.limite){toast(`${f.name} tem ${mb(f.size)}. O limite por arquivo é ${mb(HUB_ARQ.limite)}.`,8000);return null}
     try{const sn=await DB.collection('arquivos').where('eventoId','==',evId).get();const ja=(sn.docs||[]).map(d=>d.data()).find(m=>m&&m.nome===f.name&&m.tamanho===f.size);
       if(ja&&!await confirmar('Arquivo já enviado',`<p><b>${esc(f.name)}</b> (${mb(f.size)}) já foi enviado para este job${ja.criadoEm?' em '+new Date(ja.criadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}.</p><p class="small muted">Enviar de novo cria uma segunda cópia.</p>`,'Enviar mesmo assim')){toast('Envio cancelado.');return null}}catch(e){}
@@ -1500,32 +1495,12 @@ async function enviarArquivo(f,evId){
       toast(`${f.name} enviado.`);return {fid,nome:f.name,tipo:f.type||'',data:isoHoje()};
     }catch(e){toast('Não foi possível enviar o arquivo'+(e?.code?` (${e.code})`:'')+'. Tente de novo.',8000);return null}
   }
-  toast(`Enviando ${f.name}…`,60000); let erroAssets='';
-  const aceitoAssets=/pdf|image\//.test(f.type)||/\.(pdf|png|jpe?g|webp|gif)$/i.test(f.name);
-  if(ASSETS&&aceitoAssets){try{const a=await ASSETS.upload(f);toast(`${f.name} enviado.`);return {id:a.id,url:a.url,nome:f.name,data:isoHoje()}}catch(e){erroAssets=e?.code||e?.message||'erro'}}
-  // plano B: guarda o arquivo no banco do hub, em partes (só arquivos pequenos: o banco tem limite de espaço)
-  if(!DB){toast('Não foi possível enviar o arquivo'+(erroAssets?` (${erroAssets})`:'')+'. Use o campo de link.');return null}
-  if(f.size>LIM_ARQ_BANCO){toast(`${f.name} tem ${mb(f.size)}. Arquivos acima de ${mb(LIM_ARQ_BANCO)} não podem ser guardados no HUB pela sua conta: coloque no Drive ou SharePoint e cole o link no campo de link.`,9000);return null}
-  // mesmo arquivo já enviado neste job?
-  try{const sn=await DB.collection('arquivos').where('eventoId','==',evId).get();const ja=(sn.docs||[]).map(d=>d.data()).find(m=>m&&m.nome===f.name&&m.tamanho===f.size);
-    if(ja&&!await confirmar('Arquivo já enviado',`<p><b>${esc(f.name)}</b> (${mb(f.size)}) já foi enviado para este job${ja.criadoEm?' em '+new Date(ja.criadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}.</p><p class="small muted">Enviar de novo ocupa espaço em dobro no banco.</p>`,'Enviar mesmo assim')){toast('Envio cancelado.');return null}}catch(e){}
-  try{const txt=b64(await f.arrayBuffer()); const N=180000; const partes=Math.ceil(txt.length/N); const fid=uid();let feitas=0;
-    for(let i=0;i<partes;i+=6){await Promise.all(Array.from({length:Math.min(6,partes-i)},(_,j)=>DB.collection('arquivosparte').doc(fid+'_'+(i+j)).set({fid,i:i+j,d:txt.slice((i+j)*N,(i+j+1)*N),eventoId:evId}).then(()=>{feitas++;toast(`Enviando ${f.name}… ${Math.round(feitas/partes*100)}%`,60000)})))}
-    await DB.collection('arquivos').doc(fid).set({id:fid,nome:f.name,tipo:f.type||'',tamanho:f.size,partes,eventoId:evId,criadoEm:Date.now(),criadoPor:ME||null});
-    toast(`${f.name} enviado.`);ESPACO=ESPACO===null?null:ESPACO+f.size*4/3;
-    return {fid,nome:f.name,tipo:f.type||'',data:isoHoje()};
-  }catch(e){toast(e?.code==='quota_exceeded'?'O banco do HUB está sem espaço. Avise o administrador e use o campo de link.':'Não foi possível guardar o arquivo'+(e?.code?` (${e.code})`:'')+'. Use o campo de link.',8000);return null}
   }finally{UPLOADS--}
 }
 /* não deixa começar outro envio enquanto um arquivo ainda está subindo */
 document.addEventListener('click',e=>{if(!UPLOADS)return;const t=e.target.closest&&e.target.closest('label[for],input[type=file]');if(!t)return;
   const inp=t.tagName==='INPUT'?t:document.getElementById(t.getAttribute('for'));if(inp&&inp.type==='file'){e.preventDefault();e.stopPropagation();toast('Aguarde: ainda há um arquivo sendo enviado.')}},true);
 document.addEventListener('submit',e=>{if(UPLOADS&&e.target.querySelector&&e.target.querySelector('input[type=file]')&&[...e.target.querySelectorAll('input[type=file]')].some(i=>i.files&&i.files.length)){e.preventDefault();e.stopImmediatePropagation();toast('Aguarde: ainda há um arquivo sendo enviado.')}},true);
-/* espaço usado por anexos dentro do banco (visível para o administrador) */
-let ESPACO=null;const LIM_BANCO=100e6;
-async function lerEspaco(){if(!DB||!souRafael()||window.HUB_SB)return;try{const sn=await DB.collection('arquivos').get();ESPACO=(sn.docs||[]).reduce((s,d)=>s+((d.data()||{}).tamanho||0)*4/3,0);schedule()}catch(e){}}
-function avisoEspaco(){if(!souRafael()||ESPACO===null)return '';const p=ESPACO/LIM_BANCO;
-  return `<div class="banner ${p>=.6?'':'info'}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>Espaço do banco:</b> anexos ocupam cerca de <b>${mb(ESPACO)}</b> de ${mb(LIM_BANCO)} (${Math.round(p*100)}%).${p>=.6?' Quando o banco lota, nada mais é salvo. A limpeza dos arquivos está na Etapa 2 da revisão.':''}</span></div>`}
 async function sincronizarUmaVez(){if(!souRafael()||READONLY)return;const k='hub-sync-base-20261201';try{if(localStorage.getItem(k))return}catch(e){}
   try{await sincronizarBase();try{localStorage.setItem(k,'1')}catch(e){}}catch(e){}}
 /* Partes de arquivos: leitura em paralelo (O4) e textos grandes guardados fora do documento (M2) */
@@ -1550,8 +1525,7 @@ async function limparArquivosOrfaos(){if(!DB||READONLY||!souRafael()||loaded.siz
 async function blobArquivo(fid){
   const m=(await DB.collection('arquivos').doc(fid).get()).data(); if(!m)return null;
   if(m.storage&&window.HUB_ARQ){const b=await HUB_ARQ.baixar(m.storage);return {nome:m.nome,tipo:m.tipo||b.type,blob:new Blob([b],{type:m.tipo||b.type||'application/octet-stream'})}}
-  const txt=await lerPartes(fid,m);
-  return {nome:m.nome,tipo:m.tipo,blob:new Blob([unb64(txt)],{type:m.tipo||'application/octet-stream'})};
+  return null;
 }
 async function blobAsset(an){
   if(window.HUB_ARQ&&String(an.url||'').startsWith('storage:')){const b=await HUB_ARQ.baixar(an.url.slice(8));return {nome:an.nome,tipo:b.type||(/\.pdf$/i.test(an.nome)?'application/pdf':''),blob:b}}
@@ -1755,7 +1729,7 @@ function baseUpsert(tipo,rec,evId,lote){
     const comp=o=>{const {atualizadoEm,criadoEm,criadoPor,...r}=o||{};return JSON.stringify(r)};
     if(cur&&comp(cur)===comp(novo))return;
     novo.atualizadoEm=Date.now(); if(!novo.criadoEm)novo.criadoEm=novo.atualizadoEm;
-    S.base.set(id,novo); if(DB){try{await DB.collection('base').doc(id).set(novo)}catch(e){}} else persistLocal();
+    S.base.set(id,novo); if(DB){try{await DB.collection('base').doc(id).set(novo)}catch(e){}}
   }); return BASEQ;
 }
 async function alimentarBase(c,o,lote){
@@ -1898,7 +1872,7 @@ function minhasPessoas(){
   return new Set(list('pessoas').filter(p=>norm(p.nome)===norm(v.nome)).map(p=>p.id));
 }
 function nomesEquipe(){return [...new Map([...list('base').filter(b=>b.tipo==='equipe'&&!b.excluido&&b.nome),...list('pessoas').filter(p=>p.tipo==='Equipe interna'||p.tipo==='Freelancer'||!p.tipo)].map(p=>[norm(p.nome),p.nome])).values()].sort((a,b)=>a.localeCompare(b))}
-/* primeiro acesso: a pessoa diz quem é (o claude.ai não informa nome nem e-mail de convidados) */
+/* primeiro acesso: a pessoa diz qual nome da equipe é o dela (liga a conta ao nome usado em tarefas e atividades) */
 function pedirIdentificacao(){if(MODE!=='db'||!ME||READONLY||S.vinculos.get(ME)||minhasPessoas().size||pedirIdentificacao._f)return;pedirIdentificacao._f=1;
   const usados=nomesJaVinculados(),livres=nomesEquipe().filter(n=>!usados.has(norm(n)));
   bkModal(`<h2>Bem-vindo(a) ao HUB de Eventos</h2><p>Antes de começar, diga quem você é. Seu nome fica ligado à sua conta e é como a equipe vê você em tarefas, atividades e pendências.</p>
@@ -1944,7 +1918,7 @@ function desenharNotif(g){
     const usados=nomesJaVinculados(); const livres=nomesEquipe().filter(n=>!usados.has(norm(n)));
     const intro=MYEMAIL?`O e-mail da sua conta (<b>${esc(MYEMAIL)}</b>) não está em nenhum cadastro de equipe.`:'Não foi possível identificar a sua conta automaticamente.';
     dr.innerHTML=head+`<div class="bd"><p style="margin:0">${intro}</p>
-     <div class="card"><h3>Confirme quem você é</h3><p class="small muted" style="margin-top:-4px">Feito uma única vez. Seu nome fica travado à sua conta Claude e só o dono do hub pode desfazer.</p>
+     <div class="card"><h3>Confirme quem você é</h3><p class="small muted" style="margin-top:-4px">Feito uma única vez. Seu nome fica travado ao seu login e só o dono do hub pode desfazer.</p>
      ${READONLY?'<p class="banner">Seu acesso é somente leitura, então não é possível vincular.</p>':livres.length?`<div class="row">${livres.map(n=>`<button class="btn" data-act="claim" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:'<p class="muted">Nenhum nome disponível. Peça para cadastrarem você em Equipe & Fornecedores.</p>'}</div></div>`;return}
   const evn=id=>S.eventos.get(id)?.nome||'';
   const item=(t,cls,extra)=>{const x=t.prazo?diasAte(t.prazo):null;const quando=x===null?'sem prazo':x<0?`atrasada ${-x} dia(s)`:x===0?'vence hoje':`vence em ${x} dia(s)`;
@@ -2242,7 +2216,7 @@ function modalColarLead(){bkModal(`<h2>Colar lead</h2><p class="small muted" sty
   <textarea id="colarTxt" rows="11" style="width:100%" placeholder="Cole aqui o texto"></textarea>
   <div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-act="colarLeadIA">Extrair com IA</button></div>`);setTimeout(()=>{const t=$('#colarTxt');if(t)t.focus()},50)}
 async function colarLeadIA(btn){const txt=($('#colarTxt')?.value||'').trim();if(!txt){toast('Cole o texto primeiro.');return}
-  if(!SAMPLE){toast('A IA funciona quando o HUB é aberto pelo link no claude.ai.');return}
+  if(!SAMPLE){toast('O assistente de IA está indisponível no momento.');return}
   btn.disabled=true;btn.textContent='Lendo…';
   try{const r=await SAMPLE.json(`Você extrai dados de um lead comercial para uma agência de eventos, a partir do texto abaixo (e-mail, mensagem, perfil ou anotações). Devolva SOMENTE um JSON com as chaves que o texto permitir, entre: empresa, titulo (nome curto da oportunidade, ex.: "Convenção de vendas 2027"), tipoEvento (exatamente um de: ${tiposEvento().join(', ')}), valor (número em reais, só se houver verba ou orçamento explícito), dataEvento (AAAA-MM-DD), segmento (setor da empresa), cidade, uf (sigla), porte (Grande, Média ou Pequena, só se o texto indicar), contatoNome, contatoCargo, contatoEmail, contatoTel, origem (exatamente um de: ${ORIGENS.join(', ')}), resumo (1 a 3 frases com a necessidade do cliente). Use só o que está no texto; não invente dados.\n\nTEXTO:\n${txt.slice(0,8000)}`);
     const v={};Object.entries(r||{}).forEach(([k,x])=>{if(x!==null&&x!==undefined&&x!=='')v[k]=typeof x==='string'?x.trim():x});
@@ -2520,7 +2494,7 @@ const TABS_EXT=['briefing','tarefas','registros'];
 const ACOES_BLOQ_EXT=['abrirBase','abrirLixeira','fazerBackup','baixarBackup','editEvento','editProposta','copiarStatus','novoEvento','novoOrc','editOrc','restaurarLote','restaurarItem','purgarLote','purgarOk','planNova','planAbrir','acessos','salvarAcessos','modelos','modelosSalvar','modelosPadrao','aplicarModelo','npsEnviar','npsMarcar','npsNova','npsEditar','npsPainel','npsConfig','npsConfigSalvar','npsImportar','npsImportarOk','goCom','novaOpp','editOpp','oppGanha','oppPerdida','oppAbrirJob','migrarOpps','comView','verOpp','oppConcluir','oppAtv','oppProx','comPer','comCfg','comCfgSalvar','comCfgPadrao','colarLead','colarLeadIA','importarLeads','importarLeadsOk','migrarCarteiras','moverCarteira','novaOppPara','verCarteira'];
 let PAPEIS={restritosIds:[],papeis:{}};
 async function lerPapeis(){if(!DB)return;try{const d=await DB.collection('config').doc('papeis').get();const n=d.exists?{restritosIds:[],...d.data()}:{restritosIds:[]};const mud=JSON.stringify(n)!==JSON.stringify(PAPEIS);PAPEIS=n;return mud}catch(e){return false}}
-/* O Claude nem sempre informa o e-mail de quem acessa; por isso a restrição vale pela identidade (id) de cada pessoa que já abriu o HUB. */
+/* A restrição vale pela identidade (id) de cada pessoa que já abriu o HUB. */
 function restrito(){if(SIM)return SIM.papel==='parceiro';return MODE==='db'&&!souRafael()&&!!ME&&(PAPEIS.restritosIds||[]).includes(ME)}
 /* quem está com o HUB aberto agora (inclui convidados externos) */
 let PRES=new Map();const ONLINE_MS=3*60e3;
@@ -2555,7 +2529,7 @@ async function modalAcessos(){
   <div class="card" style="margin:10px 0"><h3 style="margin:0 0 4px">Cadastrar pessoa da equipe</h3><p class="small muted" style="margin:0 0 8px">Para quem ainda não está na equipe de nenhum job, como um vendedor novo. No primeiro acesso, a pessoa escolhe este nome para vincular a conta.</p>
    <div class="row" style="flex-wrap:wrap;gap:8px"><input id="novaPessoaNome" placeholder="Nome (como vai aparecer no HUB)" style="flex:1;min-width:200px"><input id="novaPessoaEmail" type="email" placeholder="E-mail (opcional)" style="flex:1;min-width:180px"><button class="btn" data-act="addPessoaEquipe">Adicionar</button></div>
    ${nomesEquipe().length?`<p class="small muted" style="margin:8px 0 0">Na equipe: ${nomesEquipe().map(esc).join(', ')}</p>`:''}</div>
-  <p class="small muted" style="margin:8px 0 0"><b>Nome no HUB</b> é o nome da pessoa na equipe: é ele que aparece em tarefas, sino, carteira e metas. Para corrigir, digite o nome certo (ou escolha da lista) e salve. "Conta" é o nome da conta Claude, que só a própria pessoa muda.</p>
+  <p class="small muted" style="margin:8px 0 0"><b>Nome no HUB</b> é o nome da pessoa na equipe: é ele que aparece em tarefas, sino, carteira e metas. Para corrigir, digite o nome certo (ou escolha da lista) e salve. "Conta" é o nome cadastrado no login da pessoa.</p>
   <p class="small muted" style="margin:8px 0 0">A lista mostra <b>todas as pessoas que já abriram o HUB</b>. Quem ainda não abriu aparece aqui depois do primeiro acesso. A mudança vale em até 1 minuto, ou na hora em que a pessoa recarregar a página.</p>
   <p class="small muted" style="margin:4px 0 0">Isso esconde as áreas na tela. Para proteção total de CPF, BV e valores, o ideal é que só a equipe interna tenha acesso ao HUB.</p>
   <div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-act="salvarAcessos">Salvar</button></div><p class="small" id="acsMsg" style="margin:0;color:var(--crit)"></p>`)}
@@ -2583,7 +2557,7 @@ function renderPortfolioExt(){
 
 /* ============ LIXEIRA E BACKUP ============ */
 function souRafael(){return !SIM&&(MODE!=='db'||ISOWNER)}
-function adminReal(){return MODE!=='db'||ISOWNER} // dono do HUB, informado pela própria plataforma do Claude
+function adminReal(){return MODE!=='db'||ISOWNER} // administrador do HUB (perfil marcado como admin no Supabase)
 const lixVivos=()=>[...S.lixeira.values()].filter(x=>(x.expiraEm||0)>Date.now());
 const lixBtn=()=>{const n=new Set(lixVivos().map(x=>x.lote||x.id)).size;return `<button class="btn" data-act="abrirLixeira" title="Itens excluídos nos últimos ${LIXO_DIAS} dias">🗑 Lixeira${n?` <span class="num" style="opacity:.7">(${n})</span>`:''}</button>`};
 const bkBtn=()=>`<button class="btn" data-act="fazerBackup" title="Baixar um arquivo com todos os dados do HUB">⬇ Backup</button>`;
@@ -2601,7 +2575,7 @@ async function restaurarEntradas(ents){
       const it={...x.obj};delete it.eventoId;delete it.nome;if(!(pl.itens||[]).some(i=>i.id===it.id)){const its=[...(pl.itens||[])];its.splice(Math.min(x.pos??its.length,its.length),0,it);pl.itens=its;plMudou(pl,true)}}
     else{let o=x.obj;if(!o&&x.objFid){try{o=JSON.parse(await lerTexto(x.objFid))}catch(e){o=null}}if(!o){toast('Não foi possível ler a cópia guardada na lixeira.');return}S[x.c].set(o.id,o);if(DB){try{await DB.collection(x.c).doc(o.id).set(o)}catch(e){toast('Falha ao restaurar.');return}}}
     await remove('lixeira',x.id);n++}
-  if(!DB)persistLocal();schedule();
+  schedule();
   const ev=ents.find(x=>x.c==='eventos');if(ev)log(ev.docId,'Job restaurado da lixeira');else if(ents[0].eventoId&&n)log(ents[0].eventoId,`Restaurado da lixeira: ${ents[0].titulo}`);
   $('#toast').classList.remove('on');if(n)toast(n>1?`${n} itens restaurados.`:'Item restaurado.');render()}
 async function restaurarLote(k){await restaurarEntradas(entradasLote(k))}
@@ -2645,7 +2619,7 @@ async function fazerBackup(){
     if(!$('#scrim').classList.contains('on'))return; // cancelado
     const ts=new Date(),nome=`backup-hub-eventos-${ts.getFullYear()}-${String(ts.getMonth()+1).padStart(2,'0')}-${String(ts.getDate()).padStart(2,'0')}.json`;
     const bk={tipo:'backup-hub-eventos',versao:1,geradoEm:ts.toISOString(),geradoPor:MYEMAIL||ME||'',contagem:Object.fromEntries(Object.entries(dados).map(([k,v])=>[k,v.length])),arquivosAnexos:arquivos.length,
-      observacao:'Contém todos os jobs, tarefas, custos, planilhas, versões, equipe, base de dados, lixeira e os anexos guardados no banco do HUB. Arquivos enviados pelo armazenamento de arquivos do Claude não entram no backup; baixe-os pelo HUB se precisar.',dados,arquivos};
+      observacao:'Contém todos os jobs, tarefas, custos, planilhas, versões, equipe, base de dados, lixeira Os anexos (PDFs, imagens, planilhas) ficam na pasta de arquivos do Supabase e não entram neste backup; baixe-os pelo HUB se precisar.',dados,arquivos};
     const blob=new Blob([JSON.stringify(bk)],{type:'application/json'});BKPRONTO={nome,blob};
     const mb=blob.size/1048576,c=bk.contagem;
     bkModal(`<h2>Backup pronto</h2><p><b>${esc(nome)}</b> · ${mb<0.1?Math.max(1,Math.round(blob.size/1024))+' KB':mb.toFixed(1).replace('.',',')+' MB'}</p>
@@ -2669,13 +2643,13 @@ async function resolveNames(){
 new MutationObserver(()=>{clearTimeout(resolveNames._t);resolveNames._t=setTimeout(resolveNames,60)}).observe(document.getElementById('main'),{childList:true,subtree:true});
 
 (async function init(){
-  if(!window.claude?.use){MODE='local';loadLocal();route();setConn('● Modo local (somente este navegador)');render();return}
+  if(!window.claude?.use){setConn('<span style="color:var(--crit)">● Não foi possível iniciar o HUB. Recarregue a página.</span>');return}
   render();
   const [db,user,sample,assets,dls]=await Promise.all([claude.use('db').catch(()=>null),claude.use('user').catch(()=>null),claude.use('sample').catch(()=>null),claude.use('assets').catch(()=>null),claude.use('downloads').catch(()=>null)]);
   ASSETS=assets; DOWNLOADS=dls;
   DB=db;USER=user;SAMPLE=sample;
   if(USER){try{const m=await USER.me();ME=m.id;MYEMAIL=m.email?norm(m.email):null;ISOWNER=!!m.isOwner}catch(e){} try{if(USER.can&&await USER.can('data.write')===false)READONLY=true}catch(e){}}
-  if(!DB){MODE='local';loadLocal();route();setConn('● Modo local (somente este navegador)');render();return}
+  if(!DB){setConn('<span style="color:var(--crit)">● Não foi possível conectar ao banco. Recarregue a página.</span>');return}
   MODE='db'; setConn('● Sincronizando…');
   /* Começa a baixar todas as coleções já agora, em paralelo com as configurações (antes era tudo em fila) */
   COLLS.forEach(c=>{if(!PRIV.has(c)&&c!=='atividade')DB.collection(c).get().catch(()=>{})});
@@ -2694,7 +2668,7 @@ new MutationObserver(()=>{clearTimeout(resolveNames._t);resolveNames._t=setTimeo
       GRAV.forEach((o,pk)=>{const [cc,id]=pk.split('/');if(cc!==c)return;const inc=m.get(id);if(!inc||(+inc.atualizadoEm||0)<(+o.atualizadoEm||0))m.set(id,o)});
       S[c]=new LMap(m);DATAVER++;
       VISTO.add(c); if(!snap.metadata.fromCache)loaded.add(c);
-      if(loaded.size===COLLS.length-PRIV.size){clearTimeout(timer);registrarCarteira();setTimeout(pedirIdentificacao,300);setConn(`● Compartilhado com a equipe${READONLY?' · somente leitura':''}`);if(!limparLixeira._f){limparLixeira._f=1;(window.requestIdleCallback||setTimeout)(()=>loadXLSX().catch(()=>{}),{timeout:5000});limparLixeira().then(()=>limparArquivosOrfaos());sincronizarUmaVez();lerEspaco()}}
+      if(loaded.size===COLLS.length-PRIV.size){clearTimeout(timer);registrarCarteira();setTimeout(pedirIdentificacao,300);setConn(`● Compartilhado com a equipe${READONLY?' · somente leitura':''}`);if(!limparLixeira._f){limparLixeira._f=1;(window.requestIdleCallback||setTimeout)(()=>loadXLSX().catch(()=>{}),{timeout:5000});limparLixeira().then(()=>limparArquivosOrfaos());sincronizarUmaVez()}}
       route();scheduleDados()},
      err=>{clearTimeout(timer);setConn('<span style="color:var(--crit)">● Conexão perdida. Recarregue a página.</span>')});
   });
