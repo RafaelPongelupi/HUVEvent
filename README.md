@@ -60,6 +60,24 @@ values ('pessoa@rstcom.com.br', 'u_xxxxxxxx', 'Nome da Pessoa', false);
 
 Depois: **Authentication → Users → Invite user** com o mesmo e-mail. A pessoa recebe o link, cria a senha e entra.
 
+## Calculadora "Quanto custa seu evento" (`/custaseuevento`)
+
+Página pública da BFrees que estima o custo de um evento e capta leads. É um arquivo único,
+independente do HUB: não usa login nem as tabelas do HUB.
+
+| Arquivo | O que é |
+| --- | --- |
+| `custaseuevento/index.html` | A calculadora completa (motor de cálculo, perguntas, resultado e Excel) |
+| `custaseuevento/og.png` | Imagem de compartilhamento (WhatsApp, LinkedIn) |
+| `sql/05_leads_calculadora.sql` | Tabela `leads_calculadora`: visitante só insere; só o admin lê |
+
+Para ativar a captação: rode `sql/05_leads_calculadora.sql` no SQL Editor do Supabase.
+Os leads aparecem em **Table Editor → leads_calculadora** (exportáveis em CSV).
+
+Configurações no início do script de `custaseuevento/index.html` (`CONFIG`): `CHECKOUT_URL`
+(link de pagamento de R$ 49,90, com retorno para `https://hubevent.com.br/custaseuevento?pago=1`),
+`WHATSAPP` e `PRIVACY_URL`. Sem `CHECKOUT_URL`, o pagamento fica em modo de teste.
+
 ## Regras de acesso (aplicadas no banco)
 - Só quem tem login vê dados.
 - Carteira do Comercial (`carteiras/<pessoa>/...`): só a própria pessoa e o administrador.

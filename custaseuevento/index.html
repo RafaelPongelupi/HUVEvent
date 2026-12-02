@@ -1,0 +1,1151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Quanto Custa Meu Evento | BFrees</title>
+<meta name="description" content="Descubra em 4 minutos a faixa de investimento do seu evento corporativo: convenções, lançamentos, jantares, feiras, ativações e exposições. Estimativa gratuita com base em orçamentos reais.">
+<link rel="canonical" href="https://hubevent.com.br/custaseuevento">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Quanto custa a ideia do seu próximo evento?">
+<meta property="og:description" content="Estimativa gratuita do investimento do seu evento corporativo, com base em orçamentos reais da BFrees.">
+<meta property="og:url" content="https://hubevent.com.br/custaseuevento">
+<meta property="og:image" content="https://hubevent.com.br/custaseuevento/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080711">
+<meta name="claude:viewport-fit-sides" content="cover">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Ubuntu:wght@400;500;700&family=Ubuntu+Mono:wght@400;700&display=swap">
+<style>
+/* Layout: noite azul da BFrees. O número aparece sobre uma planta de cenografia; o laranja marca só o que importa. */
+:root{
+  color-scheme:dark;
+  --bg:#080711; --bg2:#0E0C20; --panel:#15132B; --line:#2E2B55; --fg:#FFFFFF; --muted:#B9B6D3;
+  --azul:#24214D; --violeta:#3F32A0; --laranja:#EA8100; --laranja2:#FFA63D; --err:#FF8A8A;
+  --display:"Outfit","Trebuchet MS",sans-serif;
+  --body:"Ubuntu","Segoe UI",system-ui,sans-serif;
+  --mono:"Ubuntu Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 17px/1.55 var(--body)}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1;margin:0;text-wrap:balance;letter-spacing:.005em}
+h1{font-size:clamp(2.7rem,6vw,4.9rem);font-weight:800;text-transform:uppercase}
+h2{font-size:clamp(1.95rem,3.8vw,3.1rem);font-weight:700;text-transform:uppercase}
+h3{font-size:1.4rem;font-weight:700;line-height:1.15}
+p{margin:0}
+a{color:var(--laranja2)}
+button,input,select{font:inherit}
+:focus-visible{outline:2px solid var(--laranja2);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.eyebrow::before{content:"[ "}
+.eyebrow::after{content:" ]"}
+.eyebrow{font:600 .76rem/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--laranja2)}
+.lead{font-size:1.2rem;color:var(--muted);max-width:58ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;cursor:pointer;text-decoration:none;font-weight:700;padding:16px 26px;background:var(--laranja);color:#080711;transition:transform .15s,box-shadow .15s;text-align:center}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(234,129,0,.35)}
+.btn.ghost{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px var(--muted)}
+.btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--laranja2)}
+.btn[disabled]{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+
+.logo{display:block;line-height:0}
+.logo-svg{height:46px;width:auto}
+
+.hero>.wrap:first-child{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center;padding-block:64px}
+.hero-copy{display:grid;gap:24px;min-width:0}
+.hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.meta{font:400 .82rem/1.4 var(--mono);color:var(--muted)}
+.led{position:relative;background:var(--azul);padding:28px;border:1px solid #47438A;min-width:0;overflow:hidden}
+.led::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px;pointer-events:none}
+.led>*{position:relative}
+.led-range small{color:#D6D3EC!important}
+.led-tag{display:flex;justify-content:space-between;gap:12px;font:600 .72rem/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--laranja2)}
+.led-range{font:800 clamp(2.7rem,5.2vw,4.3rem)/1 var(--display);color:#fff;margin:22px 0 18px;font-variant-numeric:tabular-nums}
+.led-range small{display:block;font:600 .8rem/1 var(--mono);letter-spacing:.1em;color:var(--muted);margin-bottom:6px;text-transform:uppercase}
+.led .meta,.led li{color:#D6D3EC}
+.led ul{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid #47438A;display:grid;gap:6px;font:400 .92rem/1.35 var(--mono);color:var(--muted)}
+.led li{display:flex;justify-content:space-between;gap:12px}
+.led li b{color:var(--fg);font-weight:600;text-align:right}
+
+section.band{padding-block:80px;border-top:1px solid var(--line)}
+.head{display:grid;gap:14px;margin-bottom:44px}
+.pain{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-block:1px solid var(--line)}
+.pain article{padding:30px 28px 30px 0;display:grid;gap:12px;align-content:start}
+.pain article+article{padding-left:28px;border-left:1px solid var(--line)}
+.pain q{font:700 1.45rem/1.15 var(--display);quotes:none;color:var(--fg)}
+.pain p{color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.step{background:var(--panel);padding:28px;display:grid;gap:12px;align-content:start}
+.step .n{font:800 3rem/1 var(--display);color:var(--laranja)}
+.step .tag{font:600 .75rem/1.3 var(--mono);color:var(--laranja);text-transform:uppercase;letter-spacing:.08em}
+.step p{color:var(--muted)}
+.sheet-sec{background:var(--bg2)}
+.sheet-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:44px;align-items:start}
+.sheet-grid>div{min-width:0}
+.check{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+.check li{padding-left:26px;position:relative}
+.check li::before{content:"";position:absolute;left:2px;top:.5em;width:12px;height:7px;border-left:2px solid var(--laranja);border-bottom:2px solid var(--laranja);transform:rotate(-45deg)}
+.table-scroll{overflow-x:auto;border:1px solid var(--line)}
+table.demo{border-collapse:collapse;width:100%;min-width:560px;font:400 .82rem/1.3 var(--mono);background:#fff;color:#24214D}
+table.demo th{background:#24214D;color:#fff;font-weight:600;text-align:left;padding:9px 10px}
+table.demo td{padding:8px 10px;border-top:1px solid #e6e1ec}
+table.demo td.n,table.demo th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.demo td.in{background:#FFF1DF;color:#A85C00;font-weight:600}
+table.demo tr.cat td{background:#eee9f4;font-weight:600}
+.note{font-size:.86rem;color:var(--muted);margin-top:10px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:44px}
+.who>div{min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chips span{padding:7px 12px;border:1px solid var(--line);font-size:.92rem}
+.rst{background:var(--azul)}
+.rst .wrap{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+.rst .wrap>div{min-width:0}
+.rst p{color:#E0D8EA}
+.fronts{display:grid;grid-template-columns:repeat(2,1fr);column-gap:18px;font:700 1.08rem/1.2 var(--display);text-transform:uppercase}
+.cases-t{font:700 .85rem/1.3 var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--laranja2)!important;margin-top:24px}
+.cases{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px;color:#fff;font-weight:500}
+.fronts span{padding:13px 0;border-top:1px solid rgba(255,255,255,.2)}
+details{border-top:1px solid var(--line);padding-block:18px}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;font-size:1.08rem}
+details p{color:var(--muted);margin-top:10px;max-width:72ch}
+.final{text-align:left}
+.final .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:28px}
+footer{border-top:1px solid var(--line);padding-block:26px;font-size:.84rem;color:var(--muted)}
+
+/* Diagnóstico */
+.qbody{display:grid;gap:26px}
+.qblock{display:grid;gap:10px}
+.qlabel{font-weight:700;font-size:1.02rem}
+.help2{color:var(--muted);font-size:.92rem;margin-top:-4px}
+.chips2{display:flex;flex-wrap:wrap;gap:8px}
+.chipbtn{background:var(--panel);border:1px solid var(--line);color:var(--fg);padding:11px 16px;cursor:pointer;font-weight:500}
+.chipbtn:hover{border-color:var(--muted)}
+.chipbtn[aria-pressed="true"]{border-color:var(--laranja2);box-shadow:inset 0 0 0 1px var(--laranja2);background:#2A2030}
+.opt.sm{padding:13px 16px}
+.sl-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.slider output{font-size:2.6rem!important}
+
+
+#app{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.app-top{border-bottom:1px solid var(--line)}
+.app-top .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:14px}
+.linkbtn{background:none;border:0;color:var(--muted);cursor:pointer;text-decoration:underline;padding:6px}
+.progress{height:4px;background:var(--line)}
+.progress i{display:block;height:100%;background:var(--laranja);transition:width .25s}
+.stage{flex:1;width:100%}
+.stage .wrap{max-width:860px;padding-block:44px 60px;display:grid;gap:26px}
+.stage h2{font-size:clamp(1.9rem,4vw,2.8rem)}
+.help{color:var(--muted);margin-top:-12px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.opt{background:var(--panel);border:1px solid var(--line);color:var(--fg);padding:16px 18px;text-align:left;cursor:pointer;display:grid;gap:4px;align-content:start}
+.opt b{font-weight:600}
+.opt small{color:var(--muted);font-size:.88rem;line-height:1.35}
+.opt:hover{border-color:var(--muted)}
+.opt[aria-pressed="true"]{border-color:var(--laranja2);box-shadow:inset 0 0 0 1px var(--laranja2);background:#2A2030}
+.slider{display:grid;gap:12px}
+.slider output{font:900 4.4rem/1 var(--display);color:var(--laranja2);font-variant-numeric:tabular-nums}
+.slider input{width:100%;accent-color:var(--laranja2);height:30px}
+.scale{display:flex;justify-content:space-between;font:400 .78rem var(--mono);color:var(--muted)}
+.nav-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:grid;gap:6px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:.9rem;font-weight:600}
+.field input,.field select{width:100%;padding:13px 14px;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:0}
+.field .e{color:var(--err);font-size:.84rem;min-height:0}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;color:var(--muted);grid-column:1/-1}
+.consent input{margin-top:4px;width:18px;height:18px;flex:none;accent-color:var(--laranja2)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.result{display:grid;gap:26px}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.res-grid>div{min-width:0}
+.card{background:var(--panel);padding:24px;display:grid;gap:14px;align-content:start}
+.bars{display:grid;gap:10px}
+.bar{display:grid;gap:4px;font-size:.9rem}
+.bar div{display:flex;justify-content:space-between;gap:8px}
+.bar .t{height:7px;background:var(--line);display:block}
+.bar .t i{display:block;height:100%;background:var(--laranja)}
+.bar em{font-style:normal;font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.offer{border:1px solid var(--laranja);align-self:start}
+.price{font:800 3.2rem/1 var(--display);color:var(--laranja)}
+.price small{font:400 .84rem var(--body);color:var(--muted);display:block;margin-top:6px}
+.locked{display:grid;gap:6px;font:400 .82rem var(--mono);color:var(--muted);user-select:none}
+.locked span{filter:blur(4px)}
+.banner{border:1px dashed var(--laranja2);padding:10px 14px;font-size:.86rem;color:#FFD9A8}
+.ok{color:var(--laranja);font-weight:600}
+.err{color:var(--err)}
+
+@media(max-width:860px){
+  .hero>.wrap:first-child,.sheet-grid,.who,.rst .wrap,.res-grid{grid-template-columns:1fr;gap:32px}
+  .hero>.wrap:first-child{padding-block:40px}
+  .steps,.pain{grid-template-columns:1fr}
+  .pain article,.pain article+article{padding:22px 0;border-left:0}
+  .pain article+article{border-top:1px solid var(--line)}
+  section.band{padding-block:56px}
+  .form{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* ---- v3: navegação, autoridade e gráficos ---- */
+html{scroll-padding-top:84px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.sm{width:18px;height:18px;vertical-align:-4px}
+.ic.lg{width:34px;height:34px}
+.ic.ok{color:var(--laranja)}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(8,7,17,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;gap:28px;padding-block:12px}
+.topbar .logo-svg{height:40px}
+.menu{display:flex;gap:4px;margin-left:auto}
+.menu a{color:var(--muted);text-decoration:none;font-weight:500;font-size:.95rem;padding:8px 12px;border-bottom:2px solid transparent}
+.menu a:hover,.menu a.on{color:var(--fg);border-bottom-color:var(--laranja)}
+.nav-cta{padding:10px 18px!important;font-size:.92rem}
+.hero{border-bottom:1px solid var(--line)}
+.mini-bars{display:grid;gap:7px;margin:-4px 0 16px}
+.mini-bars div{display:grid;grid-template-columns:120px 1fr 38px;gap:10px;align-items:center;font:400 .78rem var(--mono);color:#D6D3EC}
+.mini-bars i{display:block;height:6px;background:var(--laranja)}
+.mini-bars em{font-style:normal;text-align:right}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:0;margin:0 0 56px;border-top:1px solid var(--line)}
+.stats>div{padding:22px 22px 0 0;display:grid;gap:6px}
+.stats>div+div{padding-left:22px;border-left:1px solid var(--line)}
+.stats dt{font:800 2.8rem/1 var(--display);color:var(--laranja);font-variant-numeric:tabular-nums}
+.stats dd{margin:0;color:var(--muted);font-size:.95rem;max-width:26ch}
+.head .lead{margin-top:6px}
+.auth-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:22px;align-items:start}
+.auth-grid>*{min-width:0}
+.auth-card{background:var(--panel);padding:26px;display:grid;gap:16px}
+.seg{display:flex;height:16px;width:100%;overflow:hidden;gap:2px}
+.seg.tall{height:40px}
+.seg i{display:flex;align-items:center;justify-content:center;font:700 .78rem var(--mono);color:#080711;font-style:normal;min-width:0;overflow:hidden;white-space:nowrap}
+.legend{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.88rem;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:7px}
+.legend li::before{content:"";width:11px;height:11px;background:var(--c)}
+.legend b{color:var(--fg);font-weight:600}
+.caselist{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.caselist li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.caselist span{color:var(--muted);font-size:.88rem}
+.fronts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:2px;background:var(--line);border:1px solid var(--line)}
+.front{background:var(--bg);padding:20px;display:grid;gap:6px;align-content:start}
+.front .ic{color:var(--laranja);margin-bottom:6px}
+.front b{font-family:var(--display);font-size:1.12rem;font-weight:700}
+.front span{color:var(--muted);font-size:.9rem}
+.clients{margin-top:34px;display:grid;gap:14px}
+.cl-t{font:700 .78rem/1 var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.clients ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 30px}
+.clients li{font:700 1.3rem/1.2 var(--display);color:#D6D3EC;letter-spacing:.01em}
+.data-band{background:var(--bg2)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:34px}
+.kpi{background:var(--panel);padding:24px;display:grid;grid-template-columns:96px 1fr;gap:20px;align-items:center}
+.kpi p{color:var(--muted);font-size:.95rem;min-width:0}
+.kpi b{color:var(--fg);display:block;font-weight:600;margin-bottom:4px}
+.ring{width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--laranja) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring span{width:74px;height:74px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font:800 1.55rem var(--display);color:var(--fg)}
+.compare{display:grid;gap:16px}
+.cmp-row{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:center}
+.cmp-row>*{min-width:0}
+.cmp-t{font-weight:600;display:flex;gap:8px;align-items:center}
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:f}
+.flow-step{background:var(--panel);padding:26px;display:grid;gap:12px;align-content:start;position:relative}
+.flow-step p{color:var(--muted)}
+.flow-step .tag{font:700 .76rem/1.3 var(--mono);color:var(--laranja);text-transform:uppercase;letter-spacing:.08em}
+.flow-ic{width:60px;height:60px;display:grid;place-items:center;background:var(--azul);color:var(--laranja2);border:1px solid #47438A}
+.mock-q{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.mock-q span{font-size:.8rem;padding:6px 10px;border:1px solid var(--line);color:var(--muted)}
+.mock-q span.on{border-color:var(--laranja2);color:var(--fg)}
+.mock-r{display:grid;gap:8px;margin-top:6px;padding:14px;background:var(--azul);border:1px solid #47438A}
+.mock-r b{font:800 1.4rem var(--display)}
+.mock-r .t{height:6px;background:rgba(255,255,255,.12);display:block}
+.mock-r .t i{display:block;height:100%;background:var(--laranja)}
+.mock-x{display:grid;grid-template-columns:2fr 1fr 1fr;gap:3px;margin-top:6px}
+.mock-x i{height:14px;background:#2E2B55}
+.mock-x i:nth-child(-n+3){background:var(--azul);border-bottom:2px solid var(--laranja)}
+.mock-x i:nth-child(3n){background:#5C4022}
+.center-cta{display:flex;justify-content:center;margin-top:34px}
+.tiers{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:28px}
+.tier{background:var(--panel);padding:28px;display:grid;gap:14px;align-content:start;border:1px solid var(--line)}
+.tier.hot{border-color:var(--laranja);box-shadow:0 0 0 1px var(--laranja) inset}
+.tier-n{font:700 .8rem var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--laranja2)}
+.tier-p{font:800 2.6rem/1 var(--display)}
+.tier-p small{font:400 .88rem var(--body);color:var(--muted);margin-left:6px}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.tl li{display:flex;gap:10px;align-items:flex-start}
+.tl li .ic{margin-top:3px}
+.tl li.off{color:#77749A}
+.tier .btn{justify-self:start}
+.sheet-prev{border:1px solid var(--line);background:#fff}
+.sheet-bar{display:flex;align-items:center;gap:7px;padding:9px 12px;background:#ECEBF5;color:#24214D;font:600 .8rem var(--mono)}
+.sheet-bar span{width:10px;height:10px;border-radius:50%;background:#C9C6DE}
+.sheet-bar b{margin-left:8px;font-weight:600}
+.sheet-prev .table-scroll{border:0}
+.formats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.fmt{background:var(--panel);padding:24px;display:grid;gap:12px;align-content:start;border-top:3px solid var(--laranja)}
+.fmt-h{display:flex;gap:12px;align-items:center}
+.fmt-h .ic{color:var(--laranja2)}
+.fmt-h b{font:700 1.2rem/1.15 var(--display)}
+.fmt p{color:var(--muted);font-size:.92rem}
+.fmt .rg{font:800 1.5rem var(--display);font-variant-numeric:tabular-nums}
+.fmt .rg small{display:block;font:400 .78rem var(--mono);color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em}
+.fmt .scale-bar{height:6px;background:var(--line);position:relative}
+.fmt .scale-bar i{position:absolute;top:0;bottom:0;background:var(--laranja)}
+.fmt .start{justify-self:start;padding:10px 16px;font-size:.9rem}
+.who-band .roles{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--line);border:1px solid var(--line)}
+.roles>div{background:var(--bg);padding:20px;display:grid;gap:6px}
+.roles .ic{color:var(--laranja)}
+.roles span{color:var(--muted);font-size:.9rem}
+.faq-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:44px;align-items:start}
+.faq-grid>*{min-width:0}
+summary{list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--laranja);font:700 1.4rem/1 var(--display)}
+details[open] summary::after{content:"–"}
+.final{background:var(--azul)}
+.final .wrap>div{display:grid;gap:10px}
+.foot{display:grid;grid-template-columns:1fr 1.4fr;gap:24px;align-items:start}
+.foot .logo-svg{height:38px}
+.foot p{margin-top:8px}
+.foot .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px;font-size:.8rem}
+@media(max-width:980px){
+  .topbar .wrap{flex-wrap:wrap;justify-content:space-between;row-gap:4px;padding-block:10px 0}
+  .menu{order:3;width:100%;margin-left:0;overflow-x:auto;scrollbar-width:none;white-space:nowrap;padding-bottom:2px}
+  .menu a{padding:8px 10px;font-size:.9rem}
+  html{scroll-padding-top:110px}
+  .formats{grid-template-columns:1fr 1fr}
+  .kpis{grid-template-columns:1fr}
+}
+@media(max-width:860px){
+  .stats{grid-template-columns:1fr 1fr}
+  .stats>div{padding-bottom:18px}
+  .auth-grid,.flow,.tiers,.faq-grid,.foot{grid-template-columns:1fr}
+  .cmp-row{grid-template-columns:1fr;gap:8px}
+}
+@media(max-width:560px){
+  .formats,.who-band .roles{grid-template-columns:1fr}
+  .front{padding:16px}
+  .stats dt{font-size:2.2rem}
+  .nav-cta{padding:8px 12px!important;font-size:.82rem}
+  .kpi{grid-template-columns:76px 1fr}
+  .ring{width:76px;height:76px}.ring span{width:58px;height:58px;font-size:1.2rem}
+  .mini-bars div{grid-template-columns:96px 1fr 34px}
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="1"/><path d="M9 4V2.5h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z"/><path d="M19 17v4M17 19h4"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M4 8h13v5a6 6 0 01-6 6h-1a6 6 0 01-6-6z"/><path d="M17 10h1.5a2.5 2.5 0 010 5H17M8 2.5v3M12 2.5v3"/></symbol>
+  <symbol id="i-badge" viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="16" rx="1.5"/><path d="M9 6V2h6v4"/><circle cx="12" cy="12.5" r="2.5"/><path d="M8.5 18.5c.8-1.7 2-2.5 3.5-2.5s2.7.8 3.5 2.5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.4 4.5 4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M3.5 17a8.5 8.5 0 1117 0"/><path d="M12 17l4.5-5.5"/><circle cx="12" cy="17" r="1.3"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-stage" viewBox="0 0 24 24"><path d="M2.5 19h19M4 19v-4h16v4"/><path d="M6 15V5l6 3 6-3v10"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 2.5c3.5 2 5 5.5 5 9.5l-2 4H9l-2-4c0-4 1.5-7.5 5-9.5z"/><circle cx="12" cy="9.5" r="1.8"/><path d="M9 16l-2.5 4M15 16l2.5 4M12 17v4"/></symbol>
+  <symbol id="i-glass" viewBox="0 0 24 24"><path d="M7 3h10l-1 7a4 4 0 01-8 0z"/><path d="M12 14v6M8 21h8"/></symbol>
+  <symbol id="i-booth" viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-7h10v7M3 8h18"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V3.5M5 4h12l-2.5 4L17 12H5"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="1"/><path d="M3 15l5-5 4 4 3-3 6 6M8 21h8"/><circle cx="16" cy="8.5" r="1.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 00-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+ </defs>
+</svg>
+
+<div id="lp">
+<header class="topbar"><div class="wrap">
+  <a class="logo" href="#topo" aria-label="BFrees, início"><svg class="logo-svg" viewBox="0 0 206 85" role="img" aria-label="BFrees" fill="none"><path d="M15.8737 29.4817H10.7541V18.2313L6.24103 16.1357H15.8737C19.1459 16.1357 22.6708 18.6404 22.6708 22.726C22.6708 26.8116 19.1459 29.4817 15.8737 29.4817ZM30.5663 33.0664C32.5425 30.2446 33.6409 26.8989 33.5858 23.2039C33.4433 13.7918 25.4053 6.37431 15.9335 6.37431H6.22265C2.97345 6.37431 0.344681 8.98929 0.344681 12.2155V40.7413H19.3803C23.0523 40.7413 26.3199 43.3839 26.7381 47.0099C27.2344 51.3116 23.783 54.8411 19.5687 54.8411H9.99117C4.47626 54.8411 0 59.2852 0 64.7679H19.7342C29.5553 64.7679 37.5289 56.9276 37.5289 47.0835C37.5289 41.4123 34.845 36.3248 30.5618 33.071" fill="#fff"/><path d="M43.6733 84.0609C49.2388 84.0609 53.7472 79.5525 53.7472 73.987V41.0539L49.5559 38.9812H53.7472H64.5748C64.5748 33.5582 60.1767 29.16 54.7537 29.16H53.7472V20.0605C53.7472 17.7074 54.1655 10.0693 60.0434 10.0693H60.1032C64.0739 10.0969 67.9205 8.67218 70.917 6.07099L71.6293 5.45516C68.5226 1.93021 64.4094 0 60.0434 0C55.342 0 51.0633 2.01294 48.122 5.6252C45.1854 9.23287 43.6733 14.1871 43.6733 20.0651V29.1646H36.7889V32.1013C36.7889 35.902 39.8727 38.9858 43.6733 38.9858" fill="#EA8100"/><path d="M79.3963 31.7107L77.8383 27.4688H69.4419V64.7633H80.2603V44.1697C80.991 40.2863 83.9552 37.3221 87.6732 36.4811C92.2046 35.4562 96.111 32.0507 97.9861 27.7997L98.3492 26.977C96.3592 26.2831 94.1946 25.9384 92.03 25.9384C87.0988 25.9384 82.1675 28.0708 79.3963 31.7061" fill="#EA8100"/><path d="M196.101 42.2671C191.905 40.8379 187.957 40.3369 188.375 37.6484C188.701 35.1391 190.839 34.0821 194.23 35.0334C198.504 36.2329 203.072 34.7071 205.458 30.9616L205.582 30.764C200.715 27.8273 197.355 26.4807 191.142 26.4807C184.257 26.4807 178.297 30.8467 178.297 37.4784C178.297 44.4455 183.164 46.6285 190.218 48.8115C192.902 49.6525 195.508 50.4889 195.508 53.1774C195.508 56.1785 191.978 57.0792 188.063 55.5994C183.678 53.9403 178.742 54.8779 175.447 58.2144C179.896 62.6631 186.109 64.7633 192.654 64.7633C200.039 64.7633 206 59.2209 206 53.4302C206 47.2168 201.216 43.7745 196.096 42.2671" fill="#EA8100"/><path d="M108.409 38.4894C110.123 36.6419 112.329 35.6355 114.701 35.6355C117.072 35.6355 119.274 36.6419 120.91 38.4894C121.971 39.6659 122.707 41.0906 123.116 42.6026H106.203C106.695 41.0906 107.43 39.6659 108.409 38.4894ZM148.691 38.4894C150.405 36.6419 152.611 35.6355 154.983 35.6355C157.354 35.6355 159.56 36.6419 161.191 38.4894C162.253 39.6659 162.988 41.0906 163.397 42.6026H146.485C146.977 41.0906 147.712 39.6659 148.691 38.4894ZM166.909 55.2731H153.76V55.3421C153.737 55.3421 153.71 55.3329 153.687 55.3283V55.2731H153.402C151.641 54.9238 150.015 54.0001 148.691 52.5065C147.79 51.5 147.138 50.3235 146.646 48.9815H172.952C173.195 47.805 173.278 46.7158 173.278 45.5393C173.278 34.8772 164.863 26.3153 154.569 26.3153C144.274 26.3153 135.86 34.8772 135.86 45.5393C135.86 49.0872 136.806 52.4146 138.456 55.2731H114.816C112.426 55.2731 110.068 54.3586 108.446 52.5524C108.432 52.5386 108.418 52.5249 108.405 52.5111C107.508 51.5046 106.851 50.3281 106.359 48.9861H132.666C132.909 47.8096 132.992 46.7204 132.992 45.5439C132.992 34.8818 124.577 26.3199 114.283 26.3199C103.988 26.3199 95.5732 34.8818 95.5732 45.5439C95.5732 56.2061 103.317 64.028 113.028 64.7036V64.7679H153.677V64.722C153.7 64.722 153.728 64.722 153.751 64.7266V64.7679H176.137C176.137 59.5242 172.001 55.2777 166.899 55.2777" fill="#EA8100"/></svg></a>
+  <nav class="menu" aria-label="Seções">
+    <a href="#autoridade">Autoridade</a><a href="#como-funciona">Como funciona</a><a href="#relatorio">Relatório</a><a href="#formatos">Formatos</a><a href="#faq">FAQ</a>
+  </nav>
+  <button class="btn start nav-cta" type="button">Calcular meu evento</button>
+</div></header>
+
+<section class="hero" id="topo"><div class="wrap">
+  <div class="hero-copy">
+    <p class="eyebrow">Calculadora de eventos BFrees</p>
+    <h1>Quanto custa a ideia do seu próximo evento?</h1>
+    <p class="lead">Leve à diretoria uma faixa de investimento antes de fechar o briefing. O cálculo usa custos de orçamentos reais para convenções, lançamentos, jantares, feiras, ativações e exposições.</p>
+    <div class="hero-cta"><button class="btn start" type="button">Calcular o valor do meu evento</button><span class="meta"><svg class="ic sm"><use href="#i-clock"/></svg> Grátis · cerca de 4 minutos</span></div>
+  </div>
+  <aside class="led" aria-label="Exemplo de estimativa">
+    <div class="led-tag"><span>Exemplo de resultado</span><span>Estimativa</span></div>
+    <div class="led-range" id="heroRange"></div>
+    <div class="mini-bars" id="heroBars" aria-hidden="true"></div>
+    <ul>
+      <li>Formato <b>Convenção corporativa</b></li>
+      <li>Público <b>400 pessoas, 1 dia, com palco</b></li>
+      <li>Local <b>Espaço de eventos em SP</b></li>
+      <li>Por participante <b id="heroPP"></b></li>
+    </ul>
+  </aside>
+</div>
+<div class="wrap"><dl class="stats">
+  <div><dt><span data-count="9">9</span> de 11</dt><dd>eventos testados ficaram dentro da faixa calculada</dd></div>
+  <div><dt><span data-count="6">6</span></dt><dd>formatos de evento, com perguntas próprias para cada um</dd></div>
+</dl></div>
+</section>
+
+<section class="band" id="autoridade"><div class="wrap">
+  <div class="head"><p class="eyebrow">Autoridade</p><h2>Quem calcula já produziu</h2>
+    <p class="lead">A BFrees é uma produtora de eventos e brand experience de São Paulo, com atendimento em todo o Brasil. Cria e produz eventos, estandes, ativações e experiências de marca, do conceito à execução. A calculadora usa o mesmo método de orçamento que a agência aplica nos próprios projetos.</p></div>
+  <div class="auth-grid">
+    <div class="auth-card">
+      <h3>Portfólio por tipo de projeto</h3>
+      <div class="seg" id="portfolioBar" role="img" aria-label="15 cases: 6 feiras e estandes, 4 eventos corporativos, 2 lançamentos, 2 convenções e 1 projeto especial"></div>
+      <ul class="legend" id="portfolioLegend"></ul>
+    </div>
+    <div class="fronts-grid">
+      <div class="front"><svg class="ic"><use href="#i-target"/></svg><b>Estratégia criativa</b><span>Escuta, conceito e objetivo de marca</span></div>
+      <div class="front"><svg class="ic"><use href="#i-cube"/></svg><b>Cenografia e 3D</b><span>Estandes, palcos e ambientações</span></div>
+      <div class="front"><svg class="ic"><use href="#i-clip"/></svg><b>Produção</b><span>Planejamento e operação de ponta a ponta</span></div>
+      <div class="front"><svg class="ic"><use href="#i-screen"/></svg><b>Tecnologia e audiovisual</b><span>LED, som, luz e conteúdo</span></div>
+      <div class="front"><svg class="ic"><use href="#i-spark"/></svg><b>Ativações</b><span>Experiências interativas e sensoriais</span></div>
+      <div class="front"><svg class="ic"><use href="#i-cup"/></svg><b>Hospitalidade</b><span>Alimentos, bebidas e recepção</span></div>
+      <div class="front"><svg class="ic"><use href="#i-badge"/></svg><b>Credenciamento</b><span>Inscrição, acesso e captação de contatos</span></div>
+      <div class="front"><svg class="ic"><use href="#i-users"/></svg><b>Gestão de fornecedores</b><span>Contratação, cronograma e fechamento</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band data-band"><div class="wrap">
+  <div class="head"><p class="eyebrow">O que os orçamentos mostram</p><h2>O valor aparece onde ninguém está olhando</h2>
+    <p class="lead">A diretoria pede o número antes de o projeto existir. Analisamos os orçamentos da BFrees de 2025 e 2026 para mostrar para onde o dinheiro realmente vai.</p></div>
+  <div class="kpis">
+    <div class="kpi"><div class="ring" style="--p:50"><span>50%</span></div><p><b>do valor de uma feira é cenografia.</b> O estande define o orçamento. A metragem e o acabamento pesam mais que qualquer outra escolha.</p></div>
+    <div class="kpi"><div class="ring" style="--p:23"><span>23%</span></div><p><b>vai para itens que o cliente não vê.</b> Taxas da feira, kVA, ART, operação, equipe e planejamento. É o que costuma faltar na verba aprovada.</p></div>
+    <div class="kpi"><div class="ring" style="--p:17"><span>17%</span></div><p><b>são honorários, custo financeiro e impostos.</b> Uma estimativa sem eles parece mais barata e não se sustenta na proposta.</p></div>
+  </div>
+  <div class="compare">
+    <div class="cmp-row"><p class="cmp-t"><svg class="ic sm"><use href="#i-booth"/></svg> Feiras e estandes</p><div class="seg tall" id="mixFeira" role="img" aria-label="Feiras: cenografia 50%, técnica 15%, serviços obrigatórios 7%, operação 7%, equipe e planejamento 9%, alimentos e bebidas 5%, demais 7%"></div></div>
+    <div class="cmp-row"><p class="cmp-t"><svg class="ic sm"><use href="#i-stage"/></svg> Eventos corporativos</p><div class="seg tall" id="mixEvento" role="img" aria-label="Eventos corporativos: cenografia 21%, técnica 17%, equipe e planejamento 15%, espaço 9%, alimentos e bebidas 9%, operação 8%, demais 21%"></div></div>
+    <ul class="legend" id="mixLegend"></ul>
+  </div>
+</div></section>
+
+<section class="band" id="como-funciona"><div class="wrap">
+  <div class="head"><p class="eyebrow">Como funciona</p><h2>Do briefing na cabeça ao número na mão</h2></div>
+  <ol class="flow">
+    <li class="flow-step"><div class="flow-ic"><svg class="ic lg"><use href="#i-sliders"/></svg></div><p class="tag">Etapa 1 · Grátis</p><h3>Conte como imagina o evento</h3><p>De 7 a 15 perguntas, conforme o formato: tamanho, dias, local, padrão e o que entra na conta. O que você não souber fica no padrão sugerido.</p>
+      <div class="mock-q" aria-hidden="true"><span class="on">Convenção</span><span>Feira</span><span class="on">400 pessoas</span><span>1 dia</span><span class="on">Corporativo</span></div></li>
+    <li class="flow-step"><div class="flow-ic"><svg class="ic lg"><use href="#i-gauge"/></svg></div><p class="tag">Etapa 2 · Grátis</p><h3>Receba a faixa de investimento</h3><p>Valor mínimo e máximo, valor por participante ou por m², e o peso de cada categoria no total.</p>
+      <div class="mock-r" aria-hidden="true"><b id="flowRange"></b><span class="t"><i style="width:72%"></i></span><span class="t"><i style="width:48%"></i></span><span class="t"><i style="width:30%"></i></span></div></li>
+    <li class="flow-step"><div class="flow-ic"><svg class="ic lg"><use href="#i-sheet"/></svg></div><p class="tag">Etapa 3 · R$ 49,90</p><h3>Baixe a planilha completa</h3><p>Excel no formato de orçamento da BFrees, com cada item, quantidade, diárias, honorários e impostos, pronto para editar.</p>
+      <div class="mock-x" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></li>
+  </ol>
+  <div class="center-cta"><button class="btn start" type="button">Começar o cálculo</button></div>
+</div></section>
+
+<section class="band sheet-sec" id="relatorio"><div class="wrap">
+  <div class="head"><p class="eyebrow">Relatório</p><h2>O que você recebe</h2><p class="lead">A estimativa gratuita responde quanto. A planilha mostra o porquê, item a item, para você aprovar a verba e cotar com fornecedores.</p></div>
+  <div class="tiers">
+    <div class="tier"><p class="tier-n">Estimativa</p><p class="tier-p">Grátis</p>
+      <ul class="tl">
+        <li><svg class="ic sm ok"><use href="#i-check"/></svg>Faixa de investimento, de mínimo a máximo</li>
+        <li><svg class="ic sm ok"><use href="#i-check"/></svg>Valor por participante ou por m²</li>
+        <li><svg class="ic sm ok"><use href="#i-check"/></svg>Peso de cada categoria no total</li>
+        <li><svg class="ic sm ok"><use href="#i-check"/></svg>O que ficou fora da conta</li>
+        <li class="off"><svg class="ic sm"><use href="#i-x"/></svg>Lista de itens com quantidades</li>
+        <li class="off"><svg class="ic sm"><use href="#i-x"/></svg>Arquivo editável</li>
+      </ul>
+      <button class="btn ghost start" type="button">Fazer a estimativa</button></div>
+    <div class="tier hot"><p class="tier-n">Planilha completa</p><p class="tier-p">R$ 49,90 <small>pagamento único</small></p>
+      <ul class="tl">
+        <li><svg class="ic sm ok"><use href="#i-check"/></svg>Tudo da estimativa gratuita</li>
+        <li><svg class="ic sm ok"><use href="#i-check"/></svg>Até 60 itens, com quantidade, diárias e valor unitário</li>
+        <li><svg class="ic sm ok"><use href="#i-check"/></svg>Honorários, custo financeiro e impostos por fórmula</li>
+        <li><svg class="ic sm ok"><use href="#i-check"/></svg>Separação entre nota fiscal e nota de débito</li>
+        <li><svg class="ic sm ok"><use href="#i-check"/></svg>Resumo por categoria para a diretoria</li>
+        <li><svg class="ic sm ok"><use href="#i-check"/></svg>Excel aberto: edite, copie e reaproveite</li>
+      </ul>
+      <button class="btn start" type="button">Calcular e liberar a planilha</button></div>
+  </div>
+  <div class="sheet-prev">
+    <div class="sheet-bar"><span></span><span></span><span></span><b>Estimativa-BFrees-Convencao.xlsx</b></div>
+    <div class="table-scroll"><table class="demo">
+      <thead><tr><th>Item</th><th class="n">Qtd.</th><th>Tipo</th><th class="n">Unit. (R$)</th><th class="n">Total (R$)</th></tr></thead>
+      <tbody id="demoRows"></tbody>
+    </table></div>
+  </div>
+  <p class="note">Amostra da planilha do exemplo acima. O total inclui honorários e impostos, e a coluna destacada é editável.</p>
+</div></section>
+
+<section class="band" id="formatos"><div class="wrap">
+  <div class="head"><p class="eyebrow">Formatos</p><h2>Seis tipos de evento, perguntas próprias para cada um</h2><p class="lead">Valores de exemplo para 300 pessoas por dia (feira: estande de 80 m²) no padrão corporativo, em São Paulo.</p></div>
+  <div class="formats" id="formatCards"></div>
+</div></section>
+
+<section class="band who-band"><div class="wrap who">
+  <div><p class="eyebrow">Para quem é</p><h2 style="margin-top:14px">Para quem responde pelo resultado do evento</h2>
+    <p class="lead" style="margin-top:14px">Marketing, brand, comunicação e eventos que precisam planejar, aprovar verba e prestar contas à diretoria.</p></div>
+  <div class="roles">
+    <div><svg class="ic"><use href="#i-target"/></svg><b>Marketing e brand</b><span>Head, diretoria e gerência de marketing e marca</span></div>
+    <div><svg class="ic"><use href="#i-spark"/></svg><b>Experiência e comunicação</b><span>Brand experience, CX e comunicação corporativa</span></div>
+    <div><svg class="ic"><use href="#i-clip"/></svg><b>Eventos</b><span>Gerência, coordenação, produção e análise</span></div>
+    <div><svg class="ic"><use href="#i-flag"/></svg><b>Diretoria e CEO</b><span>Convenções, lançamentos e eventos-chave</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="faq"><div class="wrap faq-grid">
+  <div class="head"><p class="eyebrow">FAQ</p><h2>Perguntas frequentes</h2><p class="lead">Não encontrou sua dúvida? Escreva para contato@bfrees.com.br.</p></div>
+  <div>
+  <details open><summary>A estimativa substitui uma proposta?</summary><p>Não. Ela dá uma ordem de grandeza para planejar e aprovar verba. O valor final depende de data, local, fornecedores e escopo fechado.</p></details>
+  <details><summary>De onde vêm os valores?</summary><p>De orçamentos reais elaborados pela BFrees em 2025 e 2026: cenografia por m², painel de LED, diárias de equipe, taxas de pavilhão e serviços. Suas respostas definem as quantidades, e aplicamos honorários, custo financeiro e impostos como em uma proposta.</p></details>
+  <details><summary>Qual é a precisão?</summary><p>Refizemos 11 eventos completos na calculadora. Em 9 deles, o valor real ficou dentro da faixa mostrada, e a diferença típica para o valor real foi de 13%. Eventos com escopo muito fora do padrão, como produções de show, podem ficar fora.</p></details>
+  <details><summary>Por que a faixa vai de -15% a +25%?</summary><p>Orçamentos reais tendem a crescer durante o projeto, com ajustes de escopo e fornecedores. Por isso a faixa é mais larga para cima.</p></details>
+  <details><summary>Preciso informar meus dados?</summary><p>Sim. Pedimos seu contato para liberar o resultado. A BFrees usa esses dados conforme a autorização dada no formulário, e você pode pedir a exclusão a qualquer momento.</p></details>
+  <details><summary>O que recebo por R$ 49,90?</summary><p>Um arquivo Excel (.xlsx), com todos os itens do cálculo, fórmulas abertas e liberdade total para editar. É um pagamento único.</p></details>
+  <details><summary>A BFrees pode produzir o evento?</summary><p>Sim. Na tela de resultado, peça uma proposta. O time cota o evento com fornecedores e devolve uma proposta para o seu escopo.</p></details>
+  </div>
+</div></section>
+
+<section class="band final"><div class="wrap">
+  <div><p class="eyebrow">Vamos tirar seu evento do papel?</p><h2>Comece pelo número</h2></div>
+  <button class="btn start" type="button">Calcular meu evento</button>
+</div></section>
+<footer><div class="wrap foot">
+  <div><svg class="logo-svg" viewBox="0 0 206 85" role="img" aria-label="BFrees" fill="none"><path d="M15.8737 29.4817H10.7541V18.2313L6.24103 16.1357H15.8737C19.1459 16.1357 22.6708 18.6404 22.6708 22.726C22.6708 26.8116 19.1459 29.4817 15.8737 29.4817ZM30.5663 33.0664C32.5425 30.2446 33.6409 26.8989 33.5858 23.2039C33.4433 13.7918 25.4053 6.37431 15.9335 6.37431H6.22265C2.97345 6.37431 0.344681 8.98929 0.344681 12.2155V40.7413H19.3803C23.0523 40.7413 26.3199 43.3839 26.7381 47.0099C27.2344 51.3116 23.783 54.8411 19.5687 54.8411H9.99117C4.47626 54.8411 0 59.2852 0 64.7679H19.7342C29.5553 64.7679 37.5289 56.9276 37.5289 47.0835C37.5289 41.4123 34.845 36.3248 30.5618 33.071" fill="#fff"/><path d="M43.6733 84.0609C49.2388 84.0609 53.7472 79.5525 53.7472 73.987V41.0539L49.5559 38.9812H53.7472H64.5748C64.5748 33.5582 60.1767 29.16 54.7537 29.16H53.7472V20.0605C53.7472 17.7074 54.1655 10.0693 60.0434 10.0693H60.1032C64.0739 10.0969 67.9205 8.67218 70.917 6.07099L71.6293 5.45516C68.5226 1.93021 64.4094 0 60.0434 0C55.342 0 51.0633 2.01294 48.122 5.6252C45.1854 9.23287 43.6733 14.1871 43.6733 20.0651V29.1646H36.7889V32.1013C36.7889 35.902 39.8727 38.9858 43.6733 38.9858" fill="#EA8100"/><path d="M79.3963 31.7107L77.8383 27.4688H69.4419V64.7633H80.2603V44.1697C80.991 40.2863 83.9552 37.3221 87.6732 36.4811C92.2046 35.4562 96.111 32.0507 97.9861 27.7997L98.3492 26.977C96.3592 26.2831 94.1946 25.9384 92.03 25.9384C87.0988 25.9384 82.1675 28.0708 79.3963 31.7061" fill="#EA8100"/><path d="M196.101 42.2671C191.905 40.8379 187.957 40.3369 188.375 37.6484C188.701 35.1391 190.839 34.0821 194.23 35.0334C198.504 36.2329 203.072 34.7071 205.458 30.9616L205.582 30.764C200.715 27.8273 197.355 26.4807 191.142 26.4807C184.257 26.4807 178.297 30.8467 178.297 37.4784C178.297 44.4455 183.164 46.6285 190.218 48.8115C192.902 49.6525 195.508 50.4889 195.508 53.1774C195.508 56.1785 191.978 57.0792 188.063 55.5994C183.678 53.9403 178.742 54.8779 175.447 58.2144C179.896 62.6631 186.109 64.7633 192.654 64.7633C200.039 64.7633 206 59.2209 206 53.4302C206 47.2168 201.216 43.7745 196.096 42.2671" fill="#EA8100"/><path d="M108.409 38.4894C110.123 36.6419 112.329 35.6355 114.701 35.6355C117.072 35.6355 119.274 36.6419 120.91 38.4894C121.971 39.6659 122.707 41.0906 123.116 42.6026H106.203C106.695 41.0906 107.43 39.6659 108.409 38.4894ZM148.691 38.4894C150.405 36.6419 152.611 35.6355 154.983 35.6355C157.354 35.6355 159.56 36.6419 161.191 38.4894C162.253 39.6659 162.988 41.0906 163.397 42.6026H146.485C146.977 41.0906 147.712 39.6659 148.691 38.4894ZM166.909 55.2731H153.76V55.3421C153.737 55.3421 153.71 55.3329 153.687 55.3283V55.2731H153.402C151.641 54.9238 150.015 54.0001 148.691 52.5065C147.79 51.5 147.138 50.3235 146.646 48.9815H172.952C173.195 47.805 173.278 46.7158 173.278 45.5393C173.278 34.8772 164.863 26.3153 154.569 26.3153C144.274 26.3153 135.86 34.8772 135.86 45.5393C135.86 49.0872 136.806 52.4146 138.456 55.2731H114.816C112.426 55.2731 110.068 54.3586 108.446 52.5524C108.432 52.5386 108.418 52.5249 108.405 52.5111C107.508 51.5046 106.851 50.3281 106.359 48.9861H132.666C132.909 47.8096 132.992 46.7204 132.992 45.5439C132.992 34.8818 124.577 26.3199 114.283 26.3199C103.988 26.3199 95.5732 34.8818 95.5732 45.5439C95.5732 56.2061 103.317 64.028 113.028 64.7036V64.7679H153.677V64.722C153.7 64.722 153.728 64.722 153.751 64.7266V64.7679H176.137C176.137 59.5242 172.001 55.2777 166.899 55.2777" fill="#EA8100"/></svg><p>Produtora de eventos e brand experience.<br>Ideias que ganham vida.</p></div>
+  <div><p><svg class="ic sm"><use href="#i-pin"/></svg> São Paulo, SP · Atendimento em todo o Brasil</p><p>+55 11 3459-3030 · contato@bfrees.com.br</p><p><a href="https://www.bfrees.com.br/" target="_blank" rel="noopener">bfrees.com.br</a> · <a id="privacyLp" href="#">Política de Privacidade</a></p></div>
+  <p class="fine">Valores estimados, sujeitos a alteração. Esta ferramenta não constitui proposta comercial.</p>
+</div></footer>
+</div>
+
+
+<div id="app" hidden>
+  <div class="app-top"><div class="wrap"><div class="logo"><svg class="logo-svg" viewBox="0 0 206 85" role="img" aria-label="BFrees" fill="none"><path d="M15.8737 29.4817H10.7541V18.2313L6.24103 16.1357H15.8737C19.1459 16.1357 22.6708 18.6404 22.6708 22.726C22.6708 26.8116 19.1459 29.4817 15.8737 29.4817ZM30.5663 33.0664C32.5425 30.2446 33.6409 26.8989 33.5858 23.2039C33.4433 13.7918 25.4053 6.37431 15.9335 6.37431H6.22265C2.97345 6.37431 0.344681 8.98929 0.344681 12.2155V40.7413H19.3803C23.0523 40.7413 26.3199 43.3839 26.7381 47.0099C27.2344 51.3116 23.783 54.8411 19.5687 54.8411H9.99117C4.47626 54.8411 0 59.2852 0 64.7679H19.7342C29.5553 64.7679 37.5289 56.9276 37.5289 47.0835C37.5289 41.4123 34.845 36.3248 30.5618 33.071" fill="#fff"/><path d="M43.6733 84.0609C49.2388 84.0609 53.7472 79.5525 53.7472 73.987V41.0539L49.5559 38.9812H53.7472H64.5748C64.5748 33.5582 60.1767 29.16 54.7537 29.16H53.7472V20.0605C53.7472 17.7074 54.1655 10.0693 60.0434 10.0693H60.1032C64.0739 10.0969 67.9205 8.67218 70.917 6.07099L71.6293 5.45516C68.5226 1.93021 64.4094 0 60.0434 0C55.342 0 51.0633 2.01294 48.122 5.6252C45.1854 9.23287 43.6733 14.1871 43.6733 20.0651V29.1646H36.7889V32.1013C36.7889 35.902 39.8727 38.9858 43.6733 38.9858" fill="#EA8100"/><path d="M79.3963 31.7107L77.8383 27.4688H69.4419V64.7633H80.2603V44.1697C80.991 40.2863 83.9552 37.3221 87.6732 36.4811C92.2046 35.4562 96.111 32.0507 97.9861 27.7997L98.3492 26.977C96.3592 26.2831 94.1946 25.9384 92.03 25.9384C87.0988 25.9384 82.1675 28.0708 79.3963 31.7061" fill="#EA8100"/><path d="M196.101 42.2671C191.905 40.8379 187.957 40.3369 188.375 37.6484C188.701 35.1391 190.839 34.0821 194.23 35.0334C198.504 36.2329 203.072 34.7071 205.458 30.9616L205.582 30.764C200.715 27.8273 197.355 26.4807 191.142 26.4807C184.257 26.4807 178.297 30.8467 178.297 37.4784C178.297 44.4455 183.164 46.6285 190.218 48.8115C192.902 49.6525 195.508 50.4889 195.508 53.1774C195.508 56.1785 191.978 57.0792 188.063 55.5994C183.678 53.9403 178.742 54.8779 175.447 58.2144C179.896 62.6631 186.109 64.7633 192.654 64.7633C200.039 64.7633 206 59.2209 206 53.4302C206 47.2168 201.216 43.7745 196.096 42.2671" fill="#EA8100"/><path d="M108.409 38.4894C110.123 36.6419 112.329 35.6355 114.701 35.6355C117.072 35.6355 119.274 36.6419 120.91 38.4894C121.971 39.6659 122.707 41.0906 123.116 42.6026H106.203C106.695 41.0906 107.43 39.6659 108.409 38.4894ZM148.691 38.4894C150.405 36.6419 152.611 35.6355 154.983 35.6355C157.354 35.6355 159.56 36.6419 161.191 38.4894C162.253 39.6659 162.988 41.0906 163.397 42.6026H146.485C146.977 41.0906 147.712 39.6659 148.691 38.4894ZM166.909 55.2731H153.76V55.3421C153.737 55.3421 153.71 55.3329 153.687 55.3283V55.2731H153.402C151.641 54.9238 150.015 54.0001 148.691 52.5065C147.79 51.5 147.138 50.3235 146.646 48.9815H172.952C173.195 47.805 173.278 46.7158 173.278 45.5393C173.278 34.8772 164.863 26.3153 154.569 26.3153C144.274 26.3153 135.86 34.8772 135.86 45.5393C135.86 49.0872 136.806 52.4146 138.456 55.2731H114.816C112.426 55.2731 110.068 54.3586 108.446 52.5524C108.432 52.5386 108.418 52.5249 108.405 52.5111C107.508 51.5046 106.851 50.3281 106.359 48.9861H132.666C132.909 47.8096 132.992 46.7204 132.992 45.5439C132.992 34.8818 124.577 26.3199 114.283 26.3199C103.988 26.3199 95.5732 34.8818 95.5732 45.5439C95.5732 56.2061 103.317 64.028 113.028 64.7036V64.7679H153.677V64.722C153.7 64.722 153.728 64.722 153.751 64.7266V64.7679H176.137C176.137 59.5242 172.001 55.2777 166.899 55.2777" fill="#EA8100"/></svg></div><button class="linkbtn" id="exit" type="button">Sair</button></div></div>
+  <div class="progress"><i id="prog"></i></div>
+  <main class="stage"><div class="wrap" id="stage" aria-live="polite"></div></main>
+</div>
+
+<script>
+/* Motor de estimativa BFrees, calibrado com 14 orçamentos reais de 2025/2026.
+   Estrutura de faturamento igual à planilha BFrees:
+   honorários sobre itens (exceto equipe e planejamento), custo financeiro nas notas fiscais (exceto planejamento),
+   impostos calculados por dentro: NF sobre (subtotal + honorários + custo fin.), ND apenas sobre os honorários. */
+(function (root) {
+  const CATS = [
+    ['esp', 'Espaço e locação'],
+    ['ceno', 'Cenografia'],
+    ['tec', 'Técnica e equipamentos'],
+    ['ab', 'Alimentos e bebidas'],
+    ['ops', 'Operação e serviços'],
+    ['obr', 'Serviços obrigatórios e documentação'],
+    ['cont', 'Conteúdo audiovisual'],
+    ['atr', 'Atrações'],
+    ['cred', 'Credenciamento e ativações'],
+    ['brin', 'Brindes e produção gráfica'],
+    ['log', 'Logística de convidados'],
+    ['eq', 'Equipe para execução'],
+    ['plan', 'Planejamento e criação']
+  ];
+  const CAT = Object.fromEntries(CATS);
+  const RATES = { fee: 0.10, fin: 0.03, tax: 0.18 };
+
+  const TYPES = {
+    conv: { n: 'Convenção ou encontro corporativo', d: 'Kickoff, convenção de vendas, encontro de liderança, all hands', g: 'E', palco: true, mod: ['ceno', 'tec', 'ab', 'ops', 'cont', 'atr', 'cred', 'eq'] },
+    lanc: { n: 'Lançamento e brand experience', d: 'Lançamento de produto, revelação, experiência para convidados', g: 'E', palco: true, mod: ['ceno', 'tec', 'ab', 'ops', 'cont', 'atr', 'cred', 'brin', 'eq'] },
+    rel: { n: 'Jantar e evento de relacionamento', d: 'Jantar de gala, premiação, encontro com clientes', g: 'E', palco: false, mod: ['ceno', 'tec', 'ab', 'ops', 'cont', 'atr', 'eq'] },
+    feira: { n: 'Feira e estande', d: 'Estande em pavilhão, com montagem, operação e taxas', g: 'F', mod: ['ceno', 'tec', 'ab', 'ops', 'cont', 'cred', 'brin', 'eq'] },
+    ativ: { n: 'Ativação de marca', d: 'Ação em autódromo, shopping, festival, rua ou sede', g: 'A', mod: ['ceno', 'tec', 'ops', 'cont', 'cred', 'brin', 'eq'] },
+    expo: { n: 'Exposição e instalação', d: 'Espaço de marca por semanas, como mostras e bienais', g: 'X', mod: ['ceno', 'tec', 'ops', 'cont', 'brin', 'eq'] }
+  };
+  const MODULES = {
+    ceno: 'Cenografia e ambientação', tec: 'LED, som e luz', ab: 'Alimentos e bebidas', ops: 'Equipe de operação, limpeza e segurança',
+    cont: 'Conteúdo, fotos e vídeos', atr: 'Atrações e mestre de cerimônias', cred: 'Credenciamento e ativações interativas',
+    brin: 'Brindes e kits', log: 'Transporte de convidados'
+  };
+  const CITIES = { sp: { n: 'São Paulo capital', f: 1, trav: 0 }, spi: { n: 'Grande SP ou interior de SP', f: 0.97, trav: 0.5 }, rj: { n: 'Rio de Janeiro', f: 1.12, trav: 1 }, cap: { n: 'Outra capital', f: 1.02, trav: 1 }, out: { n: 'Outra cidade', f: 1.0, trav: 1 } };
+  const VENUES = { pav: 'Pavilhão ou centro de convenções', hotel: 'Hotel', casa: 'Espaço de eventos ou casa', empresa: 'Sede da empresa', ext: 'Ao ar livre (autódromo, parque, praça)' };
+  const LEVELS = [
+    { n: 'Essencial', d: 'Estrutura modular, comunicação em lona, técnica básica' },
+    { n: 'Corporativo', d: 'Marcenaria, painel de LED, luz cênica e conteúdo próprio' },
+    { n: 'Premium', d: 'Cenografia autoral, grid de luz, ativações e acabamento especial' },
+    { n: 'Icônico', d: 'Projeto de impacto, show de luz, chef ou atrações de destaque' }
+  ];
+  const AB = { coffee: 'Coffee break e água', almoco: 'Coffee e almoço ou menu volante', coquetel: 'Coquetel', jantar: 'Jantar ou menu assinado' };
+  const GIFT = { simples: { n: 'Simples', d: 'Porta-copos, ecobag lisa, bloco', u: 9 }, util: { n: 'Útil', d: 'Squeeze, moleskine, boné', u: 32 }, prem: { n: 'Premium', d: 'Camiseta personalizada, jaqueta, necessaire', u: 85 }, exec: { n: 'Kit executivo', d: 'Caixa personalizada com vários itens', u: 250 } };
+  const DEADLINE = { d6: { n: 'Mais de 6 meses', f: 1, m: 0.5 }, d3: { n: 'De 3 a 6 meses', f: 1, m: 0.25 }, d1: { n: 'De 1 a 3 meses', f: 1.05, m: 0 }, d0: { n: 'Menos de 1 mês', f: 1.15, m: 0 } };
+
+  const ceil = Math.ceil, max = Math.max, min = Math.min, clamp = (v, a, b) => max(a, min(b, v));
+  const r2 = v => Math.round(v * 100) / 100;
+
+  function defaults(type) {
+    const t = TYPES[type], g = t.g;
+    return {
+      type, P: g === 'F' ? 400 : g === 'X' ? 250 : g === 'A' ? 200 : 300,
+      A: g === 'F' ? 80 : g === 'A' ? 60 : g === 'X' ? 200 : 0,
+      D: g === 'F' ? 4 : g === 'X' ? 30 : 1, Mt: g === 'F' ? 4 : g === 'X' ? 7 : 1, Dm: g === 'F' ? 2 : g === 'X' ? 2 : 1,
+      city: 'sp', venue: g === 'F' ? 'pav' : g === 'X' ? 'ext' : 'casa', rent: false, level: 1,
+      mods: [...t.mod], palco: !!t.palco, ab: g === 'F' ? 'coffee' : type === 'rel' ? 'jantar' : type === 'lanc' ? 'coquetel' : 'almoco', alcool: type === 'lanc' || type === 'rel',
+      atr: type === 'conv' ? ['mc', 'dj'] : type === 'rel' ? ['dj'] : type === 'lanc' ? ['mc'] : [],
+      cont: g === 'F' ? ['vinh', 'foto'] : t.palco ? ['vinh', 'foto', 'video', 'ppt'] : ['foto'],
+      insc: type === 'conv', credsys: g === 'E' && type !== 'rel', ativ: g === 'F' || g === 'A' ? 1 : 0, sponsors: 0,
+      gift: g === 'F' ? 'util' : 'prem', giftQty: 0, transfer: false, hosp: false, deadline: 'd3'
+    };
+  }
+
+  function estimate(inp) {
+    const a = Object.assign(defaults(inp.type), inp);
+    const t = TYPES[a.type], g = t.g, L = a.level, ev = g === 'E';
+    const P = a.P, A = a.A || 0, D = a.D, Mt = a.Mt, Dm = a.Dm, T = D + Mt + Dm;
+    const city = CITIES[a.city], lab = city.f, has = m => a.mods.includes(m);
+    const lv = arr => arr[L];
+    const items = [];
+    const add = (c, n, d, q, tipo, per, u, nf, opt) => { if (q > 0 && u > 0) items.push({ c, n, d, q: r2(q), t: tipo, p: per, u: r2(u), nf: nf !== false, opt: !!opt }); };
+    const dayf = n => 1 + 0.12 * (min(n, 6) - 1) + 0.04 * max(0, n - 6);
+
+    /* 1. Espaço */
+    if (a.rent) {
+      if (g === 'F') add('esp', 'Área do estande no pavilhão', 'Compra de área com a promotora. Referência de mercado, não vem dos orçamentos BFrees', A, 'm²', 1, 1200, false);
+      else if (a.venue !== 'empresa') {
+        const base = { pav: 30000 + 40 * P, hotel: 15000 + 90 * P, casa: 20000 + 120 * P, ext: 25000 + 60 * P }[a.venue];
+        add('esp', 'Locação do espaço', 'Diárias de evento e meia diária por dia de montagem', D + 0.5 * Mt, 'diária', 1, base * lv([0.7, 1, 1.4, 1.9]), false);
+      }
+    }
+
+    /* 2. Cenografia */
+    if (has('ceno')) {
+      if (!ev) {
+        const big = g === 'F' ? (A <= 100 ? 1 : A <= 300 ? 0.92 : 0.85) : min(1, Math.pow(150 / max(A, 1), 0.6));
+        const rate = lv([1300, 2300, 2800, 3600]) * big * (g === 'A' ? 0.8 : 1) * (g === 'X' ? 1.15 : 1);
+        add('ceno', g === 'F' ? 'Estande: projeto cenográfico e montagem' : 'Estrutura cenográfica', 'Piso, paredes, comunicação visual, mobiliário fixo, elétrica e iluminação de serviço', A, 'm²', 1, rate, false);
+        add('ceno', 'Operacional logístico da cenografia', 'Transporte de material, equipe de montagem e desmontagem', 1, 'verba', 1, 5000 + 35 * A);
+        add('ceno', 'Mobiliário de locação', 'Mesas, banquetas, sofás e mobiliário de apoio', 1, 'verba', 1, (2000 + 20 * A) * lv([0.6, 1, 1.4, 1.8]));
+        if (L >= 2) add('ceno', 'Paisagismo', 'Plantas e arranjos conforme projeto', 1, 'verba', 1, 3000 + 10 * A);
+        if (g === 'X') add('ceno', 'Manutenção da cenografia', 'Profissional dedicado durante todo o período aberto ao público', D, 'diária', 1, 650 * lab);
+      } else {
+        if (a.palco) {
+          const pm = clamp(P / 20, 15, 120);
+          add('ceno', 'Palco', 'Tablado com forração e escada de acesso', ceil(pm), 'm²', 1, 300 * lv([0.7, 1, 1.5, 2.2]), false);
+          add('ceno', 'Fechamento de palco e house mix', 'Cortinado blackout, house mix e praticáveis de câmera', 1, 'verba', 1, min(10000, 3000 + 5 * P) * lv([0.8, 1, 1.3, 1.6]), false);
+        }
+        add('ceno', 'Pórtico ou fachada de entrada', 'Estrutura com comunicação visual', 1, 'unid', 1, 4000 * lv([0.8, 1.2, 2.5, 3.8]), false);
+        add('ceno', 'Backdrop instagramável', 'Painel autoportante em marcenaria com comunicação em lona', 1 + (P > 300) + (P > 800), 'unid', 1, 3800 * lv([0.8, 1, 1.3, 1.8]), false);
+        add('ceno', 'Balcão de credenciamento', 'Balcão em marcenaria com adesivagem', 1, 'unid', 1, (2000 + 10 * P) * lv([0.5, 0.8, 1.3, 1.8]), false);
+        add('ceno', 'Lounges, mobiliário e decoração', 'Sofás, poltronas, puffs, bar e áreas de convivência', 1, 'verba', 1, 120 * Math.pow(P, 0.8) * lv([0.5, 1, 1.6, 2.4]), false);
+        if (L >= 1) add('ceno', 'Paisagismo', 'Arranjos e jardineiras', 1, 'verba', 1, 3000 + 6 * P, false);
+        const nAmb = lv([0, 1, 2, 4]) + (a.type === 'lanc' ? 1 : 0);
+        if (nAmb) add('ceno', 'Ambientações cenográficas', 'Paredes, túneis, instalações e experiências temáticas', nAmb, 'ambiente', 1, 22000 * Math.pow(max(P, 100) / 300, 0.2), false);
+        if (a.sponsors > 0) add('ceno', 'Estandes de patrocinadores', 'Balcão, backdrop e banquetas por estande', a.sponsors, 'estande', 1, lv([4000, 6000, 8500, 11500]), false);
+        const sum = items.filter(i => i.c === 'ceno').reduce((s, i) => s + i.q * i.u, 0);
+        add('ceno', 'Operacional da cenografia', 'Cenotécnico, logística, montagem e desmontagem', 1, 'verba', 1, max(4000, 0.1 * sum));
+      }
+    }
+
+    /* 3. Técnica */
+    let av = 0;
+    const avAdd = (n, d, q, tipo, u) => { add('tec', n, d, q, tipo, 1, u, false); av += q * u; };
+    if (has('tec')) {
+      if (ev) {
+        const m2 = ceil((a.palco ? clamp(P * 0.045, 10, 120) : 8) * lv([0.6, 1, 1.3, 1.7]));
+        avAdd('Painel de LED', 'LED P2 ou P3 com processadora e servidor de mídia', m2, 'm²', 1000 * (m2 > 60 ? 0.8 : 1) * dayf(D));
+        avAdd('Sonorização', 'Caixas, console, microfones sem fio e operação', 1, 'verba', (3000 + 16 * P) * lv([0.7, 1, 1.3, 1.9]) * dayf(D));
+        avAdd('Iluminação cênica', 'Moving heads, par LED, ribaltas e console', 1, 'verba', (3000 + 22 * P) * lv([0.5, 1, 1.4, 2.2]) * dayf(D));
+        add('tec', 'Equipe técnica', 'Técnicos de LED, áudio, vídeo e luz para montagem, ensaio e evento', 1, 'verba', 1, max(4000, 0.2 * av), false);
+        add('tec', 'Logística dos equipamentos', 'Transporte de equipamentos e equipe técnica', 1, 'verba', 1, max(2500, 0.08 * av) * (city.trav ? 1.6 : 1));
+        if (a.venue === 'pav' || a.venue === 'ext') add('tec', 'Elétrica e distribuição de energia', 'Quadros, cabeamento e pontos de AC', 1, 'verba', 1, (3000 + 25 * P) * lv([0.7, 1, 1.4, 2]));
+        if (a.venue === 'ext' || (a.venue === 'casa' && L >= 3) || (a.venue === 'pav' && L >= 2)) add('tec', 'Gerador de energia', 'Gerador 200 kVA com stand by, diesel e frete', D + 1, 'diária', 1, 8700 * (P > 800 ? 1.3 : 1));
+        add('tec', 'Comunicação da equipe', 'Rádios HT, ponto eletrônico e clear-com', 1, 'verba', 1, min(7000, 1500 + 4 * P));
+        if (a.palco && L >= 1) add('tec', 'Teleprompter', 'Teleprompter de cristal para púlpito', 1, 'unid', 1, 3000);
+        add('tec', 'Informática e impressão', 'Notebook, impressora e insumos', 1, 'verba', 1, min(4000, 1500 + 2 * P));
+        add('tec', 'ART técnica', 'ART de montagem elétrica e estrutural', 1, 'verba', 1, min(6000, 2000 + 4 * P));
+      } else {
+        const m2 = ceil(clamp(A * (g === 'X' ? 0.04 : 0.12), 4, 60) * lv([0.5, 1, 1.4, 1.8]));
+        avAdd('Painel de LED', 'LED P2.9 indoor com processadora e notebook de playback', m2, 'm²', 1000 * (m2 > 60 ? 0.8 : 1) * dayf(min(D, 10)));
+        if (L >= 1) avAdd(g === 'F' ? 'Iluminação do estande' : 'Iluminação cênica', 'Grid, moving heads e refletores conforme projeto', min(A, 400), 'm²', g === 'X' ? lv([0, 40, 80, 120]) : lv([0, 60, 180, 300]));
+        if (L >= 1) avAdd('Som ambiente', 'Caixas e mesa para música e apresentações', 1, 'verba', min(15000, 2000 + 10 * A));
+        if (L >= 1) avAdd('TVs e monitores touch', 'Telas para conteúdo e demonstração', 1, 'verba', lv([0, 3000, 8000, 15000]) * max(1, A / 250));
+        add('tec', 'Equipe técnica e logística', 'Técnicos de LED e luz, transporte de equipamentos', 1, 'verba', 1, max(3000, 0.15 * av));
+      }
+    }
+
+    /* 4. Alimentos e bebidas */
+    if (has('ab')) {
+      const sv = ev ? P : g === 'F' ? P * lv([0.25, 0.35, 0.5, 1]) : P * 0.4;
+      const unit = g !== 'E' && a.ab === 'coffee' ? lv([30, 40, 50, 50]) : { coffee: [30, 45, 60, 82], almoco: [110, 150, 220, 320], coquetel: [90, 140, 220, 300], jantar: [150, 220, 320, 400] }[a.ab][L];
+      add('ab', AB[a.ab], 'Cardápio por pessoa por dia, conforme padrão escolhido', ceil(sv), 'pessoa', D, unit, false);
+      let s = ceil(sv) * D * unit;
+      if (a.alcool) { const b = lv([20, 30, 45, 60]); const bq = ev ? ceil(sv) : ceil(sv * 0.15); add('ab', 'Bebidas alcoólicas', 'Cerveja, vinho ou chopp', bq, 'pessoa', ev ? 1 : D, b, false); s += bq * (ev ? 1 : D) * b; }
+      add('ab', 'Operacional de A&B', 'Staff de serviço, utensílios, equipamentos e logística', 1, 'verba', 1, max(4000, 0.15 * s), false);
+    }
+
+    /* 5. Operação e serviços */
+    let crew = 0;
+    if (has('ops')) {
+      if (ev || g === 'A') {
+        const nr = min(30, ceil(P / 90) + 1); crew += nr;
+        add('ops', 'Recepcionistas e promotores', 'Credenciamento, plenária, acessos e apoio', nr, 'diária', D, 520 * lab);
+        if (nr >= 5) add('ops', 'Coordenação de recepcionistas', 'Coordenadora de equipe', 1, 'diária', D, 620 * lab);
+        const nc = 4 + ceil(P / 120); crew += nc;
+        add('ops', 'Carregadores', 'Montagem e desmontagem', nc, 'diária', max(1, Mt + Dm), 360 * lab);
+        add('ops', 'Carregadores na operação', 'Apoio durante o evento', ceil(P / 250), 'diária', D, 360 * lab);
+        add('ops', 'Limpeza', 'Montagem, evento e desmontagem', 1 + ceil(P / 300), 'diária', T, 450 * lab);
+        add('ops', 'Segurança', 'Acessos durante o evento', ceil(P / 250) + 1, 'diária', D, 480 * lab);
+        if (a.venue === 'ext' || Mt > 1) add('ops', 'Segurança patrimonial noturna', 'Montagem e noites de evento', 2, 'diária', Mt + D, 480 * lab);
+        if (P >= 150 || a.venue === 'ext') add('ops', 'Brigadistas', 'Bombeiros civis na montagem e no evento', ceil(P / 300) + 1, 'diária', D + 1, 480 * lab);
+        if (P >= 200 || a.venue === 'ext') add('ops', 'Ambulância UTI', 'Unidade móvel com equipe', 1, 'diária', D, 4500 + 1500 / D);
+        if (a.venue === 'pav' || a.venue === 'ext') add('ops', 'Plataformas elevatórias', 'Genies para montagem de estruturas aéreas', 1, 'verba', 1, 4000 + 8 * P);
+        add('ops', 'Logística de materiais', 'Entrega e retirada de materiais e mobiliário', 1, 'verba', 1, min(10000, 2000 + 5 * P));
+        add('ops', 'Uniformes da equipe', 'Uniformes de recepcionistas e promotores', nr, 'unid', 1, lv([60, 100, 250, 550]));
+        add('ops', 'Alimentação da equipe', 'Almoço e jantar para staff', ceil((10 + P / 25) * T), 'refeição', 1, 70 * lab);
+      } else {
+        const np = g === 'X' ? min(4, 1 + ceil(A / 150)) : min(15, 1 + ceil(A / 60)); crew += np;
+        add('ops', 'Recepcionistas e promotores', 'Atendimento, entrega de brindes e captação de contatos', np, 'diária', D, 520 * lab);
+        const nc = 3 + ceil(A / 40); crew += nc;
+        add('ops', 'Carregadores', 'Montagem e desmontagem', nc, 'diária', Mt + Dm, 360 * lab);
+        add('ops', 'Carregadores na operação', 'Apoio durante o evento', ceil(A / 120), 'diária', min(D, 30), 360 * lab);
+        add('ops', 'Limpeza', 'Montagem, evento e desmontagem', g === 'X' ? 1 : 1 + Math.floor(A / 150), 'diária', g === 'X' ? ceil(D / 3) : T, 450 * lab);
+        add('ops', 'Segurança patrimonial', 'Período noturno e montagem', g === 'X' || A <= 100 ? 1 : 2, 'diária', T, 480 * lab);
+        if (A >= 50) add('ops', 'Plataformas elevatórias', 'Genies para pontos aéreos e testeira', 1, 'verba', 1, A >= 150 ? min(40000, 75 * A) : 3500);
+        add('ops', 'Logística geral', 'Envio, armazenagem e retirada de materiais', 1, 'verba', 1, min(10000, 2500 + 10 * A));
+        add('ops', 'Rádios comunicadores', 'Rádios HT para produção e fornecedores', 1, 'verba', 1, min(4500, 1500 + 3 * A));
+        add('ops', 'Uniformes da equipe', 'Uniformes de promotores', np * 2, 'unid', 1, lv([60, 100, 250, 450]));
+        if (A >= 200) add('ops', 'Alimentação da equipe', 'Refeições para staff durante montagem e evento', ceil((6 + A / 25) * min(T, 20)), 'refeição', 1, 70 * lab);
+      }
+    }
+
+    /* 6. Serviços obrigatórios */
+    if (g === 'F') {
+      add('obr', 'KVA contratado', 'Energia contratada com a organizadora', ceil((6 + 0.15 * A) * lv([0.8, 1, 1.15, 1.3])), 'kVA', 1, 650);
+      if (L >= 1) add('obr', 'Pontos aéreos', 'Sustentação de testeira e grid', ceil(A / 8), 'ponto', 1, 480);
+      add('obr', 'Internet do estande', 'Link com ponto de rede e roteador wi-fi', 1, 'unid', 1, 12800, true, L === 0);
+      add('obr', 'Credenciais de staff e montagem', 'Credenciais exigidas pela organizadora', 10 + ceil(A / 10), 'unid', 1, 60);
+      add('obr', 'Extintores', 'Conforme norma da organizadora', ceil(A / 25), 'unid', 1, 100);
+      if (has('ab')) add('obr', 'Ponto hidráulico', 'Água e deságue para copa', 1, 'unid', 1, 1300);
+      add('obr', 'Documentação e ART', 'ART de montagem, elétrica, estabilidade e inflamabilidade', 1, 'verba', 1, 4000 + 25 * A);
+      add('obr', 'Seguro do evento', 'Responsabilidade civil, acidentes pessoais e riscos diversos', 1, 'apólice', 1, min(5000, 1300 + 3 * A));
+    } else {
+      add('obr', 'Seguro do evento', 'Responsabilidade civil, acidentes pessoais e riscos diversos', 1, 'apólice', 1, min(4500, 1200 + 2.5 * P * (g === 'X' ? 2 : 1)));
+      if (a.palco || a.atr.includes('dj') || a.atr.includes('show') || g === 'X') add('obr', 'ECAD', 'Direitos de execução musical, estimado', 1, 'verba', 1, min(8000, 1000 + 6 * P));
+      if (a.venue === 'pav' || a.venue === 'ext') add('obr', 'Alvarás, AVCB e taxas', 'Prefeitura, vigilância sanitária e bombeiros', 1, 'verba', 1, (2500 + 7 * P) * (a.venue === 'ext' ? 3 : 1));
+      if (has('ceno')) add('obr', 'ART de montagem', 'Responsabilidade técnica da cenografia', 1, 'verba', 1, ev ? min(16500, 3000 + 8 * P) : 4000 + 25 * A);
+    }
+
+    /* 7. Conteúdo */
+    if (has('cont')) {
+      if (a.cont.includes('vinh') && has('tec')) add('cont', 'Vinhetas para LED', 'Vinhetas animadas de até 30 s em formato de tela especial', lv([2, 3, 4, 6]), 'vídeo', 1, lv([1500, 2400, 3500, 4500]));
+      if (a.cont.includes('video')) add('cont', 'Vídeo de abertura', 'Roteiro, storyboard, animação e trilha, até 2 min', 1, 'vídeo', 1, lv([8000, 14000, 22000, 35000]));
+      if (a.cont.includes('ppt')) add('cont', 'Design de apresentações', 'Slides a partir da identidade do evento', 30, 'slide', 1, lv([120, 145, 180, 220]));
+      if (a.cont.includes('foto')) add('cont', 'Fotografia', 'Cobertura com entrega de fotos tratadas', L >= 2 ? 2 : 1, 'diária', min(D, 5), 2200);
+      if (a.cont.includes('high')) { add('cont', 'Captação de vídeo highlight', 'Equipe e câmera 4K', 1, 'diária', min(D, 3), 4000); add('cont', 'Edição do vídeo highlight', 'Vídeo case de até 3 min', 1, 'vídeo', 1, 5000); }
+      if (a.cont.includes('live')) add('cont', 'Transmissão ao vivo', 'Equipe e equipamentos de captação multicâmera', 1, 'diária', min(D, 5), lv([12000, 18000, 26000, 38000]));
+      if (a.cont.includes('trad')) add('cont', 'Tradução simultânea', 'Cabine, intérpretes e receptores', 1, 'verba', 1, 3000 + 20 * P);
+    }
+
+    /* 8. Atrações */
+    if (has('atr')) {
+      if (a.atr.includes('mc')) add('atr', 'Mestre de cerimônias', 'Apresentação e roteiro', 1, 'cachê', D, 7500, false);
+      if (a.atr.includes('dj')) add('atr', 'DJ e sonoplastia', 'Sonoplastia de plenária e música ambiente', 1, 'diária', D, lv([1950, 3000, 4500, 6800]), false);
+      if (a.atr.includes('show')) add('atr', 'Atração principal ou show', 'Cachê de referência, sem rider técnico extra', 1, 'cachê', 1, lv([12000, 17000, 40000, 90000]), false);
+      if (a.atr.includes('pers')) add('atr', 'Palestrante ou personalidade', 'Cachê de referência', 1, 'cachê', 1, lv([8000, 15000, 25000, 45000]), false);
+    }
+
+    /* 9. Credenciamento e ativações */
+    if (has('cred')) {
+      if (a.insc && ev) add('cred', 'Plataforma de inscrição e comunicação', 'Hotsite, formulário, trilha de e-mail e WhatsApp e suporte', 1, 'verba', 1, 14000 + 12 * P, false);
+      if (a.credsys && ev) add('cred', 'Credenciamento com sistema', 'Equipe, totens, impressoras e sistema', 1, 'verba', 1, 4000 + 9 * P);
+      if (ev) add('cred', 'Credenciais impressas e cordões', 'Credencial com dados variáveis e cordão', P, 'unid', 1, 11);
+      if (a.ativ > 0) add('cred', 'Ativações interativas', 'Totem, game, foto com IA ou aplicativo personalizado', a.ativ, 'ativação', 1, lv([6000, 9000, 18000, 24000]) * (1 + 0.1 * (min(D, 5) - 1)));
+    }
+
+    /* 10. Brindes */
+    if (has('brin')) {
+      const gq = a.giftQty || (ev ? P : ceil(P * min(D, 10) * 0.5));
+      const gu = GIFT[a.gift].u;
+      add('brin', 'Brindes: ' + GIFT[a.gift].n.toLowerCase(), GIFT[a.gift].d, gq, 'unid', 1, gu);
+      add('brin', 'Embalagem e sacolas', 'Sacola kraft ou embalagem do kit', gq, 'unid', 1, gu >= 80 ? 6 : 2.2);
+      add('brin', 'Manuseio de brindes', 'Equipe para montagem dos kits e entrega', max(1, ceil(gq / 600)), 'diária', min(D, 5), 400 * lab);
+    }
+
+    /* 11. Logística de convidados */
+    if (has('log') && a.transfer) add('log', 'Transfer de convidados', 'Vans de 15 lugares, ida e volta', ceil(P / 14) * 2, 'trecho', D, 1090);
+
+    /* Ajustes de prazo */
+    const df = DEADLINE[a.deadline].f;
+    if (df !== 1) items.forEach(i => { i.u = r2(i.u * df); });
+
+    /* 12. Equipe e 13. Planejamento: dependem do tamanho do projeto */
+    const B = items.reduce((s, i) => s + i.q * i.u, 0);
+        add('eq', 'Atendimento', 'Gestão do relacionamento e aprovações com o cliente', 1, 'projeto', 1, B < 60000 ? 2000 : clamp(3000 + 0.01 * B, 2000, 24000) * (1 + DEADLINE[a.deadline].m));
+    add('eq', 'Produtor executivo', 'Contratações, cronograma, orçamento e fechamento', 1, 'projeto', 1, B < 60000 ? 2500 : clamp(4000 + 0.01 * B, 2500, 30000) * (1 + DEADLINE[a.deadline].m));
+    if (B > 800000) add('eq', 'Assistente de produção executiva', 'Apoio administrativo e financeiro', 1, 'projeto', 1, 8500);
+    if (L >= 2 && B > 800000) add('eq', 'Planner e conceito criativo', 'Planejamento de projeto e conceito', 1, 'projeto', 1, min(13000, 7000 + 0.004 * B));
+    if (L >= 3 && B > 1000000) add('eq', 'Diretor de arte', 'Direção de arte das peças do evento', 1, 'projeto', 1, 7500);
+    const nM = ev ? 1 + Math.floor(P / 400) : 1 + Math.floor(A / 250);
+    add('eq', 'Produtor de montagem e desmontagem', 'Acompanhamento de fornecedores no local', nM, 'diária', g === 'X' ? Mt + Dm + 2 : T, 850 * lab);
+    if (has('ops')) add('eq', 'Produtor de serviços', 'Coordena carregadores, limpeza, segurança e brigada', 1 + Math.floor(P / 800), 'diária', g === 'X' ? min(D, 45) : T, (g === 'X' ? 750 : 850) * lab);
+    if (has('ab') && (ev || L >= 2)) add('eq', 'Produtor de A&B', 'Operação de alimentos e bebidas', 1, 'diária', D + 1, 850 * lab);
+    if (has('cred') && ((a.credsys && ev) || a.ativ > 1)) add('eq', 'Produtor de credenciamento e ativações', 'Operação de credenciamento e ativações', max(1, a.ativ - 1), 'diária', min(D, 10) + 1, 650 * lab);
+    if (ev && a.palco) {
+      add('eq', 'Diretor artístico', 'Roteiro de palco, palestrantes e entradas', 1, 'projeto', 1, min(14500, 5600 + 0.008 * B));
+      add('eq', 'Diretor técnico', 'Coordenação técnica de ensaio e evento', 1, 'diária', D + 1, L >= 2 ? 3500 : 2500);
+      if (L >= 1) add('eq', 'Roteirista', 'Roteiro e agenda do evento', 1, 'projeto', 1, 6000);
+    }
+    if (city.trav) {
+      const n = 4 + nM;
+      add('eq', 'Viagem e hospedagem da equipe', 'Passagens, hotel e diárias da equipe de produção', n, 'pessoa', 1, (1100 + 450 * (min(T, 15) + 1)) * city.trav);
+    }
+    add('eq', 'Verba de produção', 'Transporte, estacionamento, motoboy e despesas de produção', 1, 'verba', 1, clamp(0.01 * B, 400, 25000));
+    add('plan', 'Planejamento e gerenciamento operacional', 'Planejamento, cronograma e gestão de fornecedores', 1, 'projeto', 1, clamp(2000 + 0.025 * B, 2000, 110000));
+    add('plan', 'Criação', 'Peças gráficas, comunicação visual e aplicação de marca', 1, 'projeto', 1, lv([2000, 4500, 9000, 18000]) * (B > 1000000 ? 1.5 : 1));
+    if (has('ceno')) add('plan', 'Projeto 3D', 'Projeto 3D e detalhamento para montagem', 1, 'projeto', 1, lv([1700, 4800, 9000, 15000]));
+
+    return price(items, a, crew);
+  }
+
+  function price(items, a, crew) {
+    const fx = a.rates || RATES;
+    items.forEach(i => {
+      i.sub = r2(i.q * i.p * i.u);
+      const fee = i.c === 'eq' || i.c === 'plan' ? 0 : fx.fee;
+      const fin = i.c === 'plan' || !i.nf ? 0 : fx.fin;
+      i.fee = r2(i.sub * fee); i.fin = r2(i.sub * fin);
+      i.tax = r2(i.nf ? (i.sub + i.fee + i.fin) * fx.tax / (1 - fx.tax) : i.fee * fx.tax / (1 - fx.tax));
+      i.tot = r2(i.sub + i.fee + i.fin + i.tax);
+    });
+    const on = items.filter(i => !i.opt);
+    const S = k => on.reduce((s, i) => s + i[k], 0);
+    const cats = {};
+    on.forEach(i => { cats[i.c] = (cats[i.c] || 0) + i.tot; });
+    const total = S('tot');
+    return { a, items, cats, sub: S('sub'), fee: S('fee'), fin: S('fin'), tax: S('tax'), total, min: total * 0.85, max: total * 1.25, nf: on.filter(i => i.nf).reduce((s, i) => s + i.tot, 0) };
+  }
+
+  const API = { estimate, defaults, TYPES, MODULES, CITIES, VENUES, LEVELS, AB, GIFT, DEADLINE, CATS, CAT, RATES };
+  if (typeof module !== 'undefined') module.exports = API; else root.BFModel = API;
+})(this);
+
+/* ============ CONFIGURAÇÃO: preencha antes de publicar ============ */
+const CONFIG = {
+  SUPABASE_URL: 'https://zvzqlryrcehbweinidex.supabase.co',   // mesmo projeto do HUB
+  SUPABASE_KEY: 'sb_publishable_dK6CGO5dWbc300MHPj_Ofg_Bvt4GmqM', // chave pública (publishable)
+  LEADS_TABLE:  'leads_calculadora',
+  CHECKOUT_URL:  '',   // Link do checkout de R$ 49,90. Configure o retorno para esta página com ?pago=1
+  WHATSAPP:      '',   // Só números, ex.: 5511999999999
+  PRIVACY_URL:   ''    // Link da Política de Privacidade
+};
+/* ================================================================== */
+
+const M = BFModel;
+const ROLES={'Head de Marketing':'Alta','Diretor(a) de Marketing':'Alta','Head de Brand / Marca':'Alta','Head de Experiência de Marca / CX':'Alta','Head de Comunicação':'Alta','Gerente Sênior de Marketing':'Alta','Gerente de Marketing':'Média','Gerente de Eventos':'Média','Gerente de Brand Experience':'Média','Comunicação Corporativa':'Média','Coordenador(a) de Eventos':'Média','Produtor(a) de Eventos':'Média','Analista de Eventos':'Média','Diretor(a) Comercial':'Estratégica','CEO / Presidente':'Estratégica','Outro':'Baixa'};
+const nice=(v,up)=>{const s=v>=1e6?5e4:v>=1e5?1e4:1e3;return (up?Math.ceil(v/s):Math.floor(v/s))*s};
+const brl=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
+const short=v=>v>=1e6?'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':'R$ '+Math.round(v/1e3).toLocaleString('pt-BR')+' mil';
+const num=v=>Math.round(v).toLocaleString('pt-BR');
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const $=id=>document.getElementById(id), stage=$('stage');
+const G=a=>M.TYPES[a.type].g;
+
+/* Exemplo do topo e amostra da planilha, gerados pelo mesmo motor */
+(function(){
+  const r=M.estimate({type:'conv',P:400,level:1,venue:'casa'});
+  $('heroRange').innerHTML='<small>Seu evento pode custar de</small>'+short(nice(r.min))+'<br><small style="margin:6px 0">a</small>'+short(nice(r.max,true));
+  $('heroPP').textContent=brl(r.min/400)+' a '+brl(r.max/400);
+  const pick=['Painel de LED','Recepcionistas e promotores','Brigadistas','Produtor de montagem e desmontagem','Carregadores'];
+  $('demoRows').innerHTML=pick.map(n=>r.items.find(x=>x.n===n)).filter(Boolean).map(i=>`<tr><td>${esc(i.n)}</td><td class="n">${num(i.q*i.p)}</td><td>${esc(i.t)}</td><td class="n in">${num(i.u)}</td><td class="n">${num(i.tot)}</td></tr>`).join('');
+})();
+
+/* Estado */
+const S={i:0,a:null,lead:null,paid:false,result:null};
+const store={get(){try{return JSON.parse(localStorage.getItem('bfq')||'null')}catch(e){return null}},set(){try{localStorage.setItem('bfq',JSON.stringify({a:S.a,lead:S.lead}))}catch(e){}}};
+const opt=(key,val,title,desc,on,cls)=>`<button type="button" class="opt${cls?' '+cls:''}" data-k="${key}" data-v="${val}" aria-pressed="${on}"><b>${esc(title)}</b>${desc?`<small>${esc(desc)}</small>`:''}</button>`;
+const chip=(key,val,label,on)=>`<button type="button" class="chipbtn" data-k="${key}" data-v="${val}" aria-pressed="${on}">${esc(label)}</button>`;
+const block=(label,html,help)=>`<div class="qblock"><p class="qlabel">${esc(label)}</p>${help?`<p class="help2">${esc(help)}</p>`:''}${html}</div>`;
+const slider=(id,label,v,mn,mx,st,unit)=>`<div class="slider"><div class="sl-head"><span class="qlabel">${esc(label)}</span><output id="${id}Out">${num(v)} ${unit}</output></div><label class="hp" for="${id}">${esc(label)}</label><input id="${id}" data-unit="${unit}" type="range" min="${mn}" max="${mx}" step="${st}" value="${v}"><div class="scale"><span>${num(mn)}</span><span>${num(mx)} ${unit}</span></div></div>`;
+
+const STEPS=[
+ {id:'type',t:'Qual é o formato do evento?',ok:a=>a&&a.type,r:a=>`<div class="opts">${Object.entries(M.TYPES).map(([k,v])=>opt('type',k,v.n,v.d,a&&a.type===k)).join('')}</div>`},
+ {id:'size',t:a=>G(a)==='F'?'Qual é o tamanho do estande e do público?':G(a)==='E'?'Quantas pessoas vão participar?':'Qual é o tamanho da estrutura e do público?',
+  h:a=>G(a)==='E'?'Considere o público por dia. Equipe da empresa e convidados contam igual.':'Área construída da estrutura e visitantes esperados por dia.',ok:()=>true,
+  r:a=>(G(a)!=='E'?slider('slA','Área da estrutura',a.A,10,G(a)==='F'?800:3000,10,'m²'):'')+slider('slP',G(a)==='E'?'Participantes por dia':'Visitantes por dia',a.P,20,G(a)==='E'?3000:5000,10,'pessoas')},
+ {id:'days',t:'Quantos dias?',h:'Montagem conta os dias no local antes da abertura. Marcamos o mais comum para este formato.',ok:()=>true,
+  r:a=>{const ds=G(a)==='X'?[7,15,30,45,60]:[1,2,3,4,5];const ms=G(a)==='E'?[0,1,2]:G(a)==='X'?[3,5,7,10]:[1,2,3,4,5];
+   return block('Dias de evento aberto ao público',`<div class="chips2">${ds.map(d=>chip('D',d,d+(d>1?' dias':' dia'),a.D===d)).join('')}</div>`)+block('Dias de montagem',`<div class="chips2">${ms.map(d=>chip('Mt',d,d===0?'No mesmo dia':d+(d>1?' dias':' dia'),a.Mt===d)).join('')}</div>`)+block('Dias de desmontagem',`<div class="chips2">${[0,1,2].map(d=>chip('Dm',d,d===0?'Logo após o evento':d+(d>1?' dias':' dia'),a.Dm===d)).join('')}</div>`)}},
+ {id:'where',t:'Onde será o evento?',ok:a=>a.city&&a.venue,
+  r:a=>block('Cidade',`<div class="chips2">${Object.entries(M.CITIES).map(([k,v])=>chip('city',k,v.n,a.city===k)).join('')}</div>`,'Fora de São Paulo, entram viagem e hospedagem da equipe de produção.')+(G(a)==='F'?'':block('Tipo de local',`<div class="opts">${Object.entries(M.VENUES).map(([k,v])=>opt('venue',k,v,'',a.venue===k,'sm')).join('')}</div>`))},
+ {id:'rent',t:a=>G(a)==='F'?'A área do estande já está comprada?':'O espaço entra na conta?',
+  h:a=>G(a)==='F'?'A área no pavilhão costuma ser comprada direto com a promotora da feira.':'Se o local já é seu ou já está contratado, deixe fora.',ok:()=>true,
+  r:a=>`<div class="opts">${G(a)==='F'?opt('rent','0','Sim, já compramos a área','A estimativa considera montagem, operação e taxas',!a.rent)+opt('rent','1','Incluir a área na conta','Usamos referência de mercado por m²',a.rent):opt('rent','1','Incluir a locação do espaço','Diárias de evento e de montagem',a.rent)+opt('rent','0','Deixar fora da conta','Espaço próprio, da empresa ou já contratado',!a.rent)}</div>`},
+ {id:'level',t:'Qual é o padrão de entrega?',h:'Defina pelo resultado que você espera. Esse é o fator que mais muda o valor.',ok:()=>true,
+  r:a=>`<div class="opts">${M.LEVELS.map((l,i)=>opt('level',i,l.n,l.d,a.level===i)).join('')}</div>`},
+ {id:'mods',t:'O que entra na conta?',h:'Marcamos o que costuma fazer parte deste formato. Desmarque o que o cliente ou o local já fornecem.',ok:a=>a.mods.length>0,
+  r:a=>`<div class="opts">${Object.entries(M.MODULES).map(([k,v])=>opt('mods',k,v,'',a.mods.includes(k),'sm')).join('')}</div>`},
+ {id:'prog',show:a=>G(a)==='E',t:'Como será a programação?',ok:()=>true,
+  r:a=>block('Plenária com palco e apresentações?',`<div class="chips2">${chip('palco','1','Sim, com palco',a.palco)}${chip('palco','0','Não, só recepção e convivência',!a.palco)}</div>`,'Com palco entram LED de palco, teleprompter, direção artística e técnica.')+(a.type==='conv'?block('Estandes de patrocinadores ou expositores',`<div class="chips2">${[0,4,8,12,18].map(n=>chip('sponsors',n,n?n+' estandes':'Nenhum',a.sponsors===n)).join('')}</div>`):'')+(a.mods.includes('atr')?block('Atrações',`<div class="chips2">${[['mc','Mestre de cerimônias'],['dj','DJ e sonoplastia'],['show','Show ou atração principal'],['pers','Palestrante ou personalidade']].map(([k,l])=>chip('atr',k,l,a.atr.includes(k))).join('')}</div>`,'Marque todas que fizer sentido.'):'')},
+ {id:'atrOnly',show:a=>G(a)!=='E'&&a.mods.includes('atr'),t:'Quais atrações?',ok:()=>true,
+  r:a=>`<div class="chips2">${[['mc','Mestre de cerimônias'],['dj','DJ e sonoplastia'],['show','Show ou atração principal'],['pers','Palestrante ou personalidade']].map(([k,l])=>chip('atr',k,l,a.atr.includes(k))).join('')}</div>`},
+ {id:'ab',show:a=>a.mods.includes('ab'),t:'Como será o serviço de alimentos e bebidas?',ok:a=>a.ab,
+  r:a=>`<div class="opts">${Object.entries(M.AB).filter(([k])=>G(a)==='E'||k==='coffee'||k==='coquetel').map(([k,v])=>opt('ab',k,v,G(a)==='F'&&k==='coffee'?'Hospitalidade no estande para visitantes qualificados':'',a.ab===k)).join('')}</div>`+block('Bebidas alcoólicas',`<div class="chips2">${chip('alcool','1','Sim',a.alcool)}${chip('alcool','0','Não',!a.alcool)}</div>`)},
+ {id:'cont',show:a=>a.mods.includes('cont'),t:'Que conteúdo o evento precisa?',h:'Marque o que fizer sentido.',ok:()=>true,
+  r:a=>`<div class="chips2">${[['vinh','Vinhetas para o LED'],['video','Vídeo de abertura'],['ppt','Design de apresentações'],['foto','Fotografia'],['high','Vídeo highlight'],['live','Transmissão ao vivo'],['trad','Tradução simultânea']].filter(([k])=>G(a)==='E'||!['video','ppt','trad'].includes(k)).map(([k,l])=>chip('cont',k,l,a.cont.includes(k))).join('')}</div>`},
+ {id:'cred',show:a=>a.mods.includes('cred'),t:'Credenciamento e experiências',ok:()=>true,
+  r:a=>(G(a)==='E'?block('Inscrição e credenciamento',`<div class="chips2">${chip('insc','t','Plataforma de inscrição e comunicação',a.insc)}${chip('credsys','t','Credenciamento com sistema e totens',a.credsys)}</div>`):'')+block('Ativações interativas',`<div class="chips2">${[0,1,2,3,4].map(n=>chip('ativ',n,n?n+(n>1?' ativações':' ativação'):'Nenhuma',a.ativ===n)).join('')}</div>`,'Totens com game, foto com IA, aplicativo ou experiência personalizada.')},
+ {id:'brin',show:a=>a.mods.includes('brin'),t:'Brindes e kits',ok:a=>a.gift,
+  r:a=>`<div class="opts">${Object.entries(M.GIFT).map(([k,v])=>opt('gift',k,v.n,v.d,a.gift===k,'sm')).join('')}</div>`+slider('slG','Quantidade',a.giftQty||(G(a)==='E'?a.P:Math.ceil(a.P*Math.min(a.D,10)*0.5)),50,15000,50,'unid.')},
+ {id:'log',show:a=>a.mods.includes('log'),t:'Transporte e hospedagem de convidados',ok:()=>true,
+  r:a=>block('Transfer de convidados',`<div class="chips2">${chip('transfer','1','Sim, vans de ida e volta',a.transfer)}${chip('transfer','0','Não',!a.transfer)}</div>`)+block('Hospedagem e passagens',`<div class="chips2">${chip('hosp','1','Vamos precisar',a.hosp)}${chip('hosp','0','Não',!a.hosp)}</div>`,'Hospedagem e aéreo dos convidados aparecem como item a cotar à parte.')},
+ {id:'deadline',t:'Em quanto tempo o evento acontece?',h:'Prazos curtos reduzem as opções de fornecedores e encarecem produção.',ok:a=>a.deadline,
+  r:a=>`<div class="opts">${Object.entries(M.DEADLINE).map(([k,v])=>opt('deadline',k,v.n,'',a.deadline===k,'sm')).join('')}</div>`}
+];
+const visible=()=>STEPS.filter(s=>!S.a||!s.show||s.show(S.a));
+function show(app){$('lp').hidden=app;$('app').hidden=!app;window.scrollTo(0,0)}
+function renderStep(){
+  const vs=visible(),st=vs[S.i],a=S.a,ok=st.ok(a),tot=vs.length;
+  $('prog').style.width=((S.i+1)/(tot+1)*100)+'%';
+  const T=f=>typeof f==='function'?f(a):f;
+  stage.innerHTML=`<p class="eyebrow">Pergunta ${S.i+1} de ${tot}</p><h2>${esc(T(st.t))}</h2>${st.h?`<p class="help">${esc(T(st.h))}</p>`:''}<div class="qbody">${st.r(a)}</div><div class="nav-row"><button class="btn ghost" id="back" type="button"${S.i?'':' hidden'}>Voltar</button><button class="btn" id="next" type="button"${ok?'':' disabled'} style="margin-left:auto">${S.i===tot-1?'Ver estimativa':'Continuar'}</button></div>`;
+  stage.querySelectorAll('input[type=range]').forEach(sl=>{sl.oninput=()=>{const v=+sl.value;$(sl.id+'Out').textContent=num(v)+' '+sl.dataset.unit;if(sl.id==='slA')a.A=v;if(sl.id==='slP')a.P=v;if(sl.id==='slG')a.giftQty=v}});
+  stage.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.k,v=b.dataset.v;
+    if(k==='type'){const keep=S.a?{city:S.a.city,deadline:S.a.deadline}:{};S.a=Object.assign(M.defaults(v),keep);}
+    else if(k==='mods'||k==='atr'||k==='cont'){a[k]=a[k].includes(v)?a[k].filter(x=>x!==v):[...a[k],v]}
+    else if(k==='insc'||k==='credsys'){a[k]=!a[k]}
+    else if(['rent','palco','alcool','transfer','hosp'].includes(k)){a[k]=v==='1'}
+    else if(['D','Mt','Dm','level','sponsors','ativ'].includes(k)){a[k]=+v}
+    else if(k==='gift'){a.gift=v}
+    else a[k]=v;
+    renderStep();
+  });
+  $('next').onclick=()=>{const n=visible().length;if(S.i<n-1){S.i++;renderStep()}else renderLead();window.scrollTo(0,0)};
+  $('back').onclick=()=>{S.i--;renderStep();window.scrollTo(0,0)};
+}
+function fld(id,label,type,val,ac){return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" autocomplete="${ac}" value="${esc(val||'')}"><div class="e" id="e-${id}"></div></div>`}
+function renderLead(){
+  $('prog').style.width=(visible().length/(visible().length+1)*100)+'%';
+  const v=S.lead||{};
+  stage.innerHTML=`<p class="eyebrow">Sua estimativa está pronta</p><h2>Para onde enviamos o resultado?</h2><p class="help">Preencha para ver a faixa de investimento do seu evento.</p>
+  <form class="form" id="lf" novalidate>
+   ${fld('nome','Nome completo','text',v.nome,'name')}${fld('empresa','Empresa','text',v.empresa,'organization')}
+   <div class="field"><label for="cargo">Cargo</label><select id="cargo"><option value="">Selecione</option>${Object.keys(ROLES).map(r=>`<option${v.cargo===r?' selected':''}>${esc(r)}</option>`).join('')}</select><div class="e" id="e-cargo"></div></div>
+   ${fld('email','E-mail corporativo','email',v.email,'email')}${fld('tel','WhatsApp com DDD','tel',v.tel,'tel')}${fld('local','Cidade e estado','text',v.local,'address-level2')}
+   <div class="hp" aria-hidden="true"><label for="site">Site</label><input id="site" tabindex="-1" autocomplete="off"></div>
+   <label class="consent"><input type="checkbox" id="c1"><span>Autorizo a BFrees a usar meus dados para enviar a estimativa e entrar em contato sobre este evento. <a href="${esc(CONFIG.PRIVACY_URL||'#')}" target="_blank" rel="noopener">Política de Privacidade</a></span></label>
+   <label class="consent"><input type="checkbox" id="c2"><span>Quero receber conteúdos e ofertas da BFrees por e-mail e WhatsApp. (Opcional)</span></label>
+   <div class="e err" id="e-c1" style="grid-column:1/-1"></div>
+   <div class="nav-row" style="grid-column:1/-1"><button class="btn ghost" id="backL" type="button">Voltar</button><button class="btn" type="submit">Ver minha estimativa</button></div>
+  </form>`;
+  $('backL').onclick=()=>{S.i=visible().length-1;renderStep()};
+  $('lf').onsubmit=e=>{
+    e.preventDefault();
+    if($('site').value)return;
+    const g=i=>$(i).value.trim(),L={nome:g('nome'),empresa:g('empresa'),cargo:g('cargo'),email:g('email'),tel:g('tel'),local:g('local')};
+    let bad=false;const err=(i,m)=>{$('e-'+i).textContent=m;if(m)bad=true};
+    err('nome',L.nome.split(/\s+/).length>=2?'':'Informe nome e sobrenome.');
+    err('empresa',L.empresa?'':'Informe a empresa.');
+    err('cargo',L.cargo?'':'Selecione o cargo.');
+    err('email',/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(L.email)?'':'Informe um e-mail válido.');
+    err('tel',L.tel.replace(/\D/g,'').length>=10?'':'Informe o número com DDD.');
+    err('local',L.local?'':'Informe cidade e estado.');
+    err('c1',$('c1').checked?'':'Para ver a estimativa, autorize o uso dos dados.');
+    if(bad)return;
+    L.marketing=$('c2').checked;L.consentAt=new Date().toISOString();
+    S.lead=L;S.result=M.estimate(S.a);store.set();
+    send('lead');renderResult();window.scrollTo(0,0);
+  };
+}
+function summary(a){
+  const g=G(a);return [M.TYPES[a.type].n, g==='E'?num(a.P)+' pessoas por dia':num(a.A)+' m² · '+num(a.P)+' visitantes por dia', a.D+(a.D>1?' dias':' dia')+' de evento', M.CITIES[a.city].n+(g==='F'?'':' · '+M.VENUES[a.venue]), 'Padrão '+M.LEVELS[a.level].n.toLowerCase()];
+}
+function send(ev){
+  if(!CONFIG.SUPABASE_URL||!S.lead)return;
+  const a=S.a,r=S.result||M.estimate(a),L=S.lead,free=/@(gmail|hotmail|outlook|yahoo|icloud|uol|bol|terra|live)\./i.test(L.email);
+  const row={evento:ev,prioridade:ROLES[L.cargo]||'Baixa',nome:L.nome,empresa:L.empresa,cargo:L.cargo,email:L.email,email_corporativo:!free,telefone:L.tel,cidade_lead:L.local,
+    formato:M.TYPES[a.type].n,publico:Math.round(a.P),area_m2:G(a)==='E'?null:Math.round(a.A),dias:a.D,montagem:a.Mt,cidade_evento:M.CITIES[a.city].n,tipo_local:G(a)==='F'?'Pavilhão':M.VENUES[a.venue],
+    locacao:!!a.rent,padrao:M.LEVELS[a.level].n,escopo:a.mods.filter(m=>M.MODULES[m]).map(m=>M.MODULES[m]).join(', ').slice(0,600),prazo:M.DEADLINE[a.deadline].n,
+    estimativa_min:Math.round(r.min),estimativa_ref:Math.round(r.total),estimativa_max:Math.round(r.max),aceita_marketing:!!L.marketing,consentimento_em:L.consentAt||null,pagina:location.href.split('?')[0].slice(0,300)};
+  fetch(CONFIG.SUPABASE_URL+'/rest/v1/'+CONFIG.LEADS_TABLE,{method:'POST',keepalive:true,headers:{'apikey':CONFIG.SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(row)}).catch(()=>{});
+}
+function renderResult(){
+  const a=S.a,r=S.result,g=G(a);
+  const list=M.CATS.map(([k,n])=>[n,r.cats[k]||0]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
+  $('prog').style.width='100%';
+  const demo=!CONFIG.CHECKOUT_URL;
+  const pp=g==='E'?`Por participante: ${brl(r.min/a.P)} a ${brl(r.max/a.P)}`:`Por m² de estrutura: ${brl(r.min/a.A)} a ${brl(r.max/a.A)}`;
+  const out=[];
+  if(!a.rent)out.push(g==='F'?'Compra da área no pavilhão':'Locação do espaço');
+  if(a.hosp)out.push('Hospedagem e passagens de convidados');
+  const off=Object.keys(M.MODULES).filter(k=>!a.mods.includes(k)).map(k=>M.MODULES[k]);
+  const first=(S.lead.nome||'').split(' ')[0];
+  stage.innerHTML=`<div class="result">
+   ${demo?'<div class="banner">Pagamento em modo de teste: a liberação da planilha é simulada.</div>':''}
+   <div class="led"><div class="led-tag"><span>${esc(first)}, sua estimativa</span><span>${esc(M.TYPES[a.type].n)}</span></div>
+     <div class="led-range"><small>Seu evento pode custar de</small>${short(nice(r.min))}<br><small style="margin:6px 0">a</small>${short(nice(r.max,true))}</div>
+     <p class="meta">Valor de referência: ${short(r.total)} · ${pp}</p>
+     <ul>${summary(a).map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>
+   <div class="res-grid">
+    <div class="card"><h3>Onde o investimento vai</h3><div class="bars">${list.map(([n,v])=>`<div class="bar"><div><span>${esc(n)}</span><em>${Math.round(v/r.total*100)}%</em></div><span class="t"><i style="width:${v/list[0][1]*100}%"></i></span></div>`).join('')}</div><p class="meta">Valores com honorários, custo financeiro e impostos, no modelo de faturamento da BFrees.</p></div>
+    <div class="card offer" id="offer"></div>
+   </div>
+   <div class="card"><h3>Fora desta estimativa</h3><p style="color:var(--muted)">${esc([...out,...off].join(' · ')||'Nada relevante ficou de fora.')}</p></div>
+   <div class="card"><h3>Vamos transformar a estimativa em projeto?</h3><p style="color:var(--muted)">Conte o desafio para a BFrees. Nosso time cota o evento com fornecedores e devolve uma proposta para o seu escopo.</p><div>${CONFIG.WHATSAPP?`<a class="btn ghost" id="talk" target="_blank" rel="noopener" href="https://wa.me/${esc(CONFIG.WHATSAPP)}?text=${encodeURIComponent('Olá! Fiz a estimativa de '+M.TYPES[a.type].n+' e gostaria de uma proposta.')}">Falar com a BFrees</a>`:'<button class="btn ghost" id="talk" type="button">Quero uma proposta da BFrees</button>'}</div><p id="talkMsg" class="ok" hidden>Pedido registrado. A BFrees vai entrar em contato pelos dados informados.</p></div>
+   <p class="meta">Estimativa calibrada com orçamentos reais elaborados pela BFrees em 2025 e 2026. Testada contra 11 eventos completos: o valor real caiu dentro da faixa em 9 deles. Não constitui proposta comercial: o valor final depende de data, local, fornecedores e escopo fechado.</p>
+   <div><button class="linkbtn" id="redo" type="button">Refazer o cálculo</button></div>
+  </div>`;
+  renderOffer();
+  const t=$('talk');t.addEventListener('click',()=>{send('pedido_proposta');if(t.tagName==='BUTTON'){$('talkMsg').hidden=false;t.disabled=true}});
+  $('redo').onclick=()=>{S.i=0;S.paid=false;renderStep();window.scrollTo(0,0)};
+}
+function renderOffer(){
+  const o=$('offer'),r=S.result,n=r.items.length;
+  if(S.paid){
+    o.innerHTML=`<p class="eyebrow">Pagamento confirmado</p><h3>Sua planilha está pronta</h3><p style="color:var(--muted)">Excel editável com ${n} itens no formato de orçamento da BFrees, com fórmulas abertas.</p><button class="btn" id="dl" type="button">Baixar Excel</button><p id="dlMsg" class="meta" role="status"></p>`;
+    $('dl').onclick=downloadXlsx;return;
+  }
+  const sample=r.items.slice(0,4).map(i=>`<span>${esc(i.n)} ${num(i.q)} × ${num(i.u)}</span>`).join('');
+  o.innerHTML=`<p class="eyebrow">Planilha completa</p><h3>Veja item a item o que compõe esse valor</h3><div class="locked" aria-hidden="true">${sample}</div>
+  <ul class="check" style="margin:0"><li>${n} itens com quantidade, diárias e valor unitário</li><li>Honorários, custo financeiro e impostos calculados por fórmula</li><li>Separação entre nota fiscal e nota de débito</li><li>Resumo por categoria para a diretoria</li></ul>
+  <div class="price">R$ 49,90<small>Pagamento único · Excel .xlsx</small></div>
+  <button class="btn" id="buy" type="button">${CONFIG.CHECKOUT_URL?'Comprar a planilha':'Simular pagamento e liberar'}</button>`;
+  $('buy').onclick=()=>{send('clique_comprar');if(CONFIG.CHECKOUT_URL){store.set();location.href=CONFIG.CHECKOUT_URL}else{S.paid=true;renderOffer()}};
+}
+
+/* Excel no formato da planilha de orçamento BFrees */
+function loadExcel(){return window.ExcelJS?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='/vendor/exceljs-4.4.0.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function buildWorkbook(){
+  await loadExcel();
+  const a=S.a,r=S.result||M.estimate(a),g=G(a),wb=new ExcelJS.Workbook();wb.creator='BFrees';
+  const NAVY='FF24214D',ORG='FFEA8100',LORG='FFFFF1DF',GRY='FFECEBF5',BRL='"R$" #,##0.00;[Red]-"R$" #,##0.00',W='FFFFFFFF';
+  const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+  const res=wb.addWorksheet('Resumo',{views:[{showGridLines:false}]});
+  const ws=wb.addWorksheet('Orçamento',{views:[{showGridLines:false,state:'frozen',ySplit:15}]});
+  const how=wb.addWorksheet('Como usar',{views:[{showGridLines:false}]});
+  [7,7,34,48,8,10,7,14,11,15,14,13,14,16].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  ws.mergeCells('A1:N1');ws.getCell('A1').value='BFrees · Estimativa de investimento do evento';ws.getCell('A1').font={bold:true,size:16,color:{argb:W}};ws.getCell('A1').fill=fill(NAVY);ws.getRow(1).height=30;ws.getCell('A1').alignment={vertical:'middle',indent:1};
+  const L=S.lead||{};
+  const head=[['CLIENTE',L.empresa||''],['EVENTO',M.TYPES[a.type].n],['PRAZO ATÉ O EVENTO',M.DEADLINE[a.deadline].n],['LOCAL',M.CITIES[a.city].n+(g==='F'?' · Pavilhão':' · '+M.VENUES[a.venue])],['DIAS DE EVENTO',a.D],['DIAS DE MONTAGEM',a.Mt],['DIAS DE DESMONTAGEM',a.Dm],['PÚBLICO ESTIMADO',a.P+' pessoas por dia'],['ÁREA DA ESTRUTURA',g==='E'?'Não se aplica':a.A+' m²'],['PADRÃO DE ENTREGA',M.LEVELS[a.level].n]];
+  head.forEach(([k,v],i)=>{const rr=3+i;ws.getCell('C'+rr).value=k;ws.getCell('C'+rr).font={bold:true,color:{argb:NAVY}};ws.getCell('D'+rr).value=v;ws.getCell('D'+rr).alignment={horizontal:'left'}});
+  const RT=[['HONORÁRIOS',M.RATES.fee],['CUSTO FINANCEIRO',M.RATES.fin],['IMPOSTOS',M.RATES.tax]];
+  RT.forEach(([k,v],i)=>{const rr=3+i;ws.getCell('L'+rr).value=k;ws.getCell('L'+rr).font={bold:true,color:{argb:NAVY}};const c=ws.getCell('M'+rr);c.value=v;c.numFmt='0.0%';c.fill=fill(LORG);c.font={bold:true}});
+  ws.getCell('L7').value='Edite as células em laranja-claro. Os totais recalculam.';ws.getCell('L7').font={italic:true,size:9,color:{argb:'FF666666'}};
+  const H=['NOTA','Nº','DESCRIÇÃO','DETALHAMENTO','QTD.','TIPO','PER.','VALOR UNIT.','ITEM','SUBTOTAL','HONORÁRIOS','CUSTO FIN.','IMPOSTOS','TOTAL GERAL'];
+  ws.getRow(15).values=H;ws.getRow(15).eachCell(c=>{c.font={bold:true,color:{argb:W},size:10};c.fill=fill(NAVY);c.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getRow(15).height=30;
+  let row=16;const catRows=[],itemRows=[];let cnum=0;
+  M.CATS.forEach(([ck,cn],ci)=>{
+    const its=r.items.filter(i=>i.c===ck);if(!its.length)return;cnum++;
+    const hr=row++;const first=row;
+    its.forEach((it,ii)=>{
+      const n=row++,noFee=ck==='eq'||ck==='plan',noFin=ck==='plan',inc=it.opt?'OPCIONAL':'INCLUSO';
+      const R=ws.getRow(n);
+      R.values=[it.nf?'NF':'ND',`${cnum}.${ii+1}`,it.n,it.d,it.q,it.t,it.p,it.u,inc,
+        {formula:`IF(I${n}="INCLUSO",E${n}*G${n}*H${n},0)`,result:it.opt?0:it.sub},
+        {formula:noFee?'0':`J${n}*$M$3`,result:it.opt?0:it.fee},
+        {formula:noFin?'0':`IF(A${n}="NF",J${n}*$M$4,0)`,result:it.opt?0:it.fin},
+        {formula:`IF(A${n}="NF",(J${n}+K${n}+L${n})*$M$5/(1-$M$5),K${n}*$M$5/(1-$M$5))`,result:it.opt?0:it.tax},
+        {formula:`J${n}+K${n}+L${n}+M${n}`,result:it.opt?0:it.tot}];
+      ['H','J','K','L','M','N'].forEach(k=>R.getCell(k).numFmt=BRL);
+      R.getCell('E').numFmt='#,##0.##';
+      ['A','E','G','H','I'].forEach(k=>R.getCell(k).fill=fill(LORG));
+      R.getCell('A').dataValidation={type:'list',allowBlank:false,formulae:['"NF,ND"']};
+      R.getCell('I').dataValidation={type:'list',allowBlank:false,formulae:['"INCLUSO,OPCIONAL"']};
+      R.getCell('D').alignment={wrapText:true,vertical:'top'};R.getCell('C').alignment={wrapText:true,vertical:'top'};
+      ['A','B','E','F','G','I'].forEach(k=>R.getCell(k).alignment={horizontal:'center',vertical:'top'});
+      R.font={size:10};itemRows.push(n);
+    });
+    const last=row-1,H2=ws.getRow(hr);
+    H2.getCell('B').value=String(cnum);H2.getCell('C').value=cn.toUpperCase();
+    const sm=k=>its.reduce((s,i)=>s+(i.opt?0:i[k]),0);
+    [['J','sub'],['K','fee'],['L','fin'],['M','tax'],['N','tot']].forEach(([k,f])=>{const c=H2.getCell(k);c.value={formula:`SUM(${k}${first}:${k}${last})`,result:sm(f)};c.numFmt=BRL});
+    H2.eachCell({includeEmpty:true},c=>{c.fill=fill(GRY);c.font={bold:true,color:{argb:NAVY},size:10}});
+    catRows.push({hr,cn,tot:sm('tot')});
+  });
+  const tr=row+1,refs=k=>catRows.map(c=>k+c.hr).join('+');
+  ws.getCell('C'+tr).value='TOTAIS';
+  [['J','sub'],['K','fee'],['L','fin'],['M','tax'],['N','total']].forEach(([k,f])=>{const c=ws.getCell(k+tr);c.value={formula:refs(k),result:f==='total'?r.total:r[f]};c.numFmt=BRL});
+  ws.getRow(tr).eachCell({includeEmpty:true},c=>{c.fill=fill(NAVY);c.font={bold:true,color:{argb:W}}});
+  const rng=k=>`${k}16:${k}${row-1}`;
+  const sumN=nota=>r.items.filter(i=>!i.opt&&(i.nf?'NF':'ND')===nota).reduce((s,i)=>s+i.tot,0);
+  [['TOTAL NOTA FISCAL DE SERVIÇOS','NF'],['TOTAL NOTA DE DÉBITO','ND']].forEach(([lab,nt],i)=>{const rr=tr+2+i;ws.getCell('L'+rr).value=lab;ws.getCell('L'+rr).font={bold:true};const c=ws.getCell('N'+rr);c.value={formula:`SUMIF(${rng('A')},"${nt}",${rng('N')})`,result:sumN(nt)};c.numFmt=BRL});
+  ws.autoFilter={from:'A15',to:'N'+(row-1)};
+
+  [3,40,18,18,18].forEach((w,i)=>res.getColumn(i+1).width=w);
+  res.mergeCells('B1:E1');res.getCell('B1').value='Estimativa de investimento';res.getCell('B1').font={bold:true,size:18,color:{argb:NAVY}};
+  res.getCell('B2').value='Valores de referência para planejamento. Não constitui proposta comercial.';res.getCell('B2').font={italic:true,color:{argb:'FF666666'}};
+  let y=4;[['Preparado para',L.nome?`${L.nome} · ${L.empresa}`:''],...head.slice(1),['Data do cálculo',new Date().toLocaleDateString('pt-BR')]].forEach(([k,v])=>{res.getCell('B'+y).value=k;res.getCell('B'+y).font={bold:true};res.getCell('C'+y).value=v;y++});
+  y++;const hy=y;res.getRow(y).values=['','Categoria','Total','% do total'];['B','C','D'].forEach(k=>{const c=res.getCell(k+y);c.font={bold:true,color:{argb:W}};c.fill=fill(NAVY)});y++;
+  const c0=y;
+  catRows.forEach(cr=>{res.getCell('B'+y).value=cr.cn;const c=res.getCell('C'+y);c.value={formula:`'Orçamento'!N${cr.hr}`,result:cr.tot};c.numFmt=BRL;y++});
+  const ty=y;res.getCell('B'+ty).value='Investimento total estimado';res.getCell('C'+ty).value={formula:`SUM(C${c0}:C${ty-1})`,result:r.total};res.getCell('C'+ty).numFmt=BRL;
+  for(let k=c0;k<ty;k++){const c=res.getCell('D'+k);c.value={formula:`IF($C$${ty}=0,0,C${k}/$C$${ty})`,result:(catRows[k-c0].tot/r.total)};c.numFmt='0%'}
+  ['B','C','D'].forEach(k=>{const c=res.getCell(k+ty);c.font={bold:true,color:{argb:W}};c.fill=fill(ORG)});
+  y=ty+2;res.getCell('B'+y).value='Faixa de investimento';res.getCell('B'+y).font={bold:true,color:{argb:NAVY}};y++;
+  [['Mínimo provável',0.85,r.min],['Máximo provável',1.25,r.max]].forEach(([k,f,v])=>{res.getCell('B'+y).value=k;const c=res.getCell('C'+y);c.value={formula:`C${ty}*${f}`,result:v};c.numFmt=BRL;y++});
+  const base=g==='E'?a.P:a.A;res.getCell('B'+y).value=g==='E'?'Valor por participante (referência)':'Valor por m² de estrutura (referência)';const pc=res.getCell('C'+y);pc.value={formula:`C${ty}/${base}`,result:r.total/base};pc.numFmt=BRL;
+  y+=2;res.getCell('B'+y).value='Quer uma proposta com fornecedores reais? contato@bfrees.com.br · +55 11 3459-3030';res.getCell('B'+y).font={bold:true,color:{argb:ORG}};
+
+  how.getColumn(2).width=110;
+  const tips=['Como usar esta planilha','Na aba Orçamento, as células em laranja-claro são editáveis: nota (NF ou ND), quantidade, período, valor unitário e se o item está incluso.','Mude um item para OPCIONAL para retirá-lo do total sem apagar a linha.','Os percentuais de honorários, custo financeiro e impostos ficam no topo da aba Orçamento e valem para todos os itens.','NF é nota fiscal de serviços: recebe honorários, custo financeiro e impostos sobre o valor total. ND é nota de débito (repasse de fornecedor): impostos incidem apenas sobre os honorários.','Equipe para execução e planejamento não recebem honorários, como no orçamento padrão da BFrees.','Os valores unitários vêm de orçamentos reais elaborados pela BFrees em 2025 e 2026 e foram ajustados pelas respostas do diagnóstico.','Não incluso: '+([!a.rent?(g==='F'?'compra da área no pavilhão':'locação do espaço'):null,a.hosp?'hospedagem e passagens de convidados':null].filter(Boolean).join(', ')||'nenhum item de locação ou hospedagem foi excluído')+'.'];
+  tips.forEach((t,i)=>{const c=how.getCell('B'+(2+i*2));c.value=t;c.alignment={wrapText:true,vertical:'top'};if(!i)c.font={bold:true,size:16,color:{argb:NAVY}}});
+  return wb;
+}
+async function downloadXlsx(){
+  const msg=$('dlMsg'),b=$('dl');b.disabled=true;msg.textContent='Gerando a planilha...';
+  try{
+    const wb=await buildWorkbook(),buf=await wb.xlsx.writeBuffer();
+    const name='Estimativa-BFrees-'+M.TYPES[S.a.type].n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-')+'.xlsx';
+    const dl=window.claude?await claude.use('downloads'):null;
+    if(dl){await dl.save({filename:name,data:new Blob([buf])});}
+    else{const u=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+    msg.textContent='Planilha gerada.';
+  }catch(e){msg.textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível gerar a planilha. Tente de novo.'}
+  b.disabled=false;
+}
+
+/* Início */
+/* Gráficos e cards da landing page */
+(function(){
+  const seg=(id,parts)=>{const el=$(id);if(!el)return;el.innerHTML=parts.map(([n,v,c])=>`<i style="flex:${v};background:${c}" title="${esc(n)}: ${v}%">${v>=6?Math.round(v)+'%':''}</i>`).join('')};
+  const PAL={ceno:'#EA8100',tec:'#FFC07A',eq:'#8B7CF6',esp:'#3FB7A6',ab:'#E86FA0',ops:'#C9C4F5',obr:'#5DA9E9',out:'#5A5785'};
+  const NAMES={ceno:'Cenografia',tec:'Técnica',eq:'Equipe e planejamento',esp:'Espaço',ab:'Alimentos e bebidas',ops:'Operação',obr:'Serviços obrigatórios',out:'Demais'};
+  const mix=(o)=>Object.entries(o).filter(([,v])=>v>0).map(([k,v])=>[NAMES[k],v,PAL[k]]);
+  seg('mixFeira',mix({ceno:50,tec:14.7,obr:7.4,ops:6.5,eq:9.1,ab:4.6,esp:0,out:7.7}));
+  seg('mixEvento',mix({ceno:20.8,tec:16.6,eq:14.7,esp:9.2,ab:8.9,ops:7.8,obr:2.6,out:19.4}));
+  $('mixLegend').innerHTML=Object.keys(NAMES).map(k=>`<li style="--c:${PAL[k]}">${NAMES[k]}</li>`).join('');
+  const PF=[['Feiras e estandes',6,'#EA8100'],['Eventos corporativos',4,'#FFC07A'],['Lançamentos',2,'#8B7CF6'],['Convenções',2,'#3FB7A6'],['Projetos especiais',1,'#C9C4F5']];
+  $('portfolioBar').innerHTML=PF.map(([n,v,c])=>`<i style="flex:${v};background:${c}" title="${n}: ${v}"></i>`).join('');
+  $('portfolioLegend').innerHTML=PF.map(([n,v,c])=>`<li style="--c:${c}"><b>${v}</b> ${n}</li>`).join('');
+  /* Exemplo do topo: barras por categoria */
+  const r=M.estimate({type:'conv',P:400,level:1,venue:'casa'});
+  const top=M.CATS.map(([k,n])=>[n,r.cats[k]||0]).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  $('heroBars').innerHTML=top.map(([n,v])=>`<div><span>${esc(n.split(' ')[0])}</span><i style="width:${v/top[0][1]*100}%"></i><em>${Math.round(v/r.total*100)}%</em></div>`).join('');
+  $('flowRange').textContent=short(nice(r.min))+' a '+short(nice(r.max,true));
+  /* Cards de formato com faixa calculada pelo mesmo motor */
+  const IC={conv:'i-stage',lanc:'i-rocket',rel:'i-glass',feira:'i-booth',ativ:'i-spark',expo:'i-frame'};
+  const ex=Object.keys(M.TYPES).map(t=>{const g=M.TYPES[t].g;const o={type:t,level:1,P:g==='F'?400:300};if(t==='rel')o.venue='casa';return [t,M.estimate(o)]});
+  const hi=Math.max(...ex.map(([,r])=>r.max));
+  $('formatCards').innerHTML=ex.map(([t,r])=>{const T=M.TYPES[t],a=r.a,g=T.g;
+    const what=g==='E'?`${a.P} pessoas · ${a.D} dia`:g==='F'?`${a.A} m² · ${a.D} dias`:g==='X'?`${a.A} m² · ${a.D} dias abertos`:`${a.A} m² · ${a.P} pessoas`;
+    return `<article class="fmt"><div class="fmt-h"><svg class="ic lg"><use href="#${IC[t]}"/></svg><b>${esc(T.n)}</b></div><p>${esc(T.d)}</p>
+    <div class="rg"><small>Exemplo · ${esc(what)}</small>${short(nice(r.min))} a ${short(nice(r.max,true))}</div>
+    <div class="scale-bar" aria-hidden="true"><i style="left:${r.min/hi*100}%;width:${(r.max-r.min)/hi*100}%"></i></div>
+    <button class="btn ghost start" type="button" data-type="${t}">Calcular este formato</button></article>`}).join('');
+  /* Menu: destaca a seção visível */
+  const links=[...document.querySelectorAll('.menu a')];
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});links.forEach(l=>{const s=document.querySelector(l.getAttribute('href'));if(s)io.observe(s)})}
+})();
+
+document.querySelectorAll('.start').forEach(b=>b.onclick=()=>{show(true);if(b.dataset.type){S.a=M.defaults(b.dataset.type);S.i=1}else S.i=0;renderStep()});
+$('exit').onclick=()=>show(false);
+if(CONFIG.PRIVACY_URL){$('privacyLp').href=CONFIG.PRIVACY_URL}
+try{
+  if(new URLSearchParams(location.search).get('pago')==='1'){
+    const s=store.get();
+    if(s&&s.a&&s.a.type){S.a=s.a;S.lead=s.lead;S.result=M.estimate(S.a);S.paid=true;show(true);renderResult();send('pagamento_retorno')}
+  }
+}catch(e){}
+window.__bf={S,M,buildWorkbook};
+
+</script>
+
+</body>
+</html>
