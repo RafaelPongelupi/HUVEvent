@@ -80,10 +80,57 @@
     const data = reg ? reg.data : undefined;
     return { id, exists: !!reg, data: () => data, metadata: { fromCache: false, hasPendingWrites: !!pend } };
   }
-  function snapLista(regs, pend) {
+  function snapLista(regs, pend, doCache) {
     const docs = regs.map(([id, reg]) => snapDoc(id, reg, pend));
-    return { docs, size: docs.length, empty: !docs.length, docChanges: () => docs.map((d, i) => ({ type: 'added', doc: d, oldIndex: -1, newIndex: i })), metadata: { fromCache: false, hasPendingWrites: !!pend } };
+    return { docs, size: docs.length, empty: !docs.length, docChanges: () => docs.map((d, i) => ({ type: 'added', doc: d, oldIndex: -1, newIndex: i })), metadata: { fromCache: !!doCache, hasPendingWrites: !!pend } };
   }
+
+  /* ------------------------------------------------------------------
+     Cópia local (cache) no navegador, para abrir a tela na hora.
+     - Uma cópia por usuário; só depois do login; apagada ao clicar em Sair.
+     - Fica de fora: Comercial (oportunidades, atividades comerciais, carteiras),
+       arquivos e presença.
+     - A tela abre com a cópia e logo em seguida é atualizada pelo servidor.
+     ------------------------------------------------------------------ */
+  const CACHE_VER = 1;
+  const semCache = col => /^(oportunidades|oppativ|carteiras|arquivos|arquivosparte|presenca)(\/|$)/.test(col) || col.includes('/');
+  const CACHE = { db: null, uid: null, mem: new Map(), timers: new Map() };
+  function idb() {
+    if (CACHE.db) return CACHE.db;
+    CACHE.db = new Promise(res => {
+      try {
+        const r = indexedDB.open('hub-cache', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('c');
+        r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null);
+      } catch (e) { res(null); }
+    });
+    return CACHE.db;
+  }
+  async function idbOp(modo, fn) {
+    const d = await idb(); if (!d) return null;
+    return new Promise(res => { try { const tx = d.transaction('c', modo); const st = tx.objectStore('c'); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = tx.onabort = () => res(null); } catch (e) { res(null); } });
+  }
+  async function cachePreparar(uid) {          // lê de uma vez as cópias deste usuário e descarta as de outros
+    CACHE.uid = uid;
+    const tudo = await idbOp('readonly', st => st.getAll());
+    const chaves = await idbOp('readonly', st => st.getAllKeys());
+    if (!tudo || !chaves) return;
+    const outras = [];
+    chaves.forEach((k, i) => { const v = tudo[i]; if (String(k).startsWith(uid + '|') && v && v.ver === CACHE_VER) CACHE.mem.set(String(k).slice(uid.length + 1), v.rows); else outras.push(k); });
+    if (outras.length) idbOp('readwrite', st => outras.forEach(k => st.delete(k)));
+  }
+  function cacheLer(chave) { return CACHE.uid ? CACHE.mem.get(chave) || null : null; }
+  function cacheGuardar(chave, rows) {          // grava com folga de 1,5 s para juntar várias mudanças
+    if (!CACHE.uid) return;
+    clearTimeout(CACHE.timers.get(chave));
+    CACHE.timers.set(chave, setTimeout(() => { CACHE.timers.delete(chave); if (!CACHE.uid) return; const uid = CACHE.uid; idbOp('readwrite', st => st.put({ ver: CACHE_VER, ts: Date.now(), rows }, uid + '|' + chave)); }, 1500));
+  }
+  async function cacheApagar() {
+    CACHE.uid = null; CACHE.mem.clear(); CACHE.timers.forEach(t => clearTimeout(t)); CACHE.timers.clear();
+    await idbOp('readwrite', st => st.clear());
+  }
+  window.HUB_LIMPAR_CACHE = cacheApagar;
+  const linhas = docs => [...docs.entries()].map(([id, r]) => [id, r.data, r.version]);
   const ordenarId = m => [...m.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 
   function passa(data, w) {
@@ -122,17 +169,27 @@
 
   async function carregarCol(col, forcar) {
     const st = estadoCol(col);
-    if (st.carregado && !forcar) return st;
-    if (st.carregando) return st.carregando;
+    if (st.carregado && !forcar && !st.daCache) return st;
+    if (st.carregando) return st.daCache ? st : st.carregando;
     st.carregando = (async () => {
       try {
         const rows = await tentar(() => buscar(col));
         const m = new Map(); rows.forEach(r => m.set(r.id, { data: r.data, version: r.version }));
-        st.docs = m; st.carregado = true;
+        st.docs = m; st.carregado = true; st.daCache = false;
         avisarCol(col);
+        if (!semCache(col)) cacheGuardar('col:' + col, linhas(m));
         return st;
       } finally { st.carregando = null; }
     })();
+    if (!st.carregado && !forcar && !semCache(col)) {       // abre já com a cópia local; o servidor atualiza logo depois
+      const c = cacheLer('col:' + col);
+      if (c) {
+        st.docs = new Map(c.map(([id, data, version]) => [id, { data, version }])); st.carregado = true; st.daCache = true;
+        st.carregando.catch(() => { });
+        avisarCol(col);
+        return st;
+      }
+    }
     return st.carregando;
   }
 
@@ -141,7 +198,8 @@
   function avisarConsultas(col, mud) { CONSULTAS.forEach(c => { if (c.col === col) { if (mud && c.aplicar) c.aplicar(mud); else c.reler(); } }); }
   function avisarCol(col, pend, mud) {
     const st = COLS.get(col); if (!st) return;
-    if (st.ouvintes.size) { const s = snapLista(ordenarId(st.docs), pend); st.ouvintes.forEach(o => { try { o.next(s); } catch (e) { console.error(e); } }); }
+    if (st.ouvintes.size) { const s = snapLista(ordenarId(st.docs), pend, st.daCache); st.ouvintes.forEach(o => { try { o.next(s); } catch (e) { console.error(e); } }); }
+    if (st.carregado && !st.daCache && !semCache(col)) cacheGuardar('col:' + col, linhas(st.docs));
     avisarConsultas(col, mud);
   }
   function avisarDoc(col, id, pend) {
@@ -281,12 +339,17 @@
         if (!temFiltro) {
           const st = estadoCol(col); const o = { next };
           st.ouvintes.add(o);
-          if (st.carregado) setTimeout(() => { if (st.ouvintes.has(o)) next(snapLista(ordenarId(st.docs))); }, 0);
+          if (st.carregado) setTimeout(() => { if (st.ouvintes.has(o)) next(snapLista(ordenarId(st.docs), false, st.daCache)); }, 0);
           else carregarCol(col).catch(e => onErr && onErr(mapErr(e)));
           return () => st.ouvintes.delete(o);
         }
         let vivo = true, t = null, atual = null;   // atual: lista que o HUB está vendo
-        const entregar = rows => { atual = rows.map(r => ({ id: r.id, data: r.data, version: r.version })); next(snapLista(atual.map(r => [r.id, { data: r.data, version: r.version }]))); };
+        const chaveQ = 'q:' + col + ':' + JSON.stringify(q);
+        const entregar = (rows, doCache) => {
+          atual = rows.map(r => ({ id: r.id, data: r.data, version: r.version }));
+          next(snapLista(atual.map(r => [r.id, { data: r.data, version: r.version }]), false, doCache));
+          if (!doCache && !semCache(col)) cacheGuardar(chaveQ, atual.map(r => [r.id, r.data, r.version]));
+        };
         const cmp = (a, b) => {                  // mesma ordem do servidor: campo (vazios por último) e depois id
           if (q.ord) {
             const x = a.data ? a.data[q.ord.f] : undefined, y = b.data ? b.data[q.ord.f] : undefined;
@@ -316,6 +379,8 @@
           }
         };
         CONSULTAS.add(c);
+        const daCopia = !semCache(col) && cacheLer(chaveQ);
+        if (daCopia) setTimeout(() => { if (vivo && !atual) entregar(daCopia.map(([id, data, version]) => ({ id, data, version })), true); }, 0);
         (async () => { try { const rows = await tentar(() => buscar(col, q)); if (vivo) entregar(rows); } catch (e) { onErr && onErr(mapErr(e)); } })();
         return () => { vivo = false; CONSULTAS.delete(c); };
       }
@@ -551,7 +616,7 @@
   let RECUPERANDO = false;
   sb.auth.onAuthStateChange((ev) => {
     if (ev === 'PASSWORD_RECOVERY') RECUPERANDO = true;
-    if (ev === 'SIGNED_OUT' && PERFIL) location.reload();
+    if (ev === 'SIGNED_OUT') { cacheApagar().finally(() => { if (PERFIL) location.reload(); }); }
   });
 
   const pronto = (async () => {
@@ -575,10 +640,11 @@
       } catch (e) { aviso = { t: 'Não foi possível carregar o seu acesso. Verifique a conexão e tente de novo.' }; }
       await sb.auth.signOut(); session = null;
     }
+    try { await cachePreparar(PERFIL.user_id || session.user.id); } catch (e) { }
     fecharAuth();
     NOMES.set(PERFIL.legacy_id, { name: PERFIL.nome || PERFIL.email, email: PERFIL.email });
     const bt = document.getElementById('hubSair');
-    if (bt) { bt.hidden = false; bt.title = 'Conectado como ' + (PERFIL.email || ''); bt.addEventListener('click', async () => { PERFIL = null; await sb.auth.signOut(); location.reload(); }); }
+    if (bt) { bt.hidden = false; bt.title = 'Conectado como ' + (PERFIL.email || ''); bt.addEventListener('click', async () => { PERFIL = null; await cacheApagar(); await sb.auth.signOut(); location.reload(); }); }
     ligarTempoReal();
     return true;
   })();

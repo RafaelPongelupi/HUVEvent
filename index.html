@@ -448,7 +448,7 @@ const S={}; COLLS.forEach(c=>S[c]=new LMap());
 const PRIV=new Set(['oportunidades','oppativ']);let CARTEIRAS=new Map(),RO_JOB=false;const PRIV_SRC=new Map();
 function colRef(c,o){if(DB&&PRIV.has(c)){if(o&&o._legado)return DB.collection(c);return DB.collection(`carteiras/${(o&&o._dono)||ME}/${c}`)}return DB.collection(c)}
 let SIM=null,SIM_RO=false; // "Ver como": simulação do administrador
-let DB=null, USER=null, SAMPLE=null, ME=null, MYEMAIL=null, ISOWNER=false, MODE='carregando', READONLY=false, loaded=new Set();
+let DB=null, USER=null, SAMPLE=null, ME=null, MYEMAIL=null, ISOWNER=false, MODE='carregando', READONLY=false, loaded=new Set(), VISTO=new Set();
 function iniciais(n){return String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
 let SIDEPREF=null; try{SIDEPREF=localStorage.getItem('hub.side')}catch(e){}
 function sideMini(on,salvar){
@@ -707,7 +707,7 @@ function render(){
   let ev=UI.ev&&S.eventos.get(UI.ev);
   if(soComercial()&&ev&&!jobDoVendedor(ev)){ev=null;UI.ev=null}
   if(RO_JOB){READONLY=false;RO_JOB=false} // Comercial edita os próprios jobs em qualquer status
-  const _html=(MODE==='carregando'||(MODE==='db'&&!loaded.has('eventos')))?telaCarregando():'<div class="wrap">'+(UI.view==='comercial'&&verComercial()?(UI.comOpp&&S.oportunidades.get(UI.comOpp)?renderOpp(S.oportunidades.get(UI.comOpp)):renderComercial()):UI.view==='base'&&!restrito()?renderBase():UI.view==='lixeira'&&!restrito()?renderLixeira():ev?renderEvento(ev):renderPortfolio())+'</div>';
+  const _html=(MODE==='carregando'||(MODE==='db'&&!VISTO.has('eventos')))?telaCarregando():'<div class="wrap">'+(UI.view==='comercial'&&verComercial()?(UI.comOpp&&S.oportunidades.get(UI.comOpp)?renderOpp(S.oportunidades.get(UI.comOpp)):renderComercial()):UI.view==='base'&&!restrito()?renderBase():UI.view==='lixeira'&&!restrito()?renderLixeira():ev?renderEvento(ev):renderPortfolio())+'</div>';
   const _igual=soDados&&_html===render._h&&$('#main').dataset.ctx===ctxTela(); render._h=_html;
   if(!_igual)$('#main').innerHTML=_html;
   if(!_igual)restoreState(st); $('#main').dataset.ctx=ctxTela();
@@ -3065,7 +3065,9 @@ new MutationObserver(()=>{clearTimeout(resolveNames._t);resolveNames._t=setTimeo
   /* Começa a baixar todas as coleções já agora, em paralelo com as configurações (antes era tudo em fila) */
   COLLS.forEach(c=>{if(!PRIV.has(c)&&c!=='atividade')DB.collection(c).get().catch(()=>{})});
   await DB.collection('config').get().catch(()=>{});
-  await Promise.all([lerPapeis(),lerModelos(),lerNpsCfg(),lerComCfg()]); marcarPresenca(); iniciarPresenca(); lerBackupInfo().then(()=>render()); iniciarCarteiras();
+  await Promise.all([lerPapeis(),lerModelos(),lerNpsCfg(),lerComCfg()]); marcarPresenca();
+  /* configurações (papéis, modelos, NPS, comercial) ficam atualizadas assim que mudam ou chegam do servidor */
+  DB.collection('config').onSnapshot(()=>{Promise.all([lerPapeis(),lerModelos(),lerNpsCfg(),lerComCfg()]).then(()=>{route();schedule()})},()=>{}); iniciarPresenca(); lerBackupInfo().then(()=>render()); iniciarCarteiras();
   const timer=setTimeout(()=>setConn('<span style="color:var(--warn)">● Dados ainda não alcançados. Verifique a conexão.</span>'),10000);
   COLLS.forEach(c=>{if(PRIV.has(c))return;
     const q=c==='atividade'?DB.collection(c).orderBy('ts','desc').limit(400):DB.collection(c);
@@ -3076,7 +3078,7 @@ new MutationObserver(()=>{clearTimeout(resolveNames._t);resolveNames._t=setTimeo
         S.planilhas.forEach((loc,id)=>{if(!m.has(id)&&PLDIRTY.has(id))m.set(id,loc)})}
       GRAV.forEach((o,pk)=>{const [cc,id]=pk.split('/');if(cc!==c)return;const inc=m.get(id);if(!inc||(+inc.atualizadoEm||0)<(+o.atualizadoEm||0))m.set(id,o)});
       S[c]=new LMap(m);DATAVER++;
-      if(!snap.metadata.fromCache)loaded.add(c);
+      VISTO.add(c); if(!snap.metadata.fromCache)loaded.add(c);
       if(loaded.size===COLLS.length-PRIV.size){clearTimeout(timer);registrarCarteira();setTimeout(pedirIdentificacao,300);setConn(`● Compartilhado com a equipe${READONLY?' · somente leitura':''}`);if(!limparLixeira._f){limparLixeira._f=1;limparLixeira().then(()=>limparArquivosOrfaos());sincronizarUmaVez();lerEspaco()}}
       route();scheduleDados()},
      err=>{clearTimeout(timer);setConn('<span style="color:var(--crit)">● Conexão perdida. Recarregue a página.</span>')});
