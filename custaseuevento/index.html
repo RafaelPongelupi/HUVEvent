@@ -837,6 +837,7 @@ const CONFIG = {
   SUPABASE_URL: 'https://zvzqlryrcehbweinidex.supabase.co',   // mesmo projeto do HUB
   SUPABASE_KEY: 'sb_publishable_dK6CGO5dWbc300MHPj_Ofg_Bvt4GmqM', // chave pública (publishable)
   LEADS_TABLE:  'leads_calculadora',
+  TURNSTILE_SITEKEY: '0x4AAAAAAGdBW4a0_S5q3aO2', // captcha Cloudflare (chave pública)
   CHECKOUT_URL:  '',   // Link do checkout de R$ 49,90. Configure o retorno para esta página com ?pago=1
   WHATSAPP:      '5511965748646', // (11) 96574-8646   // Só números, ex.: 5511999999999
   PRIVACY_URL:   ''    // Link da Política de Privacidade
@@ -864,7 +865,7 @@ const G=a=>M.TYPES[a.type].g;
 
 /* Estado */
 const S={i:0,a:null,lead:null,paid:false,result:null};
-const store={get(){try{return JSON.parse(localStorage.getItem('bfq')||'null')}catch(e){return null}},set(){try{localStorage.setItem('bfq',JSON.stringify({a:S.a,lead:S.lead}))}catch(e){}}};
+const store={get(){try{return JSON.parse(localStorage.getItem('bfq')||'null')}catch(e){return null}},set(){try{localStorage.setItem('bfq',JSON.stringify({a:S.a,lead:S.lead,ref:S.ref||null}))}catch(e){}}};
 const opt=(key,val,title,desc,on,cls)=>`<button type="button" class="opt${cls?' '+cls:''}" data-k="${key}" data-v="${val}" aria-pressed="${on}"><b>${esc(title)}</b>${desc?`<small>${esc(desc)}</small>`:''}</button>`;
 const chip=(key,val,label,on)=>`<button type="button" class="chipbtn" data-k="${key}" data-v="${val}" aria-pressed="${on}">${esc(label)}</button>`;
 const block=(label,html,help)=>`<div class="qblock"><p class="qlabel">${esc(label)}</p>${help?`<p class="help2">${esc(help)}</p>`:''}${html}</div>`;
@@ -938,11 +939,14 @@ function renderLead(){
    <div class="hp" aria-hidden="true"><label for="site">Site</label><input id="site" tabindex="-1" autocomplete="off"></div>
    <label class="consent"><input type="checkbox" id="c1"><span>Autorizo a BFrees a usar meus dados para enviar a estimativa e entrar em contato sobre este evento. <a href="${esc(CONFIG.PRIVACY_URL||'#')}" target="_blank" rel="noopener">Política de Privacidade</a></span></label>
    <label class="consent"><input type="checkbox" id="c2"><span>Quero receber conteúdos e ofertas da BFrees por e-mail e WhatsApp. (Opcional)</span></label>
+   <div id="ts" class="ts" style="grid-column:1/-1;min-height:66px"></div>
+   <div class="e err" id="e-ts" style="grid-column:1/-1"></div>
    <div class="e err" id="e-c1" style="grid-column:1/-1"></div>
    <div class="nav-row" style="grid-column:1/-1"><button class="btn ghost" id="backL" type="button">Voltar</button><button class="btn" type="submit">Ver minha estimativa</button></div>
   </form>`;
   $('backL').onclick=()=>{S.i=visible().length-1;renderStep()};
-  $('lf').onsubmit=e=>{
+  montarCaptcha();
+  $('lf').onsubmit=async e=>{
     e.preventDefault();
     if($('site').value)return;
     const g=i=>$(i).value.trim(),L={nome:g('nome'),empresa:g('empresa'),cargo:g('cargo'),email:g('email'),tel:g('tel'),local:g('local')};
@@ -955,22 +959,66 @@ function renderLead(){
     err('local',L.local?'':'Informe cidade e estado.');
     err('c1',$('c1').checked?'':'Para ver a estimativa, autorize o uso dos dados.');
     if(bad)return;
+    if(!S.tsToken){$('e-ts').textContent='Aguarde a verificação de segurança terminar e clique de novo.';return}
     L.marketing=$('c2').checked;L.consentAt=new Date().toISOString();
-    S.lead=L;S.result=M.estimate(S.a);store.set();
-    send('lead');renderResult();window.scrollTo(0,0);
+    S.lead=L;S.result=M.estimate(S.a);
+    const bt=e.submitter||$('lf').querySelector('button[type=submit]');bt.disabled=true;bt.textContent='Calculando...';
+    const st=await salvarLead(S.tsToken);
+    bt.disabled=false;bt.textContent='Ver minha estimativa';
+    if(st==='captcha'){S.tsToken=null;try{turnstile.reset(tsWidget)}catch(x){}$('e-ts').textContent='A verificação de segurança expirou. Confirme de novo e clique em Ver minha estimativa.';return}
+    if(st==='limite'){$('e-ts').textContent='Recebemos muitos cálculos deste acesso. Tente de novo em uma hora ou fale com a BFrees pelo WhatsApp.';return}
+    store.set();renderResult();window.scrollTo(0,0);
   };
 }
 function summary(a){
   const g=G(a);return [M.TYPES[a.type].n, g==='E'?num(a.P)+' pessoas por dia':num(a.A)+' m² · '+num(a.P)+' visitantes por dia', a.D+(a.D>1?' dias':' dia')+' de evento', M.CITIES[a.city].n+(g==='F'?'':' · '+M.VENUES[a.venue]), 'Padrão '+M.LEVELS[a.level].n.toLowerCase()];
 }
-function send(ev){
-  if(!CONFIG.SUPABASE_URL||!S.lead)return;
+/* Origem do visitante: parâmetros UTM do link ou site de onde veio; guarda a última origem conhecida */
+const ORIGEM=(function(){
+  const p=new URLSearchParams(location.search),g=k=>(p.get(k)||'').trim().toLowerCase().slice(0,100);
+  let ref='';try{if(document.referrer){const h=new URL(document.referrer).hostname.replace(/^www\./,'');if(h&&h!==location.hostname.replace(/^www\./,''))ref=h.slice(0,120)}}catch(e){}
+  const o={origem:g('utm_source'),origem_meio:g('utm_medium'),origem_campanha:g('utm_campaign'),origem_conteudo:g('utm_content'),origem_referencia:ref};
+  if(!o.origem){
+    if(p.has('gclid')){o.origem='google';o.origem_meio='cpc'}
+    else if(p.has('fbclid')){o.origem='facebook';o.origem_meio=o.origem_meio||'social'}
+    else if(ref){const R=[[/linkedin|lnkd\.in/,'linkedin','social'],[/instagram/,'instagram','social'],[/facebook|fb\.com/,'facebook','social'],[/whatsapp|wa\.me/,'whatsapp','mensagem'],[/google\./,'google','organico'],[/bing\.|duckduckgo|yahoo/,'busca','organico'],[/bfrees\.com\.br/,'site_bfrees','site'],[/youtube/,'youtube','social'],[/mail|outlook|zoho/,'email','email']];
+      const m=R.find(([re])=>re.test(ref));o.origem=m?m[1]:ref;o.origem_meio=o.origem_meio||(m?m[2]:'referencia')}
+  }
+  let salvo=null;try{salvo=JSON.parse(localStorage.getItem('bf_origem')||'null')}catch(e){}
+  if(o.origem){try{localStorage.setItem('bf_origem',JSON.stringify(o))}catch(e){}return o}
+  return salvo&&salvo.origem?salvo:{origem:'direto',origem_meio:'',origem_campanha:'',origem_conteudo:'',origem_referencia:''};
+})();
+function leadRow(){
   const a=S.a,r=S.result||M.estimate(a),L=S.lead,free=/@(gmail|hotmail|outlook|yahoo|icloud|uol|bol|terra|live)\./i.test(L.email);
-  const row={evento:ev,prioridade:ROLES[L.cargo]||'Baixa',nome:L.nome,empresa:L.empresa,cargo:L.cargo,email:L.email,email_corporativo:!free,telefone:L.tel,cidade_lead:L.local,
+  const row={prioridade:ROLES[L.cargo]||'Baixa',nome:L.nome,empresa:L.empresa,cargo:L.cargo,email:L.email,email_corporativo:!free,telefone:L.tel,cidade_lead:L.local,
     formato:M.TYPES[a.type].n,publico:Math.round(a.P),area_m2:G(a)==='E'?null:Math.round(a.A),dias:a.D,montagem:a.Mt,cidade_evento:M.CITIES[a.city].n,tipo_local:G(a)==='F'?'Pavilhão':M.VENUES[a.venue],
     locacao:!!a.rent,padrao:M.LEVELS[a.level].n,escopo:a.mods.filter(m=>M.MODULES[m]).map(m=>M.MODULES[m]).join(', ').slice(0,600),prazo:M.DEADLINE[a.deadline].n,
-    estimativa_min:Math.round(r.min),estimativa_ref:Math.round(r.total),estimativa_max:Math.round(r.max),aceita_marketing:!!L.marketing,consentimento_em:L.consentAt||null,pagina:location.href.split('?')[0].slice(0,300)};
-  fetch(CONFIG.SUPABASE_URL+'/rest/v1/'+CONFIG.LEADS_TABLE,{method:'POST',keepalive:true,headers:{'apikey':CONFIG.SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(row)}).catch(()=>{});
+    estimativa_min:Math.round(r.min),estimativa_ref:Math.round(r.total),estimativa_max:Math.round(r.max),aceita_marketing:!!L.marketing,consentimento_em:L.consentAt||null,...ORIGEM,pagina:location.href.split('?')[0].slice(0,300)};
+  return row;
+}
+const FN=()=>CONFIG.SUPABASE_URL+'/functions/v1/lead';
+async function salvarLead(token){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
+  try{
+    const r=await fetch(FN(),{method:'POST',signal:ctl.signal,headers:{'apikey':CONFIG.SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({tipo:'lead',token,dados:leadRow()})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.ref){S.ref=j.ref;store.set();return 'ok'}
+    return j.erro||'falha';
+  }catch(e){return 'rede'}finally{clearTimeout(t)}
+}
+function send(ev){
+  if(!CONFIG.SUPABASE_URL||!S.ref||ev==='lead')return;
+  fetch(FN(),{method:'POST',keepalive:true,headers:{'apikey':CONFIG.SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({tipo:ev,ref:S.ref})}).catch(()=>{});
+}
+/* Captcha Cloudflare Turnstile: carrega só no formulário */
+function loadTurnstile(){return window.turnstile?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+let tsWidget=null;
+async function montarCaptcha(){
+  S.tsToken=null;const el=$('ts');if(!el||!CONFIG.TURNSTILE_SITEKEY)return;
+  try{await loadTurnstile();if(!document.body.contains(el))return;
+    tsWidget=turnstile.render(el,{sitekey:CONFIG.TURNSTILE_SITEKEY,theme:'dark',language:'pt-br',size:'flexible',
+      callback:t=>{S.tsToken=t;const e=$('e-ts');if(e)e.textContent=''},'expired-callback':()=>{S.tsToken=null},'error-callback':()=>{S.tsToken=null}});
+  }catch(e){const er=$('e-ts');if(er)er.textContent='Não foi possível carregar a verificação de segurança. Recarregue a página.'}
 }
 function renderResult(){
   const a=S.a,r=S.result,g=G(a);
@@ -1151,7 +1199,7 @@ if(CONFIG.PRIVACY_URL){$('privacyLp').href=CONFIG.PRIVACY_URL}
 try{
   if(new URLSearchParams(location.search).get('pago')==='1'){
     const s=store.get();
-    if(s&&s.a&&s.a.type){S.a=s.a;S.lead=s.lead;S.result=M.estimate(S.a);S.paid=true;show(true);renderResult();send('pagamento_retorno')}
+    if(s&&s.a&&s.a.type){S.a=s.a;S.lead=s.lead;S.ref=s.ref||null;S.result=M.estimate(S.a);S.paid=true;show(true);renderResult();send('pagamento_retorno')}
   }
 }catch(e){}
 window.__bf={S,M,buildWorkbook};

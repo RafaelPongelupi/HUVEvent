@@ -62,7 +62,7 @@ main{padding-block:22px 60px;display:grid;gap:18px}
 .kpi b{font:700 1.9rem/1.1 var(--display);font-variant-numeric:tabular-nums}
 .kpi span{color:var(--muted);font-size:.86rem}
 .kpi.hot b{color:var(--crit)}
-.filters{display:grid;grid-template-columns:2fr repeat(4,1fr) auto;gap:10px;align-items:end}
+.filters{display:grid;grid-template-columns:2fr repeat(5,1fr) auto;gap:10px;align-items:end}
 .list{display:grid;gap:10px}
 .lead{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:var(--r);padding:14px 18px 14px 12px;display:grid;grid-template-columns:32px minmax(200px,1.2fr) minmax(220px,1.2fr) minmax(200px,1fr) minmax(330px,auto);gap:12px 22px;align-items:start}
 .lead.sel-on{background:var(--accent-soft);border-color:var(--accent)}
@@ -163,6 +163,7 @@ main{padding-block:22px 60px;display:grid;gap:18px}
       <div><label for="fs">Status</label><select id="fs"><option value="">Todos</option></select></div>
       <div><label for="fr">Prioridade</label><select id="fr"><option value="">Todas</option><option>Alta</option><option>Estratégica</option><option>Média</option><option>Baixa</option></select></div>
       <div><label for="ff">Formato</label><select id="ff"><option value="">Todos</option></select></div>
+      <div><label for="fo">Origem</label><select id="fo"><option value="">Todas</option></select></div>
       <button class="btn sec" id="limpar" type="button">Limpar</button>
     </div>
     <div class="listbar"><label class="selall"><input type="checkbox" id="selall"><span>Selecionar todos</span></label><p class="muted" id="cont" style="margin:0"></p></div>
@@ -240,6 +241,8 @@ async function carregar(){
     l._rep=leads.filter(x=>x.email.toLowerCase()===l.email.toLowerCase()).length;
     l.status=l.status||'novo'});
   LEADS=leads;
+  const ors=[...new Set(leads.map(l=>l.origem||'sem registro'))].sort();
+  const fo=$('fo'),curO=fo.value;fo.innerHTML='<option value="">Todas</option>'+ors.map(o=>`<option${o===curO?' selected':''}>${esc(o)}</option>`).join('');
   const fmts=[...new Set(leads.map(l=>l.formato).filter(Boolean))].sort();
   const ff=$('ff'),cur=ff.value;ff.innerHTML='<option value="">Todos</option>'+fmts.map(f=>`<option${f===cur?' selected':''}>${esc(f)}</option>`).join('');
   const fs=$('fs');if(fs.options.length===1)fs.innerHTML+=Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
@@ -248,9 +251,9 @@ async function carregar(){
   render();
 }
 function filtrar(){
-  const q=$('fq').value.trim().toLowerCase(),dias=+$('fp').value,st=$('fs').value,pr=$('fr').value,fo=$('ff').value;
+  const q=$('fq').value.trim().toLowerCase(),dias=+$('fp').value,st=$('fs').value,pr=$('fr').value,fo=$('ff').value,og=$('fo').value;
   const lim=dias===1?new Date(new Date().setHours(0,0,0,0)):dias?new Date(Date.now()-dias*864e5):null;
-  return LEADS.filter(l=>(!lim||new Date(l.criado_em)>=lim)&&(!st||l.status===st)&&(!pr||l.prioridade===pr)&&(!fo||l.formato===fo)
+  return LEADS.filter(l=>(!lim||new Date(l.criado_em)>=lim)&&(!st||l.status===st)&&(!pr||l.prioridade===pr)&&(!fo||l.formato===fo)&&(!og||(l.origem||'sem registro')===og)
     &&(!q||[l.nome,l.empresa,l.email,l.telefone,l.cargo].join(' ').toLowerCase().includes(q))
     &&(!kpiFilter||kpiFilter(l)));
 }
@@ -263,7 +266,7 @@ function render(){
     ['Prioridade alta',l=>l.prioridade==='Alta'||l.prioridade==='Estratégica','',()=>{kpiFilter=l=>l.prioridade==='Alta'||l.prioridade==='Estratégica';$('fp').value='0'}],
     ['Pediram proposta',l=>l._proposta,'',()=>{kpiFilter=l=>l._proposta;$('fp').value='0'}]];
   $('kpis').innerHTML=K.map(([n,f,c],i)=>`<button class="kpi ${c}" type="button" data-i="${i}"><b>${LEADS.filter(f).length}</b><span>${n}</span></button>`).join('');
-  $('kpis').querySelectorAll('.kpi').forEach(b=>b.onclick=()=>{kpiFilter=null;$('fs').value='';$('fr').value='';$('ff').value='';$('fq').value='';K[+b.dataset.i][3]();render()});
+  $('kpis').querySelectorAll('.kpi').forEach(b=>b.onclick=()=>{kpiFilter=null;$('fs').value='';$('fr').value='';$('ff').value='';$('fo').value='';$('fq').value='';K[+b.dataset.i][3]();render()});
   const rows=filtrar();VIS=rows;
   [...SEL].forEach(id=>{if(!LEADS.some(l=>l.id===id))SEL.delete(id)});
   $('cont').textContent=rows.length+(rows.length===1?' lead':' leads')+(kpiFilter?' · filtro do resumo ativo':'');
@@ -280,7 +283,7 @@ function card(l){
   const chips=[`<span class="chip ${PRCLS[l.prioridade]||''}">${esc(l.prioridade||'Sem prioridade')}</span>`,
     temStatus?`<span class="chip ${STCLS[l.status]||''}">${esc(STATUS[l.status]||l.status)}</span>`:'',
     l._proposta?'<span class="chip acc">Pediu proposta</span>':'', l._comprar?'<span class="chip acc">Clicou em comprar</span>':'', l._pagou?'<span class="chip ok">Voltou do pagamento</span>':'',
-    l.email_corporativo===false?'<span class="chip">E-mail pessoal</span>':'', l._rep>1?`<span class="chip">${l._rep} cálculos</span>`:''].join('');
+    l.email_corporativo===false?'<span class="chip">E-mail pessoal</span>':'', l.origem?`<span class="chip">${l.origem==='direto'?'Acesso direto':'via '+esc(l.origem)}${l.origem_campanha?' · '+esc(l.origem_campanha):''}</span>`:'', l._rep>1?`<span class="chip">${l._rep} cálculos</span>`:''].join('');
   const ev=[l.publico?l.publico+' pessoas':'',l.area_m2?l.area_m2+' m²':'',l.dias?l.dias+(l.dias>1?' dias':' dia'):'',l.padrao].filter(Boolean).join(' · ');
   return `<article class="lead p-${esc(l.prioridade)}${SEL.has(l.id)?' sel-on':''}" data-id="${l.id}">
     <label class="selbox"><input type="checkbox" data-act="sel" aria-label="Selecionar ${esc(l.nome)}"${SEL.has(l.id)?' checked':''}></label>
@@ -303,6 +306,7 @@ function card(l){
         <div class="wide"><dt>O que entrou na conta</dt><dd>${esc(l.escopo||'')}</dd></div>
         <div><dt>Aceita marketing</dt><dd>${l.aceita_marketing?'Sim':'Não'}</dd></div>
         <div><dt>Consentimento</dt><dd>${l.consentimento_em?esc(new Date(l.consentimento_em).toLocaleString('pt-BR')):''}</dd></div>
+        <div class="wide"><dt>Origem</dt><dd>${esc([l.origem||'sem registro',l.origem_meio,l.origem_campanha&&('campanha '+l.origem_campanha),l.origem_conteudo,l.origem_referencia&&('veio de '+l.origem_referencia)].filter(Boolean).join(' · '))}</dd></div>
         <div class="wide"><dt>Última atualização</dt><dd>${l.atualizado_em?esc(new Date(l.atualizado_em).toLocaleString('pt-BR'))+' por '+esc(l.atualizado_por||''):'Ainda sem contato registrado'}</dd></div>
       </dl>
       ${temStatus?`<div class="obs"><textarea aria-label="Observação" placeholder="Anotações do contato">${esc(l.observacao||'')}</textarea><button class="btn sm" type="button" data-act="obs">Salvar</button></div>`:''}
@@ -324,11 +328,11 @@ async function acao(e){
   else if(act==='obs'){await salvar(id,{observacao:art.querySelector('textarea').value.slice(0,2000)})}
   else if((act==='wa'||act==='mail')&&temStatus&&l.status==='novo'){salvar(id,{status:'em_contato'}).then(ok=>ok&&render())}
 }
-['fq','fp','fs','fr','ff'].forEach(i=>$(i).addEventListener('input',()=>{kpiFilter=null;render()}));
-$('limpar').onclick=()=>{kpiFilter=null;$('fq').value='';$('fp').value='0';$('fs').value='';$('fr').value='';$('ff').value='';render()};
+['fq','fp','fs','fr','ff','fo'].forEach(i=>$(i).addEventListener('input',()=>{kpiFilter=null;render()}));
+$('limpar').onclick=()=>{kpiFilter=null;$('fq').value='';$('fp').value='0';$('fs').value='';$('fr').value='';$('ff').value='';$('fo').value='';render()};
 $('recarregar').onclick=carregar;
 function exportar(rows,nome){
-  const cols=['criado_em','prioridade','status','nome','empresa','cargo','email','telefone','cidade_lead','formato','publico','area_m2','dias','padrao','cidade_evento','tipo_local','prazo','estimativa_min','estimativa_ref','estimativa_max','aceita_marketing','observacao'];
+  const cols=['criado_em','prioridade','status','nome','empresa','cargo','email','telefone','cidade_lead','formato','publico','area_m2','dias','padrao','cidade_evento','tipo_local','prazo','estimativa_min','estimativa_ref','estimativa_max','aceita_marketing','origem','origem_meio','origem_campanha','origem_conteudo','origem_referencia','observacao'];
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
   const csv='\ufeff'+cols.join(';')+'\n'+rows.map(r=>cols.map(c=>q(c==='criado_em'?new Date(r[c]).toLocaleString('pt-BR'):r[c])).join(';')).join('\n');
   const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
