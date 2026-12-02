@@ -1027,13 +1027,14 @@ async function buildWorkbook(){
   const ws=wb.addWorksheet('Orçamento',{views:[{showGridLines:false,state:'frozen',ySplit:15}]});
   const how=wb.addWorksheet('Como usar',{views:[{showGridLines:false}]});
   [7,7,34,48,8,10,7,14,11,15,14,13,14,16].forEach((w,i)=>ws.getColumn(i+1).width=w);
-  ws.mergeCells('A1:N1');ws.getCell('A1').value='BFrees · Estimativa de investimento do evento';ws.getCell('A1').font={bold:true,size:16,color:{argb:W}};ws.getCell('A1').fill=fill(NAVY);ws.getRow(1).height=30;ws.getCell('A1').alignment={vertical:'middle',indent:1};
+  ws.mergeCells('A1:N1');ws.getCell('A1').value='Estimativa de investimento do evento';ws.getCell('A1').font={bold:true,size:16,color:{argb:W}};ws.getCell('A1').fill=fill(NAVY);ws.getRow(1).height=30;ws.getCell('A1').alignment={vertical:'middle',indent:1};
   const L=S.lead||{};
   const head=[['CLIENTE',L.empresa||''],['EVENTO',M.TYPES[a.type].n],['PRAZO ATÉ O EVENTO',M.DEADLINE[a.deadline].n],['LOCAL',M.CITIES[a.city].n+(g==='F'?' · Pavilhão':' · '+M.VENUES[a.venue])],['DIAS DE EVENTO',a.D],['DIAS DE MONTAGEM',a.Mt],['DIAS DE DESMONTAGEM',a.Dm],['PÚBLICO ESTIMADO',a.P+' pessoas por dia'],['ÁREA DA ESTRUTURA',g==='E'?'Não se aplica':a.A+' m²'],['PADRÃO DE ENTREGA',M.LEVELS[a.level].n]];
   head.forEach(([k,v],i)=>{const rr=3+i;ws.getCell('C'+rr).value=k;ws.getCell('C'+rr).font={bold:true,color:{argb:NAVY}};ws.getCell('D'+rr).value=v;ws.getCell('D'+rr).alignment={horizontal:'left'}});
-  const RT=[['HONORÁRIOS',M.RATES.fee],['CUSTO FINANCEIRO',M.RATES.fin],['IMPOSTOS',M.RATES.tax]];
-  RT.forEach(([k,v],i)=>{const rr=3+i;ws.getCell('L'+rr).value=k;ws.getCell('L'+rr).font={bold:true,color:{argb:NAVY}};const c=ws.getCell('M'+rr);c.value=v;c.numFmt='0.0%';c.fill=fill(LORG);c.font={bold:true}});
-  ws.getCell('L7').value='Edite as células em laranja-claro. Os totais recalculam.';ws.getCell('L7').font={italic:true,size:9,color:{argb:'FF666666'}};
+  /* Percentuais ficam no fim da aba, à esquerda; a posição é calculada antes das linhas de itens */
+  const nCats=M.CATS.filter(([ck])=>r.items.some(i=>i.c===ck)).length;
+  const TR=16+nCats+r.items.length+1, PR=TR+6;
+  const FEE='$D$'+PR, FIN='$D$'+(PR+1), TAX='$D$'+(PR+2);
   const H=['NOTA','Nº','DESCRIÇÃO','DETALHAMENTO','QTD.','TIPO','PER.','VALOR UNIT.','ITEM','SUBTOTAL','HONORÁRIOS','CUSTO FIN.','IMPOSTOS','TOTAL GERAL'];
   ws.getRow(15).values=H;ws.getRow(15).eachCell(c=>{c.font={bold:true,color:{argb:W},size:10};c.fill=fill(NAVY);c.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getRow(15).height=30;
   let row=16;const catRows=[],itemRows=[];let cnum=0;
@@ -1045,9 +1046,9 @@ async function buildWorkbook(){
       const R=ws.getRow(n);
       R.values=[it.nf?'NF':'ND',`${cnum}.${ii+1}`,it.n,it.d,it.q,it.t,it.p,it.u,inc,
         {formula:`IF(I${n}="INCLUSO",E${n}*G${n}*H${n},0)`,result:it.opt?0:it.sub},
-        {formula:noFee?'0':`J${n}*$M$3`,result:it.opt?0:it.fee},
-        {formula:noFin?'0':`IF(A${n}="NF",J${n}*$M$4,0)`,result:it.opt?0:it.fin},
-        {formula:`IF(A${n}="NF",(J${n}+K${n}+L${n})*$M$5/(1-$M$5),K${n}*$M$5/(1-$M$5))`,result:it.opt?0:it.tax},
+        {formula:noFee?'0':`J${n}*${FEE}`,result:it.opt?0:it.fee},
+        {formula:noFin?'0':`IF(A${n}="NF",J${n}*${FIN},0)`,result:it.opt?0:it.fin},
+        {formula:`IF(A${n}="NF",(J${n}+K${n}+L${n})*${TAX}/(1-${TAX}),K${n}*${TAX}/(1-${TAX}))`,result:it.opt?0:it.tax},
         {formula:`J${n}+K${n}+L${n}+M${n}`,result:it.opt?0:it.tot}];
       ['H','J','K','L','M','N'].forEach(k=>R.getCell(k).numFmt=BRL);
       R.getCell('E').numFmt='#,##0.##';
@@ -1066,12 +1067,16 @@ async function buildWorkbook(){
     catRows.push({hr,cn,tot:sm('tot')});
   });
   const tr=row+1,refs=k=>catRows.map(c=>k+c.hr).join('+');
+  if(tr!==TR)throw new Error('posição dos percentuais');
   ws.getCell('C'+tr).value='TOTAIS';
   [['J','sub'],['K','fee'],['L','fin'],['M','tax'],['N','total']].forEach(([k,f])=>{const c=ws.getCell(k+tr);c.value={formula:refs(k),result:f==='total'?r.total:r[f]};c.numFmt=BRL});
   ws.getRow(tr).eachCell({includeEmpty:true},c=>{c.fill=fill(NAVY);c.font={bold:true,color:{argb:W}}});
   const rng=k=>`${k}16:${k}${row-1}`;
   const sumN=nota=>r.items.filter(i=>!i.opt&&(i.nf?'NF':'ND')===nota).reduce((s,i)=>s+i.tot,0);
   [['TOTAL NOTA FISCAL DE SERVIÇOS','NF'],['TOTAL NOTA DE DÉBITO','ND']].forEach(([lab,nt],i)=>{const rr=tr+2+i;ws.getCell('L'+rr).value=lab;ws.getCell('L'+rr).font={bold:true};const c=ws.getCell('N'+rr);c.value={formula:`SUMIF(${rng('A')},"${nt}",${rng('N')})`,result:sumN(nt)};c.numFmt=BRL});
+  ws.getCell('C'+(PR-1)).value='PERCENTUAIS (EDITÁVEIS)';ws.getCell('C'+(PR-1)).font={bold:true,color:{argb:W}};ws.getCell('C'+(PR-1)).fill=fill(NAVY);ws.getCell('D'+(PR-1)).fill=fill(NAVY);
+  [['Honorários',M.RATES.fee],['Custo financeiro',M.RATES.fin],['Impostos',M.RATES.tax]].forEach(([k,v],i)=>{const rr=PR+i;ws.getCell('C'+rr).value=k;ws.getCell('C'+rr).font={bold:true,color:{argb:NAVY}};const c=ws.getCell('D'+rr);c.value=v;c.numFmt='0.0%';c.fill=fill(LORG);c.font={bold:true};c.alignment={horizontal:'left'}});
+  ws.getCell('C'+(PR+3)).value='Edite as células em laranja-claro. Os totais recalculam.';ws.getCell('C'+(PR+3)).font={italic:true,size:9,color:{argb:'FF666666'}};
   ws.autoFilter={from:'A15',to:'N'+(row-1)};
 
   [3,40,18,18,18].forEach((w,i)=>res.getColumn(i+1).width=w);
@@ -1090,7 +1095,7 @@ async function buildWorkbook(){
   y+=2;res.getCell('B'+y).value='Quer uma proposta com fornecedores reais? contato@bfrees.com.br · +55 11 3459-3030';res.getCell('B'+y).font={bold:true,color:{argb:ORG}};
 
   how.getColumn(2).width=110;
-  const tips=['Como usar esta planilha','Na aba Orçamento, as células em laranja-claro são editáveis: nota (NF ou ND), quantidade, período, valor unitário e se o item está incluso.','Mude um item para OPCIONAL para retirá-lo do total sem apagar a linha.','Os percentuais de honorários, custo financeiro e impostos ficam no topo da aba Orçamento e valem para todos os itens.','NF é nota fiscal de serviços: recebe honorários, custo financeiro e impostos sobre o valor total. ND é nota de débito (repasse de fornecedor): impostos incidem apenas sobre os honorários.','Equipe para execução e planejamento não recebem honorários, como no orçamento padrão da BFrees.','Os valores unitários vêm de orçamentos reais elaborados pela BFrees em 2025 e 2026 e foram ajustados pelas respostas do diagnóstico.','Não incluso: '+([!a.rent?(g==='F'?'compra da área no pavilhão':'locação do espaço'):null,a.hosp?'hospedagem e passagens de convidados':null].filter(Boolean).join(', ')||'nenhum item de locação ou hospedagem foi excluído')+'.'];
+  const tips=['Como usar esta planilha','Na aba Orçamento, as células em laranja-claro são editáveis: nota (NF ou ND), quantidade, período, valor unitário e se o item está incluso.','Mude um item para OPCIONAL para retirá-lo do total sem apagar a linha.','Os percentuais de honorários, custo financeiro e impostos ficam no final da aba Orçamento, à esquerda, e valem para todos os itens.','NF é nota fiscal de serviços: recebe honorários, custo financeiro e impostos sobre o valor total. ND é nota de débito (repasse de fornecedor): impostos incidem apenas sobre os honorários.','Equipe para execução e planejamento não recebem honorários, como no orçamento padrão da BFrees.','Não incluso: '+([!a.rent?(g==='F'?'compra da área no pavilhão':'locação do espaço'):null,a.hosp?'hospedagem e passagens de convidados':null].filter(Boolean).join(', ')||'nenhum item de locação ou hospedagem foi excluído')+'.'];
   tips.forEach((t,i)=>{const c=how.getCell('B'+(2+i*2));c.value=t;c.alignment={wrapText:true,vertical:'top'};if(!i)c.font={bold:true,size:16,color:{argb:NAVY}}});
   return wb;
 }
