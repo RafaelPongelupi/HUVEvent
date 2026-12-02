@@ -14,7 +14,7 @@ página estática na **Vercel** + banco, login, arquivos e IA no **Supabase**.
 | `config.js` | Endereço do projeto Supabase e chave **pública** (publishable) |
 | `vendor/` | Bibliotecas com versão fixa: Supabase, leitor de Excel (xlsx) e gerador de Excel (ExcelJS) |
 | `fonts/` | Fontes do HUB (hospedadas no próprio site) |
-| `convites.html` / `importar.html` | Páginas do administrador: links de convite e importação |
+| `convites.html` / `importar.html` | Páginas do administrador: links de convite; importação do pacote de migração ou de um backup do HUB |
 | `sql/` | Scripts do banco (estrutura, gravação parcial, equipe, limpeza de atividades) |
 | `supabase/functions/` | Funções de IA e de convite (as chaves ficam em segredo no Supabase) |
 | `tools/build.mjs` | Gera `index.html` e `assets/` (compacta e dá nome novo a cada versão) |
@@ -26,7 +26,7 @@ página estática na **Vercel** + banco, login, arquivos e IA no **Supabase**.
 1. Edite os arquivos em `src/`.
 2. Gere a versão publicada: `cd tools && npm install && node build.mjs`
 3. Rode os testes: `pip install playwright && playwright install chromium`, depois
-   `python3 tests/teste_geral.py`, `python3 tests/teste_acesso.py` e `python3 tests/teste_desempenho.py`
+   `python3 tests/teste_geral.py`, `python3 tests/teste_acesso.py`, `python3 tests/teste_desempenho.py` e `python3 tests/teste_backup.py`
 4. Envie para o GitHub (`index.html` e `assets/` junto). A Vercel publica sozinha.
 
 > Nunca coloque no repositório a chave `secret`/`service_role` do Supabase nem a chave da Anthropic.

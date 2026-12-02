@@ -2612,18 +2612,20 @@ async function fazerBackup(){
     if(DB){passo('Reunindo o histórico de atividades…');try{const sn=await Promise.race([DB.collection('atividade').get(),new Promise((_,r)=>setTimeout(()=>r(new Error('tempo')),8000))]);if(sn&&sn.docs)dados.atividade=sn.docs.map(d=>({...d.data(),id:d.id}))}catch(e){}}
     const arquivos=[];
     if(DB){const fids=[...refsArquivos(dados)];
-      let feitos=0;passo(fids.length?`Copiando anexos: 0 de ${fids.length}…`:'Finalizando…');
-      const um=async fid=>{try{const m=(await DB.collection('arquivos').doc(fid).get()).data();if(m)arquivos.push({...m,id:fid,conteudo:await lerPartes(fid,m)})}catch(e){}
-        feitos++;passo(`Copiando anexos: ${feitos} de ${fids.length}…`)};
+      let feitos=0;passo(fids.length?`Registrando anexos: 0 de ${fids.length}…`:'Finalizando…');
+      /* anexos (PDF, imagem…): só o registro com o endereço na pasta de arquivos, sem o conteúdo.
+         textos grandes guardados em partes (lixeira, planilhas de proposta): vão inteiros, são dados do HUB. */
+      const um=async fid=>{try{const m=(await DB.collection('arquivos').doc(fid).get()).data();if(m)arquivos.push(m.storage?{...m,id:fid}:{...m,id:fid,conteudo:await lerPartes(fid,m)})}catch(e){}
+        feitos++;passo(`Registrando anexos: ${feitos} de ${fids.length}…`)};
       for(let i=0;i<fids.length;i+=4)await Promise.all(fids.slice(i,i+4).map(um))}
     if(!$('#scrim').classList.contains('on'))return; // cancelado
     const ts=new Date(),nome=`backup-hub-eventos-${ts.getFullYear()}-${String(ts.getMonth()+1).padStart(2,'0')}-${String(ts.getDate()).padStart(2,'0')}.json`;
-    const bk={tipo:'backup-hub-eventos',versao:1,geradoEm:ts.toISOString(),geradoPor:MYEMAIL||ME||'',contagem:Object.fromEntries(Object.entries(dados).map(([k,v])=>[k,v.length])),arquivosAnexos:arquivos.length,
-      observacao:'Contém todos os jobs, tarefas, custos, planilhas, versões, equipe, base de dados, lixeira Os anexos (PDFs, imagens, planilhas) ficam na pasta de arquivos do Supabase e não entram neste backup; baixe-os pelo HUB se precisar.',dados,arquivos};
+    const bk={tipo:'backup-hub-eventos',versao:2,geradoEm:ts.toISOString(),geradoPor:MYEMAIL||ME||'',contagem:Object.fromEntries(Object.entries(dados).map(([k,v])=>[k,v.length])),arquivosAnexos:arquivos.length,
+      observacao:'Contém todos os jobs, tarefas, custos, planilhas, versões, equipe, base de dados e lixeira. Os anexos (PDFs, imagens, planilhas) continuam na pasta de arquivos do Supabase: o backup guarda só o registro de cada um (nome, tamanho e onde está), para que voltem a ser reconhecidos se o backup for importado.',dados,arquivos};
     const blob=new Blob([JSON.stringify(bk)],{type:'application/json'});BKPRONTO={nome,blob};
     const mb=blob.size/1048576,c=bk.contagem;
     bkModal(`<h2>Backup pronto</h2><p><b>${esc(nome)}</b> · ${mb<0.1?Math.max(1,Math.round(blob.size/1024))+' KB':mb.toFixed(1).replace('.',',')+' MB'}</p>
-      <p class="small muted" style="margin-top:-4px">${c.eventos} job(s) · ${c.tarefas} tarefa(s) · ${c.orcamento} custo(s) · ${c.planilhas} planilha(s) · ${c.versoes} versão(ões) · ${c.base} cadastro(s) na base · ${arquivos.length} anexo(s)</p>
+      <p class="small muted" style="margin-top:-4px">${c.eventos} job(s) · ${c.tarefas} tarefa(s) · ${c.orcamento} custo(s) · ${c.planilhas} planilha(s) · ${c.versoes} versão(ões) · ${c.base} cadastro(s) na base · ${arquivos.filter(a=>a.storage).length} anexo(s) registrado(s) (os arquivos em si ficam na pasta de arquivos)</p>
       <div class="row"><span class="spacer"></span><button class="btn" data-act="fechar">Fechar</button><button class="btn pri" data-act="baixarBackup">⬇ Baixar arquivo</button></div><p class="small muted" id="bkMsg" style="margin:0"></p>`);
   }catch(e){bkModal(`<h2>Não foi possível montar o backup</h2><p class="muted">${esc(e?.message||'Erro desconhecido')}</p><div class="row"><span class="spacer"></span><button class="btn" data-act="fechar">Fechar</button><button class="btn pri" data-act="fazerBackup">Tentar de novo</button></div>`)}
 }

@@ -25,19 +25,19 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{padding:6px 4px
 </head>
 <body>
 <main>
-  <h1>Importar dados do HUB antigo</h1>
-  <p class="muted">Uso único, só para o administrador. Leva jobs, Comercial, configurações e anexos do pacote de migração para o Supabase. Pode ser repetido sem duplicar nada.</p>
+  <h1>Importar dados do HUB</h1>
+  <p class="muted">Só para o administrador. Aceita o pacote de migração ou um backup baixado pelo HUB (botão Backup). Pode ser repetido sem duplicar nada: registros com o mesmo código são substituídos pela versão do arquivo.</p>
 
   <div class="card" id="passo1">
     <b>1. Escolha o pacote</b>
-    <p class="muted" style="margin-top:4px">Arquivo <code>pacote-migracao-hub.json</code> enviado pelo Claude.</p>
+    <p class="muted" style="margin-top:4px">Arquivo <code>pacote-migracao-hub.json</code> ou <code>backup-hub-eventos-AAAA-MM-DD.json</code>.</p>
     <input type="file" id="arq" accept=".json,application/json">
     <div id="resumo"></div>
   </div>
 
   <div class="card">
     <b>2. Importar</b>
-    <p class="muted" style="margin-top:4px" id="estado">Aguardando o pacote.</p>
+    <p class="muted" style="margin-top:4px" id="estado">Aguardando o arquivo.</p>
     <div class="bar"><i id="barra"></i></div>
     <button class="btn" id="ir" disabled>Importar agora</button>
   </div>
@@ -68,13 +68,32 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{padding:6px 4px
     $('#estado').textContent = 'Lendo o pacote…';
     try {
       PAC = JSON.parse(await f.text());
-      if (PAC.tipo !== 'pacote-migracao-hub') throw new Error('não é um pacote de migração do HUB');
+      if (PAC.tipo === 'backup-hub-eventos') PAC = deBackup(PAC);
+      if (PAC.tipo !== 'pacote-migracao-hub') throw new Error('não é um pacote de migração nem um backup do HUB');
+      PAC.ponteiros = PAC.ponteiros || []; PAC.textos = PAC.textos || [];
     } catch (err) { PAC = null; $('#estado').innerHTML = '<span class="err">Arquivo inválido: ' + String(err.message).replace(/</g, '&lt;') + '</span>'; return; }
     const linhas = Object.entries(PAC.contagem).sort().map(([c, n]) => `<tr><td>${c.replace(/</g, '&lt;')}</td><td class="n">${n}</td></tr>`).join('');
-    $('#resumo').innerHTML = `<table style="margin-top:12px"><thead><tr><th>Coleção</th><th class="n">Registros</th></tr></thead><tbody>${linhas}<tr><td><b>Anexos</b></td><td class="n"><b>${PAC.anexos.length}</b></td></tr></tbody></table>`;
-    $('#estado').textContent = `Pacote pronto: ${PAC.docs.length} registros e ${PAC.anexos.length} anexos.`;
+    $('#resumo').innerHTML = `<table style="margin-top:12px"><thead><tr><th>Coleção</th><th class="n">Registros</th></tr></thead><tbody>${linhas}<tr><td><b>Anexos a enviar</b></td><td class="n"><b>${PAC.anexos.length}</b></td></tr><tr><td><b>Anexos já na pasta (só o registro)</b></td><td class="n"><b>${PAC.ponteiros.length}</b></td></tr><tr><td><b>Textos grandes</b></td><td class="n"><b>${PAC.textos.length}</b></td></tr></tbody></table>`;
+    $('#estado').textContent = `Pronto: ${PAC.docs.length} registros, ${PAC.anexos.length + PAC.ponteiros.length} anexos e ${PAC.textos.length} textos grandes.`;
     $('#ir').disabled = !ADMIN;
   });
+
+  /* backup baixado pelo HUB -> mesmo formato do pacote de migração */
+  function deBackup(bk) {
+    const docs = [], anexos = [], ponteiros = [], textos = [], contagem = {};
+    for (const [c, lista] of Object.entries(bk.dados || {})) for (const x of lista || []) {
+      if (!x || x.id == null) continue;
+      docs.push({ col: c, id: String(x.id), data: x }); contagem[c] = (contagem[c] || 0) + 1;
+    }
+    for (const a of bk.arquivos || []) {
+      if (!a || !a.id) continue;
+      const { conteudo, ...meta } = a;
+      if (meta.storage) ponteiros.push(meta);                                   // anexo já está na pasta de arquivos
+      else if (conteudo != null && meta.texto) textos.push({ meta, conteudo });  // texto grande guardado em partes
+      else if (conteudo) anexos.push({ meta, conteudo });                        // backup antigo (do Claude) com o arquivo dentro
+    }
+    return { tipo: 'pacote-migracao-hub', docs, anexos, ponteiros, textos, contagem };
+  }
 
   async function upsertLote(rows) {
     for (let t = 0; t < 3; t++) {
@@ -88,7 +107,7 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{padding:6px 4px
   $('#ir').addEventListener('click', async () => {
     if (!PAC || !ADMIN) return;
     $('#ir').disabled = true; $('#arq').disabled = true;
-    const total = PAC.docs.length + PAC.anexos.length; let feito = 0;
+    const total = PAC.docs.length + PAC.anexos.length + PAC.ponteiros.length + PAC.textos.length; let feito = 0;
     const avanca = () => { feito++; $('#barra').style.width = Math.round(feito / total * 100) + '%'; };
     let falhas = 0;
     try {
@@ -126,6 +145,31 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{padding:6px 4px
         avanca();
       };
       for (let i = 0; i < PAC.anexos.length; i += 3) await Promise.all(PAC.anexos.slice(i, i + 3).map(um));
+
+      // 2b. anexos que já estão na pasta: confere se o arquivo existe e restaura o registro que aponta para ele
+      let sumidos = 0;
+      for (const m of PAC.ponteiros) {
+        try {
+          const dir = m.storage.split('/').slice(0, -1).join('/'), nomeArq = m.storage.split('/').pop();
+          const { data: ex } = await SB.storage.from(bucket).list(dir, { search: nomeArq });
+          const existe = (ex || []).some(o => o.name === nomeArq);
+          await upsertLote([{ col: 'arquivos', id: m.id, data: m }]);
+          if (!existe) { sumidos++; log(`Registro restaurado, mas o arquivo não está mais na pasta: ${m.nome}`, 'err'); }
+        } catch (err) { falhas++; log(`FALHA no registro do anexo ${m.nome}: ${err.message || err}`, 'err'); }
+        avanca();
+      }
+      if (PAC.ponteiros.length) log(`Anexos reconhecidos na pasta de arquivos: ${PAC.ponteiros.length - sumidos} de ${PAC.ponteiros.length}.`, sumidos ? 'err' : 'ok');
+
+      // 2c. textos grandes (cópias da lixeira, conteúdo de planilhas de proposta), em partes como o HUB guarda
+      for (const t of PAC.textos) {
+        try {
+          const N = 180000, txt = String(t.conteudo), partes = Math.max(1, Math.ceil(txt.length / N));
+          const linhas = Array.from({ length: partes }, (_, i) => ({ col: 'arquivosparte', id: `${t.meta.id}_${i}`, data: { fid: t.meta.id, i, d: txt.slice(i * N, (i + 1) * N), eventoId: t.meta.eventoId || null } }));
+          for (let i = 0; i < linhas.length; i += 5) await upsertLote(linhas.slice(i, i + 5));
+          await upsertLote([{ col: 'arquivos', id: t.meta.id, data: { ...t.meta, partes } }]);
+        } catch (err) { falhas++; log(`FALHA no texto ${t.meta.nome || t.meta.id}: ${err.message || err}`, 'err'); }
+        avanca();
+      }
 
       // 3. conferência
       $('#estado').textContent = 'Conferindo…';
