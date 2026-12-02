@@ -107,3 +107,10 @@ Os leads entram só pela função `supabase/functions/lead`, que confere o captc
 - Job (`eventos`): só o administrador apaga.
 - Ninguém consegue se promover a administrador pelo HUB.
 - Anexos: pasta privada `arquivos` (até 50 MB por arquivo); só quem enviou ou o administrador apaga.
+
+### Resumo com gráficos (/leads → aba Resumo)
+Período (30 dias, 90 dias, 12 meses ou desde o início) e, sempre contando cada pessoa uma vez pelo cálculo mais recente:
+- Indicadores: pessoas que calcularam, valor em jogo (soma da referência dos leads sem ganho ou perda), ticket médio, % que pediu proposta e ganhos.
+- Leads por dia, semana ou mês, com tabela de apoio.
+- Funil: calcularam → foram contatados → viraram oportunidade → ganhos.
+- Origem (com quantos de prioridade alta) e formatos mais calculados com valor médio. Clicar numa origem ou formato abre a lista já filtrada.
