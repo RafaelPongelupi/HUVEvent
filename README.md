@@ -87,6 +87,16 @@ Para ativar status e anotações, rode `sql/06_leads_acompanhamento.sql`.
 A origem de cada lead (LinkedIn, WhatsApp, campanha) vem dos parâmetros UTM do link
 ou do site de onde a pessoa chegou; rode `sql/07_leads_origem.sql` antes de publicar essa versão.
 
+### Proteção contra spam (função `lead`)
+Os leads entram só pela função `supabase/functions/lead`, que confere o captcha da Cloudflare
+(Turnstile, widget "Calculadora") e limita envios: 5 leads por visitante por hora e 10 por e-mail por dia.
+1. Rode `sql/08_leads_protecao.sql`.
+2. **Edge Functions → Secrets**: crie `TURNSTILE_SECRET` com a Secret Key do widget.
+3. **Edge Functions → Deploy a new function → Via Editor**, nome `lead`, cole `supabase/functions/lead/index.ts`,
+   publique e desligue *Verify JWT*.
+4. Publique a calculadora (a Site Key pública está no `CONFIG` de `custaseuevento/index.html`).
+5. Teste um cálculo e, só então, rode `sql/09_leads_fechar_insercao.sql`: visitantes deixam de gravar direto na tabela.
+
 ## Regras de acesso (aplicadas no banco)
 - Só quem tem login vê dados.
 - Carteira do Comercial (`carteiras/<pessoa>/...`): só a própria pessoa e o administrador.
