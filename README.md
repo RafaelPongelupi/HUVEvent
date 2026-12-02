@@ -7,13 +7,27 @@ página estática na **Vercel** + banco, login, arquivos e IA no **Supabase**.
 
 | Arquivo | O que é |
 | --- | --- |
-| `index.html` | O HUB (telas e regras de negócio) |
-| `hub-supabase.js` | Ligação com o Supabase: banco, tempo real, login, arquivos, downloads e IA |
+| `src/index.html` | Molde da página do HUB |
+| `src/app.js` / `src/app.css` | O HUB (telas e regras de negócio) e os estilos |
+| `src/hub-supabase.js` | Ligação com o Supabase: banco, tempo real, cópia local, login, arquivos, downloads e IA |
+| `index.html`, `assets/` | **Gerados** pelo build a partir de `src/` — não edite à mão |
 | `config.js` | Endereço do projeto Supabase e chave **pública** (publishable) |
-| `vendor/` | Biblioteca do Supabase (versão fixa) |
-| `sql/01_estrutura_banco.sql` | Tabelas, regras de acesso, tempo real e pasta de arquivos |
-| `sql/02_atualizacao_parcial.sql` | Gravação parcial (junta só os campos alterados) |
-| `supabase/functions/ia/index.ts` | Função de IA: chama a Anthropic com a chave guardada em segredo |
+| `vendor/` | Bibliotecas com versão fixa: Supabase, leitor de Excel (xlsx) e gerador de Excel (ExcelJS) |
+| `fonts/` | Fontes do HUB (hospedadas no próprio site) |
+| `convites.html` / `importar.html` | Páginas do administrador: links de convite e importação |
+| `sql/` | Scripts do banco (estrutura, gravação parcial, equipe, limpeza de atividades) |
+| `supabase/functions/` | Funções de IA e de convite (as chaves ficam em segredo no Supabase) |
+| `tools/build.mjs` | Gera `index.html` e `assets/` (compacta e dá nome novo a cada versão) |
+| `tests/` | Testes automáticos com um Supabase simulado e dados fictícios |
+| `.vercelignore` | Lista do que vai para o site; `sql/`, `src/`, `tests/` etc. ficam só no GitHub |
+
+### Alterar o HUB
+
+1. Edite os arquivos em `src/`.
+2. Gere a versão publicada: `cd tools && npm install && node build.mjs`
+3. Rode os testes: `pip install playwright && playwright install chromium`, depois
+   `python3 tests/teste_geral.py`, `python3 tests/teste_acesso.py` e `python3 tests/teste_desempenho.py`
+4. Envie para o GitHub (`index.html` e `assets/` junto). A Vercel publica sozinha.
 
 > Nunca coloque no repositório a chave `secret`/`service_role` do Supabase nem a chave da Anthropic.
 

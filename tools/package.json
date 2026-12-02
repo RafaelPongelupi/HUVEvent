@@ -1,0 +1,6 @@
+{
+  "name": "hub-build",
+  "private": true,
+  "description": "Ferramentas para gerar os arquivos publicados do HUB (não é usado pela Vercel)",
+  "devDependencies": { "esbuild": "0.25.0" }
+}

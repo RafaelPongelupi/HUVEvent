@@ -1,0 +1,11 @@
+# Só estes arquivos vão para o site publicado. Todo o resto (scripts SQL, código-fonte,
+# ferramentas, testes, README) fica apenas no GitHub e não pode ser aberto pelo navegador.
+/*
+!index.html
+!convites.html
+!importar.html
+!config.js
+!vercel.json
+!assets
+!vendor
+!fonts
