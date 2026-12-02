@@ -963,13 +963,28 @@ function renderLead(){
 function summary(a){
   const g=G(a);return [M.TYPES[a.type].n, g==='E'?num(a.P)+' pessoas por dia':num(a.A)+' m² · '+num(a.P)+' visitantes por dia', a.D+(a.D>1?' dias':' dia')+' de evento', M.CITIES[a.city].n+(g==='F'?'':' · '+M.VENUES[a.venue]), 'Padrão '+M.LEVELS[a.level].n.toLowerCase()];
 }
+/* Origem do visitante: parâmetros UTM do link ou site de onde veio; guarda a última origem conhecida */
+const ORIGEM=(function(){
+  const p=new URLSearchParams(location.search),g=k=>(p.get(k)||'').trim().toLowerCase().slice(0,100);
+  let ref='';try{if(document.referrer){const h=new URL(document.referrer).hostname.replace(/^www\./,'');if(h&&h!==location.hostname.replace(/^www\./,''))ref=h.slice(0,120)}}catch(e){}
+  const o={origem:g('utm_source'),origem_meio:g('utm_medium'),origem_campanha:g('utm_campaign'),origem_conteudo:g('utm_content'),origem_referencia:ref};
+  if(!o.origem){
+    if(p.has('gclid')){o.origem='google';o.origem_meio='cpc'}
+    else if(p.has('fbclid')){o.origem='facebook';o.origem_meio=o.origem_meio||'social'}
+    else if(ref){const R=[[/linkedin|lnkd\.in/,'linkedin','social'],[/instagram/,'instagram','social'],[/facebook|fb\.com/,'facebook','social'],[/whatsapp|wa\.me/,'whatsapp','mensagem'],[/google\./,'google','organico'],[/bing\.|duckduckgo|yahoo/,'busca','organico'],[/bfrees\.com\.br/,'site_bfrees','site'],[/youtube/,'youtube','social'],[/mail|outlook|zoho/,'email','email']];
+      const m=R.find(([re])=>re.test(ref));o.origem=m?m[1]:ref;o.origem_meio=o.origem_meio||(m?m[2]:'referencia')}
+  }
+  let salvo=null;try{salvo=JSON.parse(localStorage.getItem('bf_origem')||'null')}catch(e){}
+  if(o.origem){try{localStorage.setItem('bf_origem',JSON.stringify(o))}catch(e){}return o}
+  return salvo&&salvo.origem?salvo:{origem:'direto',origem_meio:'',origem_campanha:'',origem_conteudo:'',origem_referencia:''};
+})();
 function send(ev){
   if(!CONFIG.SUPABASE_URL||!S.lead)return;
   const a=S.a,r=S.result||M.estimate(a),L=S.lead,free=/@(gmail|hotmail|outlook|yahoo|icloud|uol|bol|terra|live)\./i.test(L.email);
   const row={evento:ev,prioridade:ROLES[L.cargo]||'Baixa',nome:L.nome,empresa:L.empresa,cargo:L.cargo,email:L.email,email_corporativo:!free,telefone:L.tel,cidade_lead:L.local,
     formato:M.TYPES[a.type].n,publico:Math.round(a.P),area_m2:G(a)==='E'?null:Math.round(a.A),dias:a.D,montagem:a.Mt,cidade_evento:M.CITIES[a.city].n,tipo_local:G(a)==='F'?'Pavilhão':M.VENUES[a.venue],
     locacao:!!a.rent,padrao:M.LEVELS[a.level].n,escopo:a.mods.filter(m=>M.MODULES[m]).map(m=>M.MODULES[m]).join(', ').slice(0,600),prazo:M.DEADLINE[a.deadline].n,
-    estimativa_min:Math.round(r.min),estimativa_ref:Math.round(r.total),estimativa_max:Math.round(r.max),aceita_marketing:!!L.marketing,consentimento_em:L.consentAt||null,pagina:location.href.split('?')[0].slice(0,300)};
+    estimativa_min:Math.round(r.min),estimativa_ref:Math.round(r.total),estimativa_max:Math.round(r.max),aceita_marketing:!!L.marketing,consentimento_em:L.consentAt||null,...ORIGEM,pagina:location.href.split('?')[0].slice(0,300)};
   fetch(CONFIG.SUPABASE_URL+'/rest/v1/'+CONFIG.LEADS_TABLE,{method:'POST',keepalive:true,headers:{'apikey':CONFIG.SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(row)}).catch(()=>{});
 }
 function renderResult(){

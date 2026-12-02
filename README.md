@@ -84,6 +84,8 @@ Configurações no início do script de `custaseuevento/index.html` (`CONFIG`): 
 (novo, em contato, qualificado, proposta enviada, ganho, perdido), anotações e exportação em CSV.
 Entra com o mesmo login do HUB; só administradores veem os leads (regra do banco).
 Para ativar status e anotações, rode `sql/06_leads_acompanhamento.sql`.
+A origem de cada lead (LinkedIn, WhatsApp, campanha) vem dos parâmetros UTM do link
+ou do site de onde a pessoa chegou; rode `sql/07_leads_origem.sql` antes de publicar essa versão.
 
 ## Regras de acesso (aplicadas no banco)
 - Só quem tem login vê dados.
