@@ -86,6 +86,9 @@ Entra com o mesmo login do HUB; só administradores veem os leads (regra do banc
 Para ativar status e anotações, rode `sql/06_leads_acompanhamento.sql`.
 A origem de cada lead (LinkedIn, WhatsApp, campanha) vem dos parâmetros UTM do link
 ou do site de onde a pessoa chegou; rode `sql/07_leads_origem.sql` antes de publicar essa versão.
+O botão **Virar oportunidade** cria a oportunidade no Comercial do HUB, na carteira do responsável
+escolhido, com contato, valor de referência, respostas da calculadora e próximo passo.
+Rode `sql/10_leads_oportunidade.sql` para o painel guardar a ligação e mostrar "Ver no HUB".
 
 ### Proteção contra spam (função `lead`)
 Os leads entram só pela função `supabase/functions/lead`, que confere o captcha da Cloudflare

@@ -94,6 +94,10 @@ main{padding-block:22px 60px;display:grid;gap:18px}
 .modal-box{background:var(--surface);border-radius:12px;padding:24px;width:min(440px,100%);display:grid;gap:14px}
 .modal-box .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .btn.del{background:var(--crit);color:#fff}
+.opp-box{width:min(560px,100%)}
+.opp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opp-grid .full{grid-column:1/-1}
+@media(max-width:560px){.opp-grid{grid-template-columns:1fr}}
 .status-sel{padding:7px 10px;font-size:.88rem;font-weight:600}
 .details{grid-column:2/-1;border-top:1px dashed var(--line);padding-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px 18px;font-size:.88rem}
 .details dt{color:var(--muted);font-size:.78rem}
@@ -132,6 +136,7 @@ main{padding-block:22px 60px;display:grid;gap:18px}
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></symbol>
 <symbol id="i-ref" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></symbol>
+<symbol id="i-hub" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><path d="M17 14l3 3-3 3"/></symbol>
 <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 </defs></svg>
 
@@ -173,6 +178,18 @@ main{padding-block:22px 60px;display:grid;gap:18px}
 </section>
 
 <div class="toast" id="toast" hidden></div>
+<div class="modal" id="oppModal" hidden><form class="modal-box opp-box" id="oppForm" role="dialog" aria-modal="true" aria-labelledby="oT" novalidate>
+  <h3 id="oT">Virar oportunidade no HUB</h3><p class="muted" id="oP" style="margin:0"></p>
+  <div class="opp-grid">
+    <div><label for="oResp">Responsável</label><select id="oResp"></select></div>
+    <div><label for="oEtapa">Etapa no funil</label><select id="oEtapa"><option value="lead">Lead</option><option value="qualificado">Qualificado</option></select></div>
+    <div><label for="oTipo">Próximo passo</label><select id="oTipo"><option>WhatsApp</option><option>Ligação</option><option>E-mail</option><option>Reunião</option><option>Visita</option><option>Outro</option></select></div>
+    <div><label for="oData">Data do próximo passo</label><input id="oData" type="date"></div>
+    <div class="full"><label for="oPasso">O que fazer</label><input id="oPasso" maxlength="200"></div>
+  </div>
+  <p class="err" id="oErr" style="margin:0"></p>
+  <div class="row"><button class="btn sec" type="button" id="oNo">Cancelar</button><button class="btn" type="submit" id="oYes">Criar oportunidade</button></div>
+</form></div>
 <div class="modal" id="modal" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="mT"><h3 id="mT"></h3><p class="muted" id="mP" style="margin:0"></p><div class="row"><button class="btn sec" type="button" id="mNo">Cancelar</button><button class="btn del" type="button" id="mYes">Apagar</button></div></div></div>
 
 <script src="/config.js"></script>
@@ -186,7 +203,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;'
 const STATUS={novo:'Novo',em_contato:'Em contato',qualificado:'Qualificado',proposta:'Proposta enviada',ganho:'Ganho',perdido:'Perdido'};
 const STCLS={novo:'acc',em_contato:'warn',qualificado:'warn',proposta:'warn',ganho:'ok',perdido:''};
 const PRCLS={'Alta':'crit','Estratégica':'crit','Média':'warn'};
-let LEADS=[],ME={nome:'',email:''},kpiFilter=null,temStatus=true;const SEL=new Set();let VIS=[];
+let EQUIPE=[],LEADS=[],ME={nome:'',email:'',legado:''},kpiFilter=null,temStatus=true;const SEL=new Set();let VIS=[];
 
 const short=v=>v==null?'':v>=1e6?'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':'R$ '+Math.round(v/1e3).toLocaleString('pt-BR')+' mil';
 const quando=d=>{const t=new Date(d),h=new Date();const ds=t.toLocaleDateString('pt-BR'),hs=t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -204,8 +221,10 @@ async function iniciar(){
   ME.email=session.user.email||'';
   const {data:adm,error}=await sb.rpc('sou_admin');
   if(error||!adm){mostrarLogin('Seu usuário não tem acesso aos leads. Peça ao administrador do HUB.');await sb.auth.signOut();return}
-  const {data:p}=await sb.from('perfis').select('nome').eq('user_id',session.user.id).maybeSingle();
-  ME.nome=(p&&p.nome)||ME.email;
+  const {data:p}=await sb.from('perfis').select('nome,legacy_id').eq('user_id',session.user.id).maybeSingle();
+  ME.nome=(p&&p.nome)||ME.email;ME.legado=(p&&p.legacy_id)||'';
+  const {data:eq}=await sb.from('perfis').select('nome,legacy_id').order('nome');
+  EQUIPE=(eq||[]).filter(x=>x.legacy_id&&x.nome);
   $('login').hidden=true;$('painel').hidden=false;$('quem').textContent=ME.nome;
   await carregar();
 }
@@ -283,7 +302,7 @@ function card(l){
   const chips=[`<span class="chip ${PRCLS[l.prioridade]||''}">${esc(l.prioridade||'Sem prioridade')}</span>`,
     temStatus?`<span class="chip ${STCLS[l.status]||''}">${esc(STATUS[l.status]||l.status)}</span>`:'',
     l._proposta?'<span class="chip acc">Pediu proposta</span>':'', l._comprar?'<span class="chip acc">Clicou em comprar</span>':'', l._pagou?'<span class="chip ok">Voltou do pagamento</span>':'',
-    l.email_corporativo===false?'<span class="chip">E-mail pessoal</span>':'', l.origem?`<span class="chip">${l.origem==='direto'?'Acesso direto':'via '+esc(l.origem)}${l.origem_campanha?' · '+esc(l.origem_campanha):''}</span>`:'', l._rep>1?`<span class="chip">${l._rep} cálculos</span>`:''].join('');
+    l.email_corporativo===false?'<span class="chip">E-mail pessoal</span>':'', l.oportunidade_id?'<span class="chip ok">No Comercial do HUB</span>':'', l.origem?`<span class="chip">${l.origem==='direto'?'Acesso direto':'via '+esc(l.origem)}${l.origem_campanha?' · '+esc(l.origem_campanha):''}</span>`:'', l._rep>1?`<span class="chip">${l._rep} cálculos</span>`:''].join('');
   const ev=[l.publico?l.publico+' pessoas':'',l.area_m2?l.area_m2+' m²':'',l.dias?l.dias+(l.dias>1?' dias':' dia'):'',l.padrao].filter(Boolean).join(' · ');
   return `<article class="lead p-${esc(l.prioridade)}${SEL.has(l.id)?' sel-on':''}" data-id="${l.id}">
     <label class="selbox"><input type="checkbox" data-act="sel" aria-label="Selecionar ${esc(l.nome)}"${SEL.has(l.id)?' checked':''}></label>
@@ -295,6 +314,7 @@ function card(l){
       <a class="btn sec sm" href="${mail}" data-act="mail"><svg class="ic"><use href="#i-mail"/></svg>E-mail</a>
       <button class="btn sec sm" type="button" data-act="copy" data-v="${esc(l.telefone||l.email)}"><svg class="ic"><use href="#i-copy"/></svg>Copiar telefone</button>
       ${temStatus?`<select class="status-sel" data-act="status" aria-label="Status do lead">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${k===l.status?' selected':''}>${v}</option>`).join('')}</select>`:''}
+      ${l.oportunidade_id?`<a class="btn sec sm" href="/Bfrees#opp-${esc(l.oportunidade_id)}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-hub"/></svg>Ver no HUB</a>`:`<button class="btn sm" type="button" data-act="opp"><svg class="ic"><use href="#i-hub"/></svg>Virar oportunidade</button>`}
       <button class="btn sec sm" type="button" data-act="more"><svg class="ic"><use href="#i-more"/></svg>Detalhes</button>
     </div>
     <div class="details" hidden>
@@ -324,6 +344,7 @@ async function acao(e){
   if(act==='sel'){el.checked?SEL.add(id):SEL.delete(id);art.classList.toggle('sel-on',el.checked);bar()}
   else if(act==='copy'){copiar(el.dataset.v)}
   else if(act==='more'){const d=art.querySelector('.details');d.hidden=!d.hidden}
+  else if(act==='opp'){abrirOpp(l)}
   else if(act==='status'){if(await salvar(id,{status:el.value}))render()}
   else if(act==='obs'){await salvar(id,{observacao:art.querySelector('textarea').value.slice(0,2000)})}
   else if((act==='wa'||act==='mail')&&temStatus&&l.status==='novo'){salvar(id,{status:'em_contato'}).then(ok=>ok&&render())}
@@ -331,6 +352,56 @@ async function acao(e){
 ['fq','fp','fs','fr','ff','fo'].forEach(i=>$(i).addEventListener('input',()=>{kpiFilter=null;render()}));
 $('limpar').onclick=()=>{kpiFilter=null;$('fq').value='';$('fp').value='0';$('fs').value='';$('fr').value='';$('ff').value='';$('fo').value='';render()};
 $('recarregar').onclick=carregar;
+/* ---------- Virar oportunidade no Comercial do HUB ---------- */
+const TIPO_HUB={'Convenção ou encontro corporativo':'Convenção','Lançamento e brand experience':'Lançamento','Jantar e evento de relacionamento':'Relacionamento','Feira e estande':'Feira e estande','Ativação de marca':'Ativação de marca','Exposição e instalação':'Exposição'};
+const hojeISO=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let OPP=null;
+function abrirOpp(l){
+  OPP=l;const eu=ME.legado;
+  $('oP').textContent=`${l.nome} · ${l.empresa}. A oportunidade entra no Comercial com os dados do contato, o valor de referência e as respostas da calculadora.`;
+  $('oResp').innerHTML=(EQUIPE.length?EQUIPE:[{nome:ME.nome,legacy_id:eu}]).map(p=>`<option value="${esc(p.legacy_id)}"${p.legacy_id===eu?' selected':''}>${esc(p.nome)}</option>`).join('');
+  $('oEtapa').value=l._proposta?'qualificado':'lead';$('oTipo').value=l.telefone?'WhatsApp':'E-mail';$('oData').value=hojeISO();
+  $('oPasso').value=l._proposta?'Retornar o pedido de proposta: entender o briefing, a data e a verba':'Primeiro contato: entender o evento calculado e oferecer a proposta da BFrees';
+  $('oErr').textContent='';$('oppModal').hidden=false;$('oResp').focus();
+}
+$('oNo').onclick=()=>{$('oppModal').hidden=true;OPP=null};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('oppModal').hidden){$('oppModal').hidden=true;OPP=null}});
+$('oppForm').onsubmit=async e=>{
+  e.preventDefault();const l=OPP;if(!l)return;
+  const dono=$('oResp').value,resp=(EQUIPE.find(p=>p.legacy_id===dono)||{}).nome||ME.nome;
+  if(!dono){$('oErr').textContent='Seu usuário não está ligado a uma carteira do HUB. Entre no HUB uma vez e tente de novo.';return}
+  if(!$('oData').value||!$('oPasso').value.trim()){$('oErr').textContent='Preencha a data e o próximo passo.';return}
+  const b=$('oYes');b.disabled=true;b.textContent='Criando...';
+  try{
+    const {data:dup}=await sb.from('docs').select('col,id').like('col','%oportunidades').eq('data->>contatoEmail',l.email).neq('data->>etapa','perdida').limit(1);
+    if(dup&&dup.length){$('oppModal').hidden=true;const seguir=await confirmar('Já existe uma oportunidade com este e-mail','Há uma oportunidade aberta no HUB para o mesmo contato. Criar outra mesmo assim?','Criar mesmo assim');if(!seguir){OPP=null;return}}
+    const id=novoId(),agora=Date.now(),et=$('oEtapa').value;
+    const cid=String(l.cidade_lead||''),uf=(cid.match(/(?:[,\-\/]\s*|\s)([A-Za-z]{2})\s*$/)||[])[1]||'';
+    const faixa=`${short(l.estimativa_min)} a ${short(l.estimativa_max)}`;
+    const notas=[`Lead da calculadora "Quanto custa seu evento" em ${new Date(l.criado_em).toLocaleString('pt-BR')}.`,
+      `Estimativa: ${faixa} (referência ${short(l.estimativa_ref)}).`,
+      `Evento: ${[l.formato,l.publico&&l.publico+' pessoas por dia',l.area_m2&&l.area_m2+' m²',l.dias&&l.dias+(l.dias>1?' dias':' dia'),l.padrao&&'padrão '+l.padrao].filter(Boolean).join(' · ')}.`,
+      `Local: ${[l.cidade_evento,l.tipo_local].filter(Boolean).join(' · ')}${l.locacao?' (com locação)':''}. Prazo até o evento: ${l.prazo||'não informado'}.`,
+      l.escopo&&`O que entrou na conta: ${l.escopo}.`,
+      `Origem: ${[l.origem||'sem registro',l.origem_campanha&&'campanha '+l.origem_campanha].filter(Boolean).join(' · ')}. Prioridade pelo ICP: ${l.prioridade||'-'}.`,
+      l._proposta&&'Pediu proposta na tela de resultado.',l._comprar&&'Clicou em comprar a planilha.',
+      l.observacao&&`Anotações do painel de leads: ${l.observacao}`].filter(Boolean).join('\n');
+    const data={id,empresa:l.empresa||'',titulo:`${TIPO_HUB[l.formato]||l.formato||'Evento'} (calculadora)`,etapa:et,tipoEvento:TIPO_HUB[l.formato]||'',valor:Math.round(l.estimativa_ref||0)||'',
+      origem:'Site / inbound',cidade:cid.replace(/(?:[,\-\/]\s*|\s)[A-Za-z]{2}\s*$/,'').trim(),uf:uf.toUpperCase(),responsavel:resp,
+      contatoNome:l.nome||'',contatoCargo:l.cargo||'',contatoEmail:l.email||'',contatoTel:l.telefone||'',
+      proximoTipo:$('oTipo').value,proximoData:$('oData').value,proximoPasso:$('oPasso').value.trim(),proximoOrigem:'manual',cad:{etapa:et,idx:0,base:hojeISO()},
+      notas,leadCalculadoraId:l.id,historico:[{de:null,para:et,em:agora,por:ME.legado||''}],
+      _dono:dono,criadoEm:agora,atualizadoEm:agora,criadoPor:ME.legado||'',atualizadoPor:ME.legado||''};
+    const {error}=await sb.from('docs').upsert({col:`carteiras/${dono}/oportunidades`,id,data},{onConflict:'col,id'});
+    if(error){$('oppModal').hidden=false;$('oErr').textContent='Não foi possível criar no HUB: '+error.message;return}
+    const st=temStatus&&(l.status==='novo'||l.status==='em_contato')?{status:'qualificado'}:{};
+    const {error:e2}=await sb.from('leads_calculadora').update({oportunidade_id:id,oportunidade_dono:dono,...st,atualizado_em:new Date().toISOString(),atualizado_por:ME.nome}).eq('id',l.id);
+    if(e2&&Object.keys(st).length)await sb.from('leads_calculadora').update({...st,atualizado_em:new Date().toISOString(),atualizado_por:ME.nome}).eq('id',l.id);
+    Object.assign(l,e2?st:{oportunidade_id:id,oportunidade_dono:dono,...st});
+    $('oppModal').hidden=true;OPP=null;render();toast(e2?`Oportunidade criada na carteira de ${resp}. Rode o sql/10 para o painel lembrar a ligação.`:`Oportunidade criada na carteira de ${resp}.`);
+  }finally{b.disabled=false;b.textContent='Criar oportunidade'}
+};
 function exportar(rows,nome){
   const cols=['criado_em','prioridade','status','nome','empresa','cargo','email','telefone','cidade_lead','formato','publico','area_m2','dias','padrao','cidade_evento','tipo_local','prazo','estimativa_min','estimativa_ref','estimativa_max','aceita_marketing','origem','origem_meio','origem_campanha','origem_conteudo','origem_referencia','observacao'];
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
@@ -348,7 +419,7 @@ function bar(){
 $('selall').addEventListener('change',e=>{VIS.forEach(l=>e.target.checked?SEL.add(l.id):SEL.delete(l.id));render()});
 $('bulkClear').onclick=()=>{SEL.clear();render()};
 $('bulkCsv').onclick=()=>exportar(LEADS.filter(l=>SEL.has(l.id)),'leads-selecionados');
-function confirmar(t,p){return new Promise(ok=>{$('mT').textContent=t;$('mP').textContent=p;$('modal').hidden=false;$('mNo').focus();
+function confirmar(t,p,sim){return new Promise(ok=>{$('mT').textContent=t;$('mP').textContent=p;$('mYes').textContent=sim||'Apagar';$('mYes').className='btn'+(sim?'':' del');$('modal').hidden=false;$('mNo').focus();
   const fim=v=>{$('modal').hidden=true;$('mYes').onclick=$('mNo').onclick=null;document.removeEventListener('keydown',esc_);ok(v)};
   const esc_=e=>{if(e.key==='Escape')fim(false)};document.addEventListener('keydown',esc_);
   $('mYes').onclick=()=>fim(true);$('mNo').onclick=()=>fim(false)})}
