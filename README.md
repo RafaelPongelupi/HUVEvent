@@ -114,3 +114,10 @@ Período (30 dias, 90 dias, 12 meses ou desde o início) e, sempre contando cada
 - Leads por dia, semana ou mês, com tabela de apoio.
 - Funil: calcularam → foram contatados → viraram oportunidade → ganhos.
 - Origem (com quantos de prioridade alta) e formatos mais calculados com valor médio. Clicar numa origem ou formato abre a lista já filtrada.
+
+### E-mails automáticos (Resend)
+A função `lead` envia, quando a chave do Resend está configurada:
+- para quem calculou: a faixa estimada, o resumo do evento e o botão do WhatsApp (no máximo um por dia por e-mail);
+- para a equipe (`ALERTA_EMAIL`): aviso de lead de prioridade Alta ou Estratégica e de pedido de proposta, com link para o painel. Responder o aviso vai direto para o lead.
+
+Segredos no Supabase (Edge Functions → Secrets): `RESEND_API_KEY`, `ALERTA_EMAIL` (e-mails separados por vírgula) e, se quiser outro remetente, `EMAIL_REMETENTE`. O domínio hubevent.com.br precisa estar verificado no Resend. Se o e-mail falhar, o lead é gravado normalmente e o erro aparece nos logs da função.
