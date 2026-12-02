@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
     if (await contar(`evento=eq.lead&email=eq.${encodeURIComponent(email)}&criado_em=gte.${encodeURIComponent(dia)}`) >= LIMITE_EMAIL_DIA) return resp({ erro: "limite" }, 429);
 
     const r = await banco("leads_calculadora?select=id", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(linha) });
-    if (!r.ok) return resp({ erro: "dados", detalhe: (await r.text()).slice(0, 300) }, 400);
+    if (!r.ok) { const t = (await r.text()).slice(0, 300); console.error("lead nao gravado:", t); return resp({ erro: "dados", detalhe: t }, 400); }
     const [{ id }] = await r.json();
     const expira = Date.now() + VALIDADE_REF_H * 3600e3;
     return resp({ ok: true, ref: `${id}.${expira}.${await assinar(`${id}.${expira}`)}` });

@@ -7,3 +7,6 @@ alter table public.leads_calculadora
 
 create index if not exists leads_calc_ip   on public.leads_calculadora (ip_hash, criado_em desc);
 create index if not exists leads_calc_lead on public.leads_calculadora (lead_id);
+
+-- A função "lead" grava com a conta de serviço; alguns projetos não dão acesso automático a tabelas novas.
+grant select, insert, update, delete on public.leads_calculadora to service_role;
