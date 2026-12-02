@@ -4,10 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hub de Eventos RSTcom - Bfrees</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Fontes hospedadas junto com o HUB (antes vinham do Google Fonts e trocavam depois de carregar) */
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/bricolage-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/bricolage-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/plex-sans-400.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/plex-sans-500.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600 700;font-display:swap;src:url(fonts/plex-sans-600.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/plex-mono-400.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/plex-mono-500.woff2) format("woff2")}
 /* Layout: sala de controle de produção. Barra lateral com os eventos (saúde em semáforo),
    área principal com a régua de fases do evento e abas de trabalho. */
 :root{
@@ -110,6 +118,8 @@ main{overflow:auto;min-width:0}
 .g3{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .kpi{display:flex;flex-direction:column;gap:2px}
 .kpi{min-width:0}
+.sk{border-radius:6px;margin:6px 0;background:linear-gradient(90deg,var(--line) 0%,color-mix(in srgb,var(--line) 45%,var(--surface)) 50%,var(--line) 100%);background-size:200% 100%;animation:skb 1.3s linear infinite}
+@keyframes skb{from{background-position:200% 0}to{background-position:-200% 0}}
 .kpi .v{font-family:var(--display);font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15;max-width:100%}
 .kpi .l{font-size:12px;color:var(--muted)}
 .kpi.crit .v{color:var(--crit)} .kpi.warn .v{color:var(--warn)} .kpi.ok .v{color:var(--ok)}
@@ -375,7 +385,7 @@ body.sim #main{outline:3px solid #c2410c;outline-offset:-3px}
 <script src="vendor/supabase-2.120.0.js"></script>
 <script src="config.js"></script>
 <script src="hub-supabase.js"></script>
-<script src="xlsx-0.20.3.full.min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';document.head.appendChild(s)"></script>
+<script defer src="xlsx-0.20.3.full.min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';document.head.appendChild(s)"></script>
 <script>
 /* ============ CONSTANTES ============ */
 const FASES=[
@@ -592,7 +602,9 @@ const DIRTY=new Set();
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&t.closest&&t.closest('#main')&&t.type!=='file')DIRTY.add(t.id)},true);
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.id&&t.closest&&t.closest('#main')&&t.tagName==='SELECT')DIRTY.add(t.id)},true);
 document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.dataset&&(t.dataset.pi||t.dataset.ptx||t.dataset.num))setTimeout(()=>DIRTY.delete(t.id),0)},true);
-let rq=0; function schedule(){cancelAnimationFrame(rq);rq=requestAnimationFrame(render)}
+let rq=0,SO_DADOS=false; function schedule(){SO_DADOS=false;cancelAnimationFrame(rq);rq=requestAnimationFrame(render)}
+/* Atualização vinda do servidor: se a tela ficaria idêntica, nada é redesenhado (evita piscadas) */
+function scheduleDados(){if(!rq)SO_DADOS=true;cancelAnimationFrame(rq);rq=requestAnimationFrame(render)}
 
 /* ============ MOTOR DE GAPS ============ */
 const ANCACHE=new Map();
@@ -689,28 +701,45 @@ function restoreState(st){Object.entries(st.k).forEach(([id,v])=>{const el=docum
   if(st.f&&(!document.activeElement||document.activeElement===document.body||!document.activeElement.isConnected)){const el=document.getElementById(st.f);if(el){try{el.focus({preventScroll:true})}catch(e){el.focus()}try{el.setSelectionRange(st.s,st.e)}catch(e){}}}}
 
 function render(){
+  const soDados=SO_DADOS; SO_DADOS=false; rq=0;
   const st=keepState();
   renderNav();
   let ev=UI.ev&&S.eventos.get(UI.ev);
   if(soComercial()&&ev&&!jobDoVendedor(ev)){ev=null;UI.ev=null}
   if(RO_JOB){READONLY=false;RO_JOB=false} // Comercial edita os próprios jobs em qualquer status
-  $('#main').innerHTML='<div class="wrap">'+(UI.view==='comercial'&&verComercial()?(UI.comOpp&&S.oportunidades.get(UI.comOpp)?renderOpp(S.oportunidades.get(UI.comOpp)):renderComercial()):UI.view==='base'&&!restrito()?renderBase():UI.view==='lixeira'&&!restrito()?renderLixeira():ev?renderEvento(ev):renderPortfolio())+'</div>';
-  restoreState(st); $('#main').dataset.ctx=ctxTela();
+  const _html=(MODE==='carregando'||(MODE==='db'&&!loaded.has('eventos')))?telaCarregando():'<div class="wrap">'+(UI.view==='comercial'&&verComercial()?(UI.comOpp&&S.oportunidades.get(UI.comOpp)?renderOpp(S.oportunidades.get(UI.comOpp)):renderComercial()):UI.view==='base'&&!restrito()?renderBase():UI.view==='lixeira'&&!restrito()?renderLixeira():ev?renderEvento(ev):renderPortfolio())+'</div>';
+  const _igual=soDados&&_html===render._h&&$('#main').dataset.ctx===ctxTela(); render._h=_html;
+  if(!_igual)$('#main').innerHTML=_html;
+  if(!_igual)restoreState(st); $('#main').dataset.ctx=ctxTela();
   document.querySelectorAll('[data-ro]').forEach(b=>b.disabled=READONLY);
   if(!SAMPLE)document.querySelectorAll('.ai').forEach(b=>b.style.display='none');
   $('#btnNovo').disabled=READONLY; $('#btnNovo').style.display=restrito()?'none':'';
   renderNotif(); desenharOnline();
   tickCD();
-  ajustarKpis();
+  if(!_igual)ajustarKpis();
 }
+/* Enquanto os jobs chegam do servidor: esqueleto da tela (em vez de "Nenhum evento ainda") */
+function telaCarregando(){const b=(w,h)=>`<div class="sk" style="width:${w};height:${h}px"></div>`;
+  return `<div class="wrap" aria-busy="true"><div class="row" style="margin-bottom:18px">${b('260px',30)}<span class="spacer"></span>${b('120px',36)}${b('110px',36)}</div>
+  <p class="small muted" style="margin:0 0 14px">Carregando os jobs…</p>
+  <div class="grid g6" style="margin-bottom:16px">${Array(6).fill(`<div class="card">${b('70%',26)}${b('50%',12)}</div>`).join('')}</div>
+  <div class="grid g2">${Array(4).fill(`<div class="card">${b('40%',16)}${b('100%',140)}</div>`).join('')}</div></div>`}
 /* números grandes encolhem até caber no card */
-function ajustarKpis(){requestAnimationFrame(()=>document.querySelectorAll('.kpi .v').forEach(el=>{el.style.fontSize='';let f=parseFloat(getComputedStyle(el).fontSize),n=0;while(el.scrollWidth>el.clientWidth+1&&f>11&&n++<30){f-=1;el.style.fontSize=f+'px'}}))}
-addEventListener('resize',()=>{clearTimeout(ajustarKpis._t);ajustarKpis._t=setTimeout(ajustarKpis,150)});
+/* Roda logo após o desenho (antes de a tela pintar), por isso não pisca. Os cards de um mesmo
+   grupo ficam com o mesmo tamanho de número, para a linha não ficar desigual. */
+function ajustarKpis(){const grupos=new Map();
+  document.querySelectorAll('.kpi .v').forEach(el=>{const g=el.closest('.grid')||el.parentElement.parentElement;if(!grupos.has(g))grupos.set(g,[]);grupos.get(g).push(el)});
+  grupos.forEach(els=>{els.forEach(el=>{el.style.fontSize=''});const base=parseFloat(getComputedStyle(els[0]).fontSize)||28;let menor=base;
+    els.forEach(el=>{const w=el.clientWidth,sw=el.scrollWidth;if(w>0&&sw>w+1){let f=Math.max(11,Math.floor(base*w/sw*10)/10);el.style.fontSize=f+'px';let n=0;while(el.scrollWidth>el.clientWidth+1&&f>11&&n++<20){f-=.5;el.style.fontSize=f+'px'}menor=Math.min(menor,f)}});
+    els.forEach(el=>{el.style.fontSize=menor<base?menor+'px':''})})}
+addEventListener('resize',()=>{clearTimeout(ajustarKpis._t);ajustarKpis._t=setTimeout(ajustarKpis,100)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>ajustarKpis());
 function eventosOrdenados(){return list('eventos').filter(e=>!soComercial()||jobDoVendedor(e)).sort((a,b)=>(a.data||'9').localeCompare(b.data||'9'))}
 function renderNav(){
   const evs=eventosOrdenados();
-  $('#nav').innerHTML=(verComercial()?`<button class="navitem ${UI.view==='comercial'?'on':''}" data-act="goCom" title="Comercial (funil)"><span class="dot" style="background:var(--warn)"></span><span class="ini">COM</span><span><span class="t">Comercial</span><br><span class="s">Funil de oportunidades</span></span></button>`:'')+(false?'':`<button class="navitem ${!UI.ev&&UI.view!=='comercial'?'on':''}" data-act="goPort" title="Portfólio"><span class="dot" style="background:var(--accent)"></span><span class="ini">PORT</span><span><span class="t">Portfólio</span><br><span class="s">${soComercial()?'Seus jobs':'Visão de todos os eventos'}</span></span></button>`)+
+  const _h=(verComercial()?`<button class="navitem ${UI.view==='comercial'?'on':''}" data-act="goCom" title="Comercial (funil)"><span class="dot" style="background:var(--warn)"></span><span class="ini">COM</span><span><span class="t">Comercial</span><br><span class="s">Funil de oportunidades</span></span></button>`:'')+(false?'':`<button class="navitem ${!UI.ev&&UI.view!=='comercial'?'on':''}" data-act="goPort" title="Portfólio"><span class="dot" style="background:var(--accent)"></span><span class="ini">PORT</span><span><span class="t">Portfólio</span><br><span class="s">${soComercial()?'Seus jobs':'Visão de todos os eventos'}</span></span></button>`)+
   evs.map(e=>{const s=saude(analisar(e));const d=diasAte(e.data);return `<button class="navitem ${UI.ev===e.id?'on':''}" data-act="abrir" data-id="${e.id}" title="${esc(e.nome)}${e.cliente?' · '+esc(e.cliente):''}"><span class="dot ${sclass(s)}"></span><span class="ini">${esc(e.proposta?String(e.proposta).slice(0,7):iniciais(e.nome))}</span><span><span class="t">${esc(e.nome)}</span><br><span class="s">${e.proposta?'Nº '+esc(e.proposta)+' · ':''}${esc(e.cliente||'')} · ${FASES[FI(e.fase)].nome}${isSB(e)?' · Stand By':d!==null&&d>=0?` · D-${d}`:''}</span></span></button>`}).join('');
+  if(_h!==renderNav._h){$('#nav').innerHTML=_h;renderNav._h=_h}
 }
 
 const bvItem=x=>x.bvTipo==='Percentual (%)'?r2((+x.bvPercent||0)/100*custoItem(x)):x.bvTipo==='Valor fixo (R$)'?r2(+x.bvValor||0):0;
@@ -3032,7 +3061,11 @@ new MutationObserver(()=>{clearTimeout(resolveNames._t);resolveNames._t=setTimeo
   DB=db;USER=user;SAMPLE=sample;
   if(USER){try{const m=await USER.me();ME=m.id;MYEMAIL=m.email?norm(m.email):null;ISOWNER=!!m.isOwner}catch(e){} try{if(USER.can&&await USER.can('data.write')===false)READONLY=true}catch(e){}}
   if(!DB){MODE='local';loadLocal();route();setConn('● Modo local (somente este navegador)');render();return}
-  MODE='db'; setConn('● Sincronizando…'); await lerPapeis(); await lerModelos(); await lerNpsCfg(); await lerComCfg(); marcarPresenca(); iniciarPresenca(); lerBackupInfo().then(()=>render()); iniciarCarteiras();
+  MODE='db'; setConn('● Sincronizando…');
+  /* Começa a baixar todas as coleções já agora, em paralelo com as configurações (antes era tudo em fila) */
+  COLLS.forEach(c=>{if(!PRIV.has(c)&&c!=='atividade')DB.collection(c).get().catch(()=>{})});
+  await DB.collection('config').get().catch(()=>{});
+  await Promise.all([lerPapeis(),lerModelos(),lerNpsCfg(),lerComCfg()]); marcarPresenca(); iniciarPresenca(); lerBackupInfo().then(()=>render()); iniciarCarteiras();
   const timer=setTimeout(()=>setConn('<span style="color:var(--warn)">● Dados ainda não alcançados. Verifique a conexão.</span>'),10000);
   COLLS.forEach(c=>{if(PRIV.has(c))return;
     const q=c==='atividade'?DB.collection(c).orderBy('ts','desc').limit(400):DB.collection(c);
@@ -3045,7 +3078,7 @@ new MutationObserver(()=>{clearTimeout(resolveNames._t);resolveNames._t=setTimeo
       S[c]=new LMap(m);DATAVER++;
       if(!snap.metadata.fromCache)loaded.add(c);
       if(loaded.size===COLLS.length-PRIV.size){clearTimeout(timer);registrarCarteira();setTimeout(pedirIdentificacao,300);setConn(`● Compartilhado com a equipe${READONLY?' · somente leitura':''}`);if(!limparLixeira._f){limparLixeira._f=1;limparLixeira().then(()=>limparArquivosOrfaos());sincronizarUmaVez();lerEspaco()}}
-      route();schedule()},
+      route();scheduleDados()},
      err=>{clearTimeout(timer);setConn('<span style="color:var(--crit)">● Conexão perdida. Recarregue a página.</span>')});
   });
 })();

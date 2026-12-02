@@ -136,10 +136,13 @@
     return st.carregando;
   }
 
-  function avisarCol(col, pend) {
+  /* mud = {rows:[{id,data,version}], del:[id]} quando se sabe exatamente o que mudou:
+     as consultas ordenadas/limitadas se atualizam sem baixar tudo de novo. */
+  function avisarConsultas(col, mud) { CONSULTAS.forEach(c => { if (c.col === col) { if (mud && c.aplicar) c.aplicar(mud); else c.reler(); } }); }
+  function avisarCol(col, pend, mud) {
     const st = COLS.get(col); if (!st) return;
     if (st.ouvintes.size) { const s = snapLista(ordenarId(st.docs), pend); st.ouvintes.forEach(o => { try { o.next(s); } catch (e) { console.error(e); } }); }
-    CONSULTAS.forEach(c => { if (c.col === col) c.reler(); });
+    avisarConsultas(col, mud);
   }
   function avisarDoc(col, id, pend) {
     const set = DOC_OUVINTES.get(col + '/' + id); if (!set) return;
@@ -148,8 +151,9 @@
   }
   function aplicarLocal(col, id, reg, pend) {
     const st = COLS.get(col);
-    if (st && st.carregado) { if (reg) st.docs.set(id, reg); else st.docs.delete(id); avisarCol(col, pend); }
-    else CONSULTAS.forEach(c => { if (c.col === col) c.reler(); });
+    const mud = reg ? { rows: [{ id, data: reg.data, version: reg.version }], del: [] } : { rows: [], del: [id] };
+    if (st && st.carregado) { if (reg) st.docs.set(id, reg); else st.docs.delete(id); avisarCol(col, pend, mud); }
+    else avisarConsultas(col, mud);
     avisarDoc(col, id, pend);
   }
 
@@ -168,17 +172,23 @@
       const st = COLS.get(col);
       const interessa = (st && (st.carregado || st.ouvintes.size)) || [...ids].some(id => DOC_OUVINTES.has(col + '/' + id)) || [...CONSULTAS].some(c => c.col === col);
       if (!interessa) continue;
-      const lista = [...ids];
+      const lista = [...ids]; const mud = { rows: [], del: [] }; let saiu = false;
       try {
         for (let i = 0; i < lista.length; i += 100) {
           const pedaco = lista.slice(i, i + 100);
           const { data, error } = await sb.from('docs').select('id,data,version').eq('col', col).in('id', pedaco);
           if (error) throw error;
           const achou = new Set(data.map(r => r.id));
-          data.forEach(r => { const atual = st && st.docs.get(r.id); if (!atual || atual.version !== r.version || JSON.stringify(atual.data) !== JSON.stringify(r.data)) { if (st && st.carregado) st.docs.set(r.id, { data: r.data, version: r.version }); avisarDoc(col, r.id); } });
-          pedaco.forEach(id => { if (!achou.has(id) && st && st.docs.has(id)) { st.docs.delete(id); avisarDoc(col, id); } });
+          data.forEach(r => {
+            const atual = st && st.docs.get(r.id);
+            if (atual && JSON.stringify(atual.data) === JSON.stringify(r.data)) { atual.version = r.version; return; }   // só confirmou o que já está na tela
+            if (st && st.carregado) st.docs.set(r.id, { data: r.data, version: r.version });
+            mud.rows.push(r); avisarDoc(col, r.id);
+          });
+          pedaco.forEach(id => { if (!achou.has(id)) { if (st && st.docs.has(id)) { st.docs.delete(id); avisarDoc(col, id); saiu = true; } mud.del.push(id); } });
         }
-        if (st && st.carregado) avisarCol(col); else CONSULTAS.forEach(c => { if (c.col === col) c.reler(); });
+        if (st && st.carregado) { if (mud.rows.length || saiu) avisarCol(col, false, mud); }
+        else if (mud.rows.length || mud.del.length) avisarConsultas(col, mud);
       } catch (e) { console.warn('releitura', col, e); }
     }
   }
@@ -189,7 +199,7 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, p => {
         const r = p.new && p.new.col ? p.new : p.old;
         if (!r || !r.col) return;
-        if (p.eventType === 'DELETE') { const st = COLS.get(r.col); if (st && st.docs.has(r.id)) aplicarLocal(r.col, r.id, null); else avisarDoc(r.col, r.id); return; }
+        if (p.eventType === 'DELETE') { const st = COLS.get(r.col); if (st && st.docs.has(r.id)) aplicarLocal(r.col, r.id, null); else { avisarDoc(r.col, r.id); avisarConsultas(r.col, { rows: [], del: [r.id] }); } return; }
         agendarReler(r.col, r.id);
       })
       .subscribe(status => {
@@ -275,13 +285,38 @@
           else carregarCol(col).catch(e => onErr && onErr(mapErr(e)));
           return () => st.ouvintes.delete(o);
         }
-        let vivo = true, t = null;
+        let vivo = true, t = null, atual = null;   // atual: lista que o HUB está vendo
+        const entregar = rows => { atual = rows.map(r => ({ id: r.id, data: r.data, version: r.version })); next(snapLista(atual.map(r => [r.id, { data: r.data, version: r.version }]))); };
+        const cmp = (a, b) => {                  // mesma ordem do servidor: campo (vazios por último) e depois id
+          if (q.ord) {
+            const x = a.data ? a.data[q.ord.f] : undefined, y = b.data ? b.data[q.ord.f] : undefined;
+            const nx = x === undefined || x === null, ny = y === undefined || y === null;
+            if (nx !== ny) return nx ? 1 : -1;
+            if (!nx && x !== y) { const r = x < y ? -1 : 1; return q.ord.dir === 'desc' ? -r : r; }
+          }
+          return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+        };
         const c = {
           col,
-          reler() { clearTimeout(t); t = setTimeout(async () => { if (!vivo) return; try { const rows = await buscar(col, q); if (vivo) next(snapLista(rows.map(r => [r.id, { data: r.data, version: r.version }]))); } catch (e) { console.warn(e); } }, 250); }
+          reler() { clearTimeout(t); t = setTimeout(async () => { if (!vivo) return; try { const rows = await buscar(col, q); if (vivo) entregar(rows); } catch (e) { console.warn(e); } }, 250); },
+          aplicar(mud) {
+            if (!atual || q.wh.some(w => w.op !== '==' || typeof w.v !== 'string')) return c.reler();
+            const m = new Map(atual.map(r => [r.id, r])); let mudou = false;
+            mud.del.forEach(id => { if (m.delete(id)) mudou = true; });
+            mud.rows.forEach(r => {
+              const ok = q.wh.every(w => passa(r.data, w)), tinha = m.get(r.id);
+              if (ok) { if (!tinha || JSON.stringify(tinha.data) !== JSON.stringify(r.data)) { m.set(r.id, { id: r.id, data: r.data, version: r.version }); mudou = true; } else tinha.version = r.version; }
+              else if (tinha) { m.delete(r.id); mudou = true; }
+            });
+            if (!mudou) return;
+            let lista = [...m.values()].sort(cmp);
+            if (q.lim && atual.length >= q.lim && lista.length < q.lim) return c.reler();   // saiu alguém do topo: busca o próximo
+            if (q.lim) lista = lista.slice(0, q.lim);
+            if (vivo) entregar(lista);
+          }
         };
         CONSULTAS.add(c);
-        (async () => { try { const rows = await tentar(() => buscar(col, q)); if (vivo) next(snapLista(rows.map(r => [r.id, { data: r.data, version: r.version }]))); } catch (e) { onErr && onErr(mapErr(e)); } })();
+        (async () => { try { const rows = await tentar(() => buscar(col, q)); if (vivo) entregar(rows); } catch (e) { onErr && onErr(mapErr(e)); } })();
         return () => { vivo = false; CONSULTAS.delete(c); };
       }
     };
