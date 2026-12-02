@@ -78,6 +78,13 @@ Configurações no início do script de `custaseuevento/index.html` (`CONFIG`): 
 (link de pagamento de R$ 49,90, com retorno para `https://hubevent.com.br/custaseuevento?pago=1`),
 `WHATSAPP` e `PRIVACY_URL`. Sem `CHECKOUT_URL`, o pagamento fica em modo de teste.
 
+### Painel de leads (`/leads`)
+
+`leads.html`: lista diária dos leads da calculadora, com contato por WhatsApp e e-mail, status
+(novo, em contato, qualificado, proposta enviada, ganho, perdido), anotações e exportação em CSV.
+Entra com o mesmo login do HUB; só administradores veem os leads (regra do banco).
+Para ativar status e anotações, rode `sql/06_leads_acompanhamento.sql`.
+
 ## Regras de acesso (aplicadas no banco)
 - Só quem tem login vê dados.
 - Carteira do Comercial (`carteiras/<pessoa>/...`): só a própria pessoa e o administrador.
