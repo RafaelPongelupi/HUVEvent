@@ -622,10 +622,20 @@ function tabRegistros(ev){
    ${r.conteudo?`<div class="body">${esc(r.conteudo)}</div>`:''}
    ${r.decisoes?`<div class="small"><b>Decisões:</b> ${esc(r.decisoes)}</div>`:''}
    ${r.proximosPassos?`<div class="small"><b>Próximos passos:</b> ${esc(r.proximosPassos)}</div>`:(r.tipo==='Reunião'?'<div class="small" style="color:var(--warn)">Sem próximos passos registrados</div>':'')}
-   ${r.link?`<div class="small"><a href="${esc(r.link)}" target="_blank" rel="noopener">Abrir documento</a></div>`:''}</div>
+   ${r.link?`<div class="small"><a href="${esc(r.link)}" target="_blank" rel="noopener">Abrir documento</a></div>`:''}
+   ${(r.anexos||[]).length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${r.anexos.map((a,i)=>`<span class="row" style="gap:2px;display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px 4px"><button class="btn sm ghost" style="color:var(--accent);padding:0 4px" data-act="abrirArq" data-id="${esc(a.fid)}" title="Abrir ${esc(a.nome)}">📎 ${esc(a.nome.length>32?a.nome.slice(0,30)+'…':a.nome)}</button><button class="btn sm ghost" style="padding:0 6px" data-act="regBaixar" data-id="${r.id}" data-i="${i}" title="Baixar ${esc(a.nome)}" aria-label="Baixar ${esc(a.nome)}">⬇</button>${READONLY?'':`<button class="btn sm ghost" style="padding:0 6px" data-act="regDelAnexo" data-id="${r.id}" data-i="${i}" title="Remover arquivo" aria-label="Remover ${esc(a.nome)}" data-ro>✕</button>`}</span>`).join('')}</div>`:''}</div>
    <div class="row" style="align-items:flex-start"><button class="btn sm ai" data-act="acoesIA" data-id="${r.id}" data-ro>Extrair ações</button><button class="btn sm" data-act="editReg" data-id="${r.id}" data-ro>Editar</button></div></div>`).join(''):'<div class="empty">Nenhum registro. Comece pela ata da reunião de briefing.</div>'}</div>`;
 }
 
+/* registro de Comunicação & Docs: envia os arquivos escolhidos para a pasta de arquivos e guarda a lista no registro */
+async function salvarRegistro(r,v,msg){
+  const arqs=(Array.isArray(v.anexo)?v.anexo:[v.anexo]).filter(f=>f&&f.size); delete v.anexo;
+  const evId=r?.eventoId||v.eventoId; let anexos=[...((r&&r.anexos)||[])], falhou=0;
+  for(const f of arqs){const an=await enviarArquivo(f,evId);if(an)anexos.push(an);else falhou++}
+  const ok=await save('registros',{...(r||{}),...v,anexos,eventoId:evId},msg);
+  if(ok&&arqs.length)toast(falhou?`${arqs.length-falhou} de ${arqs.length} arquivo(s) anexado(s). Veja o aviso do que não subiu.`:`${arqs.length} arquivo(s) anexado(s).`,6000);
+  return ok;
+}
 function tabPessoas(ev){
   const P=list('pessoas',ev.id); const T=list('tarefas',ev.id).filter(t=>t.status!=='Concluída');
   const grupo=tp=>P.filter(p=>(p.tipo||'Equipe interna')===tp);
@@ -693,7 +703,7 @@ function modal(title,fields,vals,onSave,extra){
   <form class="form" id="mform">${fields.map(f=>{const v=vals[f.k]??f.def??'';const id='m_'+f.k;
     let inp;
     if(f.t==='select')inp=`<select id="${id}" name="${f.k}" ${f.req?'required':''}>${f.o.map(o=>{const [ov,ol]=Array.isArray(o)?o:[o,o];return `<option value="${esc(ov)}" ${String(v)===String(ov)?'selected':''}>${esc(ol)}</option>`}).join('')}</select>`;
-    else if(f.t==='file')inp=`<input id="${id}" name="${f.k}" type="file" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx">${(vals.anexos||[]).length?`<div class="small muted">Já anexado: ${vals.anexos.map(a=>esc(a.nome)).join(', ')}. Um novo arquivo é adicionado à lista.</div>`:''}`;
+    else if(f.t==='file')inp=`<input id="${id}" name="${f.k}" type="file" accept="${f.accept||'.pdf,image/*,.doc,.docx,.xls,.xlsx'}" ${f.multiple?'multiple':''}>${(vals.anexos||[]).length?`<div class="small muted">Já anexado: ${vals.anexos.map(a=>esc(a.nome)).join(', ')}. ${f.multiple?'Os arquivos novos são adicionados à lista.':'Um novo arquivo é adicionado à lista.'}</div>`:f.multiple?'<div class="small muted">Pode escolher vários arquivos de uma vez (até 50 MB cada).</div>':''}`;
     else if(f.t==='textarea')inp=`<textarea id="${id}" name="${f.k}" placeholder="${esc(f.ph||'')}">${esc(v)}</textarea>`;
     else if(f.t==='number'){const money=/R\$/.test(f.l)||f.money;inp=`<input id="${id}" name="${f.k}" type="text" inputmode="decimal" data-numfmt="${money?'money':'num'}" style="text-align:right" value="${esc(fmtInNum(v,money))}" placeholder="${esc(f.ph||(money?'0,00':'0'))}" ${f.req?'required':''}>`}
     else inp=`<input id="${id}" name="${f.k}" type="${f.t||'text'}" value="${esc(v)}" placeholder="${esc(f.ph||'')}" ${f.req?'required':''} ${f.ac?`list="dl_${f.ac}" data-ac="${f.ac}" autocomplete="off"`:f.dl?`list="dl_${f.dl}" autocomplete="off"`:''}>`;
@@ -711,6 +721,7 @@ document.addEventListener('submit',async e=>{if(e.target.id==='cliform'){e.preve
   for(const el of e.target.querySelectorAll('[data-numfmt]')){const n=lerInNum(el.value);if(Number.isNaN(n)){el.style.outline='2px solid var(--crit)';el.focus();toast('Valor não reconhecido. Use, por exemplo, 15000 ou 15.000,00.');return}fd[el.name]=n}
   const err=validarDocs(fd); if(err){toast(err);return}
   Object.keys(fd).forEach(k=>{if(k.startsWith('_'))delete fd[k]});
+  e.target.querySelectorAll('input[type=file][multiple]').forEach(i=>{fd[i.name]=[...i.files]});
   document.querySelectorAll('#mform [data-showk]').forEach(el=>{if(el.style.display==='none')el.querySelectorAll('[name]').forEach(i=>{fd[i.name]=''})});
   if(MCB){const cb=MCB;fechar();await cb(fd)}});
 // a janela só fecha por Salvar, Cancelar ou ✕ (clique fora não fecha mais)
@@ -733,6 +744,7 @@ const F_REG=[
  {k:'origem',l:'Quem originou',t:'select',o:['Cliente','Equipe interna','Fornecedor']},{k:'participantes',l:'Participantes / remetente'},{k:'conteudo',l:'Conteúdo, resumo ou texto colado',t:'textarea'},
  {k:'decisoes',l:'Decisões tomadas',t:'textarea'},{k:'proximosPassos',l:'Próximos passos (quem, o quê, quando)',t:'textarea'},
  {k:'link',l:'Link do documento (Drive, contrato, planilha)',t:'url',full:true},
+ {k:'anexo',l:'Arquivos (PDF, imagem, Word, Excel, PowerPoint…)',t:'file',multiple:true,full:true,accept:'.pdf,image/*,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.zip,.eml,.msg'},
  {k:'acaoPendente',l:'Ação pendente?',t:'select',o:['Não','Sim']},{k:'statusContrato',l:'Status do contrato',t:'select',o:['','Rascunho','Enviado','Em revisão','Assinado']},
  {k:'parte',l:'Contrato com',t:'select',o:['Cliente','Fornecedor']}];
 const UFS=['','AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
@@ -828,8 +840,17 @@ document.addEventListener('click',async e=>{
     if(!novos.length){toast('O checklist desta fase já está no hub.');break}
     for(const [t,ar] of novos){await save('tarefas',{titulo:t,area:ar,fase:E.fase,status:'A fazer',prioridade:'Média',eventoId:E.id})}
     log(E.id,`Checklist padrão da fase ${FASES[FI(E.fase)].nome} gerado (${novos.length} tarefas)`);toast(`${novos.length} tarefas criadas. Defina dono, backup e prazo.`);break}
-  case 'novoReg': modal('Novo registro',F_REG,{tipo:el.dataset.tipo||'Reunião',data:isoHoje(),acaoPendente:'Não',parte:'Cliente'},v=>save('registros',{...v,eventoId:E.id},`${v.tipo} registrado: ${v.titulo}`));break;
-  case 'editReg': {const r=S.registros.get(id);modal('Registro',F_REG,r,v=>save('registros',{...r,...v},`${v.tipo} atualizado: ${v.titulo}`),delBtn('registros',id));break}
+  case 'novoReg': modal('Novo registro',F_REG,{tipo:el.dataset.tipo||'Reunião',data:isoHoje(),acaoPendente:'Não',parte:'Cliente'},v=>salvarRegistro(null,{...v,eventoId:E.id},`${v.tipo} registrado: ${v.titulo}`));break;
+  case 'editReg': {const r=S.registros.get(id);modal('Registro',F_REG,r,v=>salvarRegistro(r,v,`${v.tipo} atualizado: ${v.titulo}`),delBtn('registros',id));break}
+  case 'regBaixar': {const r=S.registros.get(id);const an=r&&(r.anexos||[])[+el.dataset.i];if(!an)break;
+    if(!DOWNLOADS){toast('Download indisponível neste acesso.');break}
+    const txt0=el.textContent;el.disabled=true;el.textContent='Preparando…';
+    try{const arq=await blobArquivo(an.fid);if(!arq)throw new Error('não encontrado');await DOWNLOADS.save({filename:an.nome,data:arq.blob})}
+    catch(err){if(!['cancelled','declined','aborted'].includes(err?.code))toast('Não foi possível baixar o arquivo'+(err?.message?` (${err.message})`:'')+'.')}
+    finally{el.disabled=false;el.textContent=txt0}break}
+  case 'regDelAnexo': {const r=S.registros.get(id);const i=+el.dataset.i;const an=r&&(r.anexos||[])[i];if(!an)break;
+    if(!confirm(`Remover o arquivo "${an.nome}" deste registro?`))break;
+    await save('registros',{...r,anexos:(r.anexos||[]).filter((_,j)=>j!==i)},`Arquivo removido de ${r.titulo}: ${an.nome}`);break}
   case 'novaPessoa': modal('Nova pessoa ou fornecedor',F_PESSOA,{tipo:'Equipe interna',cobIgual:'Mesmo do comercial'},v=>save('pessoas',{...v,eventoId:E.id},`${v.tipo} adicionado: ${v.nome}`),btnIAPessoa());break;
   case 'editPessoa': {const p=S.pessoas.get(id);modal(p.nome,F_PESSOA,p,v=>save('pessoas',{...p,...v},`Cadastro atualizado: ${v.nome}`),delBtn('pessoas',id)+btnIAPessoa());break}
   case 'iaPessoa': preencherPessoaIA(el);break;
