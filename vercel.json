@@ -17,6 +17,10 @@
       "destination": "/custaseuevento/index.html"
     },
     {
+      "source": "/custaseuevento/privacidade",
+      "destination": "/custaseuevento/privacidade.html"
+    },
+    {
       "source": "/leads",
       "destination": "/leads.html"
     }
@@ -134,6 +138,15 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/custaseuevento/privacidade",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
         }
       ]
     }
