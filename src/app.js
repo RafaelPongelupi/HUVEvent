@@ -401,6 +401,8 @@ function areaChart(cols,fmt=brlK){
     <div class="ack">${cols.map((c,i)=>`<div class="akc" ${tipAttr(c.tip||c.l+': '+fmt(c.v))}><span class="pt" style="top:${(Y(c.v)/H)*100}%"></span>${c.v?`<b style="top:${(Y(c.v)/H)*100}%">${c.lbl??brlS(c.v)}</b>`:''}</div>`).join('')}</div></div>
     <div class="vbx">${cols.map(c=>`<span title="${esc(c.l)}">${esc(c.l)}</span>`).join('')}</div>`;
 }
+function marcarTema(){let t='auto';try{t=localStorage.getItem('hub-tema')||'auto'}catch(e){}document.querySelectorAll('.temas button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+setTimeout(marcarTema,0);
 /* cabeçalho de boas-vindas do portfólio */
 function heroPortfolio(evs,atras,crit){
   const nome=(meuNome()||'').split(' ')[0];const h=new Date().getHours();
@@ -1034,6 +1036,8 @@ document.addEventListener('click',async e=>{
     if(await save('tarefas',{...t,prazo:novo},`Prazo adiado para ${fd(novo)}: ${t.titulo}`))toast(`Novo prazo: ${fd(novo)}`);abrirNotif();break}
   case 'lerAviso': marcarAvisosLidos(String(el.dataset.av||'').split(',').filter(Boolean));break;
   case 'lerTodosAvisos': marcarTodosLidos();break;
+  case 'tema': {const t=el.dataset.t;try{if(t==='auto')localStorage.removeItem('hub-tema');else localStorage.setItem('hub-tema',t)}catch(e){}
+    if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;marcarTema();break}
   case 'equipeConf': await modalEquipe();break;
   case 'eqLigar': {el.disabled=true;if(await ligarEquipe(id,el.dataset.n))toast(`Login ligado a ${el.dataset.n} e travado.`);desenharEquipe();break}
   case 'eqLigarSel': {const nm=document.querySelector(`[data-eqsel="${id}"]`)?.value;if(!nm){toast('Escolha o nome na equipe.');break}el.disabled=true;if(await ligarEquipe(id,nm))toast(`Login ligado a ${nm} e travado.`);desenharEquipe();break}

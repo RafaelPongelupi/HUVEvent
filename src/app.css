@@ -492,3 +492,10 @@ tr.click:hover td{background:var(--accent-soft)}
 @keyframes cresceY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes traca{to{stroke-dashoffset:0}}
 @keyframes aparece{from{opacity:0}to{opacity:1}}
+
+/* seletor de aparência (rodapé da barra lateral) */
+.temas{display:flex;gap:2px;background:rgba(255,255,255,.05);border:1px solid var(--side-line);border-radius:10px;padding:3px}
+.temas button{flex:1;border:0;background:none;color:var(--side-mut);font-size:12px;padding:5px 6px;border-radius:7px}
+.temas button:hover{color:var(--side-ink)}
+.temas button.on{background:rgba(255,255,255,.12);color:#fff;font-weight:600}
+body.mini .temas{display:none}
