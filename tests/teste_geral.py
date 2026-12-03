@@ -68,6 +68,8 @@ with sync_playwright() as p:
     pg.wait_for_function("document.querySelector('#conn').textContent.includes('Compartilhado')", timeout=10000)
     ok(True, 'login certo carrega o HUB e sincroniza')
     ok(pg.evaluate('ME') == 'u_RAFA' and pg.evaluate('ISOWNER') is True, 'ME = id antigo do Rafael e admin')
+    try: pg.wait_for_function("document.querySelector('#nav').innerText.includes('Job Teste')", timeout=5000)
+    except Exception: pass
     ok('Job Teste' in pg.inner_text('#nav'), 'job aparece na lista')
     ok(pg.evaluate('S.atividade.size') == 400, 'atividade: ordem + limite 400 (de 1205)')
     ok(pg.evaluate("[...S.atividade.values()].some(a=>a.ts===1204)") and not pg.evaluate("[...S.atividade.values()].some(a=>a.ts===0)"), 'atividade traz as mais recentes')
