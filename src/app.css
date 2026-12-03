@@ -519,3 +519,5 @@ aside .navlist::-webkit-scrollbar{width:8px}
 aside .navlist::-webkit-scrollbar-track{background:transparent}
 aside .navlist::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(67,97,238,.75),rgba(24,182,230,.6));border-radius:8px;border:2px solid transparent;background-clip:padding-box}
 aside .navlist::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#4361ee,#18b6e6);background-clip:padding-box}
+
+.tbar>.btn.ai{color:var(--accent)}
