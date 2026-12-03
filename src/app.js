@@ -798,7 +798,8 @@ document.addEventListener('focusout',async e=>{
   const ok=await save('eventos',{...E,briefing:{...(E.briefing||{}),[k]:v}},`Briefing atualizado: ${BRIEF.find(f=>f.k===k).l}`,{patch:{briefing:{[k]:v}}});
   if(ok){const el=document.getElementById(id);if(!el||el.value===v)DIRTY.delete(id)}
 });
-document.addEventListener('change',e=>{const k=e.target.dataset?.chg;if(k){UI[k]=e.target.value;render()}});
+document.addEventListener('change',e=>{const k=e.target.dataset?.chg;if(k){UI[k]=e.target.value;render()}
+  if(e.target.dataset?.chg2==='prefEmail')gravarPrefEmail(e.target.checked)});
 document.addEventListener('click',async e=>{
   const lk=e.target.closest('a[href]'); if(lk&&!lk.dataset.act)return;
   const el=e.target.closest('[data-act]'); if(!el||el.disabled)return; const a=el.dataset.act, id=el.dataset.id; const E=ev();
@@ -982,6 +983,10 @@ document.addEventListener('click',async e=>{
     if(await save('tarefas',{...t,prazo:novo},`Prazo adiado para ${fd(novo)}: ${t.titulo}`))toast(`Novo prazo: ${fd(novo)}`);abrirNotif();break}
   case 'lerAviso': marcarAvisosLidos(String(el.dataset.av||'').split(',').filter(Boolean));break;
   case 'lerTodosAvisos': marcarTodosLidos();break;
+  case 'resumoTeste': {el.disabled=true;toast('Enviando o teste…',8000);try{const j=await chamarResumo('teste');toast(`Teste enviado para ${j.enviadoPara}. Confira a caixa de entrada (e o spam).`,8000)}catch(e){toast('Não foi possível enviar: '+e.message,9000)}finally{el.disabled=false}break}
+  case 'resumoSimular': {el.disabled=true;try{const j=await chamarResumo('simular');const ps=(j.pessoas||[]).sort((a,b)=>(b.recebe-a.recebe)||String(a.nome).localeCompare(String(b.nome)));
+      bkModal(`<div class="row"><h2 style="flex:1">Resumo de hoje: quem receberia</h2><button class="btn ghost" data-act="fechar" aria-label="Fechar">✕</button></div><p class="small muted">Simulação, nada foi enviado. Quem desligou o resumo não aparece.</p><table class="tbl"><thead><tr><th>Pessoa</th><th class="n">Atrasadas</th><th class="n">Hoje</th><th class="n">Novidades</th><th>Recebe?</th></tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(p.nome||p.email)}<div class="small muted">${esc(p.email)}</div></td><td class="n">${p.atrasadas}</td><td class="n">${p.hoje}</td><td class="n">${p.novidades}</td><td>${p.recebe?'Sim':'<span class="muted">Não (nada pendente)</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Ninguém cadastrado.</td></tr>'}</tbody></table>`)}
+    catch(e){toast('Não foi possível simular: '+e.message,9000)}finally{el.disabled=false}break}
   case 'abrirAviso': {marcarAvisosLidos(String(el.dataset.av||'').split(',').filter(Boolean));const t=S.tarefas.get(id);if(!t){toast('Esta tarefa não existe mais.');break}
     $('#drawer').classList.remove('on');UI.ev=t.eventoId;UI.tab='tarefas';location.hash='ev-'+t.eventoId;render();setTimeout(()=>{const c=document.querySelector(`.tcard[data-id="${id}"]`);c?.click()},50);break}
   case 'irNotif': {const alvo=document.getElementById(el.dataset.alvo);if(alvo)alvo.scrollIntoView({behavior:'smooth',block:'start'});break}
@@ -1892,7 +1897,7 @@ function meuNome(){if(SIM)return SIM.nome||'';const id=[...minhasPessoas()][0];r
    - "avisos": o que mudou para cada pessoa (atribuição, prazo, bloqueio…), gravado no momento da alteração
    - leitura sincronizada entre aparelhos em carteiras/<id>/leituras (só a própria pessoa grava)
    - o sino conta só o que pede ação agora: atrasadas + para hoje + avisos não lidos */
-let AVISOS=[], LEIT={lidoAte:0,lidos:[]}, LEIT_OK=false;
+let AVISOS=[], LEIT={lidoAte:0,lidos:[]}, LEIT_OK=false, PREF_EMAIL={resumoDiario:true};
 const AV_DIAS=60;
 function gerarAvisos(c,a,d){
   try{
@@ -1918,6 +1923,7 @@ function gerarAvisos(c,a,d){
 function iniciarAvisos(){
   if(!DB)return;
   DB.collection('avisos').orderBy('ts','desc').limit(500).onSnapshot(sn=>{AVISOS=(sn.docs||[]).map(d=>({...d.data(),id:d.id}));scheduleDados()},()=>{});
+  if(ME)DB.collection(`carteiras/${ME}/leituras`).doc('email').onSnapshot(d=>{const v=d&&d.exists?d.data():null;PREF_EMAIL={resumoDiario:v?.resumoDiario!==false};if($('#drawer').classList.contains('on'))desenharNotif(pendencias())},()=>{});
   if(ME)DB.collection(`carteiras/${ME}/leituras`).doc('avisos').onSnapshot(d=>{const v=d&&d.exists?d.data():null;LEIT={lidoAte:+(v?.lidoAte||0),lidos:Array.isArray(v?.lidos)?v.lidos:[]};LEIT_OK=true;scheduleDados()},()=>{LEIT_OK=true});
 }
 function avisoLido(av){return av.ts<=LEIT.lidoAte||LEIT.lidos.includes(av.id)}
@@ -1925,6 +1931,14 @@ async function gravarLeitura(novo){
   LEIT=novo; scheduleDados(); if(!DB||!ME||SIM)return;
   try{await DB.collection(`carteiras/${ME}/leituras`).doc('avisos').set({id:'avisos',lidoAte:novo.lidoAte,lidos:novo.lidos.slice(-300),atualizadoEm:Date.now()})}catch(e){}
 }
+async function gravarPrefEmail(on){PREF_EMAIL={resumoDiario:!!on};if(!DB||!ME||SIM)return;
+  try{await DB.collection(`carteiras/${ME}/leituras`).doc('email').set({id:'email',resumoDiario:!!on,atualizadoEm:Date.now()});toast(on?'Resumo diário por e-mail ligado.':'Resumo diário por e-mail desligado.')}catch(e){toast('Não foi possível salvar a preferência.')}}
+/* chama a função "resumo" do Supabase (só administrador): teste para si mesmo ou simulação de quem receberia */
+async function chamarResumo(modo){
+  const cfg=window.HUB_CONFIG||{};const {data}=await window.HUB_SB.auth.getSession();const tk=data?.session?.access_token;
+  const r=await fetch(`${cfg.supabaseUrl}/functions/v1/resumo`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk,apikey:cfg.supabaseKey},body:JSON.stringify({modo})});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.error||('erro '+r.status));return j}
 function marcarAvisosLidos(ids){const set=new Set(LEIT.lidos);ids.forEach(i=>set.add(i));gravarLeitura({lidoAte:LEIT.lidoAte,lidos:[...set]})}
 function marcarTodosLidos(){gravarLeitura({lidoAte:Date.now(),lidos:[]})}
 function meusAvisos(ids){
@@ -2016,7 +2030,9 @@ function desenharNotif(g){
   const demais=g.outras.length?`<details class="ngrp"><summary><h4 style="display:inline-flex">Demais tarefas abertas <span class="pill">${g.outras.length}</span></h4></summary>${g.outras.map(t=>item(t,'','',false)).join('')}</details>`:'';
   const tudoEmDia=!g.nAtr&&!g.nHoje?'<p class="small" style="margin:6px 0 2px;color:var(--ok)">✓ Nada atrasado e nada para hoje.</p>':'';
   dr.innerHTML=head+`<div class="bd">${resumo}${tudoEmDia}${fazer}${mudou}${acompanhar?`<div class="nsep">Acompanhar</div>${acompanhar}`:''}${demais}
-    <div class="small muted" style="margin-top:10px">${esc(meuNome())} · ${g.minhas.length} tarefa(s) aberta(s) como responsável</div></div>`;
+    <div class="nfoot"><label class="nchk"><input type="checkbox" data-chg2="prefEmail" ${PREF_EMAIL.resumoDiario?'checked':''} ${READONLY||SIM?'disabled':''}> <span><b>Resumo diário por e-mail</b><br><span class="small muted">Dias úteis, às 8h, só quando houver algo atrasado, para hoje ou novo${MYEMAIL?` · ${esc(MYEMAIL)}`:''}</span></span></label>
+    ${ISOWNER?`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="resumoTeste">Enviar um teste para mim</button><button class="btn sm ghost" data-act="resumoSimular">Quem receberia hoje?</button></div>`:''}
+    <div class="small muted" style="margin-top:10px">${esc(meuNome())} · ${g.minhas.length} tarefa(s) aberta(s) como responsável</div></div></div>`;
 }
 
 /* ============ INICIALIZAÇÃO ============ */

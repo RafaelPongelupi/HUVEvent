@@ -26,7 +26,7 @@ página estática na **Vercel** + banco, login, arquivos e IA no **Supabase**.
 1. Edite os arquivos em `src/`.
 2. Gere a versão publicada: `cd tools && npm install && node build.mjs`
 3. Rode os testes: `pip install playwright && playwright install chromium`, depois
-   `python3 tests/teste_geral.py`, `python3 tests/teste_acesso.py`, `python3 tests/teste_desempenho.py`, `python3 tests/teste_backup.py` e `python3 tests/teste_avisos.py`
+   `python3 tests/teste_geral.py`, `python3 tests/teste_acesso.py`, `python3 tests/teste_desempenho.py`, `python3 tests/teste_backup.py`, `python3 tests/teste_avisos.py` e `node tests/teste_resumo.mjs`
 4. Envie para o GitHub (`index.html` e `assets/` junto). A Vercel publica sozinha.
 
 > Nunca coloque no repositório a chave `secret`/`service_role` do Supabase nem a chave da Anthropic.
@@ -121,3 +121,13 @@ A função `lead` envia, quando a chave do Resend está configurada:
 - para a equipe (`ALERTA_EMAIL`): aviso de lead de prioridade Alta ou Estratégica e de pedido de proposta, com link para o painel. Responder o aviso vai direto para o lead.
 
 Segredos no Supabase (Edge Functions → Secrets): `RESEND_API_KEY`, `ALERTA_EMAIL` (e-mails separados por vírgula) e, se quiser outro remetente, `EMAIL_REMETENTE`. O domínio hubevent.com.br precisa estar verificado no Resend. Se o e-mail falhar, o lead é gravado normalmente e o erro aparece nos logs da função.
+
+### Resumo diário por e-mail (central de avisos, fase 2)
+A função `supabase/functions/resumo` manda, nos dias úteis às 8h, um e-mail curto só para quem tem algo
+atrasado, para hoje ou aviso novo (tarefas, pagamentos sob sua responsabilidade e passos do próprio Comercial).
+Cada pessoa liga/desliga no sino do HUB; o administrador tem os botões "Enviar um teste para mim" e "Quem receberia hoje?".
+1. **Edge Functions → Deploy a new function → Via Editor**, nome `resumo`, cole `supabase/functions/resumo/index.ts`, desligue "Verify JWT".
+2. **Edge Functions → Secrets**: `RESEND_API_KEY` (a mesma da função `lead`) e `RESUMO_SEGREDO` (texto longo qualquer).
+3. No HUB, sino → "Enviar um teste para mim" para conferir o e-mail.
+4. Rode `sql/12_resumo_diario.sql` trocando `COLE_AQUI_O_MESMO_RESUMO_SEGREDO` pelo mesmo texto do passo 2.
+Teste local: `node tests/teste_resumo.mjs`.
