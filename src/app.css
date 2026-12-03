@@ -499,3 +499,15 @@ tr.click:hover td{background:var(--accent-soft)}
 .temas button:hover{color:var(--side-ink)}
 .temas button.on{background:rgba(255,255,255,.12);color:#fff;font-weight:600}
 body.mini .temas{display:none}
+
+/* barra de ações condensada (como o filtro de status) */
+.tbar{margin-left:auto;display:inline-flex;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;gap:2px;box-shadow:var(--sh)}
+.tbar>.btn,.tbar>.dbbtn{border:0;background:none;box-shadow:none;border-radius:9px;height:36px;padding:0 12px;color:var(--ink);font-weight:500}
+.tbar>.btn:hover,.tbar>.dbbtn:hover{background:var(--accent-soft);color:var(--accent)}
+.tbar>.btn+.btn:not(.pri),.tbar>.dbbtn{position:relative}
+.tbar>.btn:not(.pri)+.btn::before,.tbar>.btn+.dbbtn::before{content:'';position:absolute;left:-1px;top:9px;bottom:9px;border-left:1px solid var(--line)}
+.tbar>.btn.pri{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 70%,var(--accent2)));color:#fff;margin-right:4px;box-shadow:0 6px 16px -8px var(--accent)}
+.tbar>.btn.pri:hover{color:#fff;filter:brightness(1.06)}
+.dfil .seg2{margin-left:auto;border-radius:12px;box-shadow:var(--sh);background:var(--surface)}
+.dfil .seg2 button{padding:8px 14px}
+.dfil #pcli{border-radius:12px;box-shadow:var(--sh);min-width:200px}
