@@ -26,7 +26,7 @@ página estática na **Vercel** + banco, login, arquivos e IA no **Supabase**.
 1. Edite os arquivos em `src/`.
 2. Gere a versão publicada: `cd tools && npm install && node build.mjs`
 3. Rode os testes: `pip install playwright && playwright install chromium`, depois
-   `python3 tests/teste_geral.py`, `python3 tests/teste_acesso.py`, `python3 tests/teste_desempenho.py`, `python3 tests/teste_backup.py`, `python3 tests/teste_avisos.py` e `node tests/teste_resumo.mjs`
+   `python3 tests/teste_geral.py`, `python3 tests/teste_acesso.py`, `python3 tests/teste_desempenho.py`, `python3 tests/teste_backup.py`, `python3 tests/teste_avisos.py`, `python3 tests/teste_equipe.py` e `node tests/teste_resumo.mjs`
 4. Envie para o GitHub (`index.html` e `assets/` junto). A Vercel publica sozinha.
 
 > Nunca coloque no repositório a chave `secret`/`service_role` do Supabase nem a chave da Anthropic.

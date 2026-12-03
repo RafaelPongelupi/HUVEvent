@@ -157,6 +157,8 @@ async function save0(c,obj,logMsg,opt){
   if(c==='eventos'&&obj.vendedorId!==undefined){const vv=vendedores().find(x=>x.id===obj.vendedorId);obj.vendedorNome=obj.vendedorId?(vv?vv.nome:obj.vendedorNome||''):''}
   if(c==='eventos'&&MODE==='db'&&soComercial()&&!S.eventos.get(obj.id)&&!obj.vendedorId){obj.vendedorId=SIM?SIM.uid:ME;obj.vendedorNome=meuNome()}
   if(PRIV.has(c)&&MODE==='db'&&!obj._dono&&!obj._legado){const op=c==='oppativ'&&S.oportunidades.get(obj.oportunidadeId);if(op&&op._legado)obj._legado=true;else obj._dono=(op&&op._dono)||ME}
+  /* cadastro travado na conferência da equipe: nome e e-mail ficam ligados ao login; só o administrador muda */
+  if(c==='pessoas'&&!ISOWNER){const tv=S.pessoas.get(obj.id);if(tv?.emailTravado&&(norm(obj.email)!==norm(tv.email)||norm(obj.nome)!==norm(tv.nome))){obj.email=tv.email;obj.nome=tv.nome;obj.emailTravado=true;toast('Nome e e-mail desta pessoa estão ligados ao login dela. Só o administrador altera.',6000)}}
   obj.atualizadoEm=Date.now(); if(!obj.criadoEm)obj.criadoEm=obj.atualizadoEm;
   if(ME&&!obj.criadoPor)obj.criadoPor=ME; if(ME)obj.atualizadoPor=ME;
   const prev=S[c].get(obj.id); S[c].set(obj.id,obj); schedule(); const pk=c+'/'+obj.id; GRAV.set(pk,obj);
@@ -983,9 +985,14 @@ document.addEventListener('click',async e=>{
     if(await save('tarefas',{...t,prazo:novo},`Prazo adiado para ${fd(novo)}: ${t.titulo}`))toast(`Novo prazo: ${fd(novo)}`);abrirNotif();break}
   case 'lerAviso': marcarAvisosLidos(String(el.dataset.av||'').split(',').filter(Boolean));break;
   case 'lerTodosAvisos': marcarTodosLidos();break;
+  case 'equipeConf': await modalEquipe();break;
+  case 'eqLigar': {el.disabled=true;if(await ligarEquipe(id,el.dataset.n))toast(`Login ligado a ${el.dataset.n} e travado.`);desenharEquipe();break}
+  case 'eqLigarSel': {const nm=document.querySelector(`[data-eqsel="${id}"]`)?.value;if(!nm){toast('Escolha o nome na equipe.');break}el.disabled=true;if(await ligarEquipe(id,nm))toast(`Login ligado a ${nm} e travado.`);desenharEquipe();break}
+  case 'eqTravar': {const c=analisarEquipe(EQ_PERFIS||[]).contas.find(c=>c.pf.legacy_id===id);if(!c)break;el.disabled=true;if(await ligarEquipe(id,c.nomeEq))toast(`${c.nomeEq}: travado.`);desenharEquipe();break}
+  case 'eqTravarTodos': {el.disabled=true;const ps=analisarEquipe(EQ_PERFIS||[]).contas.filter(c=>c.status==='parcial');let k=0;for(const c of ps){if(await ligarEquipe(c.pf.legacy_id,c.nomeEq))k++}toast(`${k} login(s) travado(s).`);desenharEquipe();break}
   case 'resumoTeste': {el.disabled=true;toast('Enviando o teste…',8000);try{const j=await chamarResumo('teste');toast(`Teste enviado para ${j.enviadoPara}. Confira a caixa de entrada (e o spam).`,8000)}catch(e){toast('Não foi possível enviar: '+e.message,9000)}finally{el.disabled=false}break}
   case 'resumoSimular': {el.disabled=true;try{const j=await chamarResumo('simular');const ps=(j.pessoas||[]).sort((a,b)=>(b.recebe-a.recebe)||String(a.nome).localeCompare(String(b.nome)));
-      bkModal(`<div class="row"><h2 style="flex:1">Resumo de hoje: quem receberia</h2><button class="btn ghost" data-act="fechar" aria-label="Fechar">✕</button></div><p class="small muted">Simulação, nada foi enviado. Quem desligou o resumo não aparece.</p><table class="tbl"><thead><tr><th>Pessoa</th><th class="n">Atrasadas</th><th class="n">Hoje</th><th class="n">Novidades</th><th>Recebe?</th></tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(p.nome||p.email)}<div class="small muted">${esc(p.email)}</div></td><td class="n">${p.atrasadas}</td><td class="n">${p.hoje}</td><td class="n">${p.novidades}</td><td>${p.recebe?'Sim':'<span class="muted">Não (nada pendente)</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Ninguém cadastrado.</td></tr>'}</tbody></table>`)}
+      bkModal(`<div class="row"><h2 style="flex:1">Resumo de hoje: quem receberia</h2><button class="btn ghost" data-act="fechar" aria-label="Fechar">✕</button></div><p class="small muted">Simulação, nada foi enviado. Quem desligou o resumo não aparece. Quem está com 0 em tudo pode estar com o login solto da equipe: <button class="btn sm" data-act="equipeConf">Conferir ligações da equipe</button></p><table class="tbl"><thead><tr><th>Pessoa</th><th class="n">Atrasadas</th><th class="n">Hoje</th><th class="n">Novidades</th><th>Recebe?</th></tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(p.nome||p.email)}<div class="small muted">${esc(p.email)}</div></td><td class="n">${p.atrasadas}</td><td class="n">${p.hoje}</td><td class="n">${p.novidades}</td><td>${p.recebe?'Sim':'<span class="muted">Não (nada pendente)</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Ninguém cadastrado.</td></tr>'}</tbody></table>`)}
     catch(e){toast('Não foi possível simular: '+e.message,9000)}finally{el.disabled=false}break}
   case 'abrirAviso': {marcarAvisosLidos(String(el.dataset.av||'').split(',').filter(Boolean));const t=S.tarefas.get(id);if(!t){toast('Esta tarefa não existe mais.');break}
     $('#drawer').classList.remove('on');UI.ev=t.eventoId;UI.tab='tarefas';location.hash='ev-'+t.eventoId;render();setTimeout(()=>{const c=document.querySelector(`.tcard[data-id="${id}"]`);c?.click()},50);break}
@@ -2032,11 +2039,88 @@ function desenharNotif(g){
   const tudoEmDia=!g.nAtr&&!g.nHoje?'<p class="small" style="margin:6px 0 2px;color:var(--ok)">✓ Nada atrasado e nada para hoje.</p>':'';
   dr.innerHTML=head+`<div class="bd">${resumo}${tudoEmDia}${fazer}${mudou}${acompanhar?`<div class="nsep">Acompanhar</div>${acompanhar}`:''}${demais}
     <div class="nfoot"><label class="nchk"><input type="checkbox" data-chg2="prefEmail" ${PREF_EMAIL.resumoDiario?'checked':''} ${READONLY||SIM?'disabled':''}> <span><b>Resumo diário por e-mail</b><br><span class="small muted">Dias úteis, às 8h, só quando houver algo atrasado, para hoje ou novo${MYEMAIL?` · ${esc(MYEMAIL)}`:''}</span></span></label>
-    ${ISOWNER?`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="resumoTeste">Enviar um teste para mim</button><button class="btn sm ghost" data-act="resumoSimular">Quem receberia hoje?</button></div>`:''}
+    ${ISOWNER?`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="resumoTeste">Enviar um teste para mim</button><button class="btn sm ghost" data-act="resumoSimular">Quem receberia hoje?</button><button class="btn sm ghost" data-act="equipeConf">Conferência da equipe</button></div>`:''}
     <div class="small muted" style="margin-top:10px">${esc(meuNome())} · ${g.minhas.length} tarefa(s) aberta(s) como responsável</div></div></div>`;
 }
 
 /* ============ INICIALIZAÇÃO ============ */
+/* ============ CONFERÊNCIA: LOGIN ↔ EQUIPE ============
+   O sino e o resumo por e-mail só funcionam quando o login da pessoa está ligado ao nome dela na equipe dos jobs
+   (pelo e-mail do cadastro ou pelo nome confirmado). Esta tela mostra quem está ligado, quem não está e
+   os nomes com tarefas que não têm login, e deixa o administrador corrigir e travar as ligações. */
+let EQ_PERFIS=null;
+async function lerPerfisEquipe(){const {data,error}=await window.HUB_SB.from('perfis').select('legacy_id,nome,email,is_admin').order('nome');if(error)throw error;return (data||[]).filter(p=>p.legacy_id)}
+function tokensNome(x){return norm(x).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(t=>t.length>1)}
+function pareceMesmaPessoa(nomeEquipe,perfil){
+  const a=tokensNome(nomeEquipe); if(!a.length)return false;
+  const b=new Set([...tokensNome(perfil.nome),...tokensNome(String(perfil.email||'').split('@')[0].replace(/[._-]/g,' '))]);
+  return a.filter(t=>b.has(t)).length>=Math.min(2,a.length);   // "Juliane" ↔ Juliane Silveira; "Bruno Albertini" ↔ bruno.albertini@
+}
+function analisarEquipe(perfis){
+  const ativos=new Set(list('eventos').filter(e=>!['Perdido','Concluído'].includes(e.status)).map(e=>e.id));
+  const abertas=list('tarefas').filter(t=>t.status!=='Concluída'&&ativos.has(t.eventoId));
+  const pessoas=list('pessoas'); const nTar=ids=>abertas.filter(t=>ids.has(t.responsavelId)||ids.has(t.backupId)).length;
+  const porNome=new Map(); pessoas.forEach(p=>{const k=norm(p.nome);if(!k)return;if(!porNome.has(k))porNome.set(k,{nome:p.nome,regs:[]});porNome.get(k).regs.push(p)});
+  const ligados=new Set(), contas=perfis.map(pf=>{
+    const v=S.vinculos.get(pf.legacy_id), porEmail=pessoas.filter(p=>pf.email&&norm(p.email)===norm(pf.email));
+    const porVinc=v?.nome?(porNome.get(norm(v.nome))?.regs||[]):[];
+    const regs=porEmail.length?porEmail:porVinc, ids=new Set(regs.map(p=>p.id));
+    const nomeEq=v?.nome||porEmail[0]?.nome||'';
+    if(nomeEq)ligados.add(norm(nomeEq)); porEmail.forEach(p=>ligados.add(norm(p.nome)));
+    const outrosEmails=[...new Set((porNome.get(norm(nomeEq))?.regs||[]).map(p=>String(p.email||'').trim()).filter(e=>e&&norm(e)!==norm(pf.email)))];
+    const semEmail=(porNome.get(norm(nomeEq))?.regs||[]).filter(p=>!String(p.email||'').trim()).length;
+    const destrav=(porNome.get(norm(nomeEq))?.regs||[]).filter(p=>!p.emailTravado).length;
+    const status=!regs.length?'solto':(!v?.nome||outrosEmails.length||semEmail||destrav)?'parcial':'ok';
+    return {pf,v,nomeEq,via:porEmail.length?'email':v?.nome?'nome':'',tarefas:nTar(ids),status,outrosEmails,semEmail,cadastros:regs.length};
+  });
+  const nomesSemLogin=[...porNome.values()].map(x=>({...x,ids:new Set(x.regs.map(p=>p.id))})).filter(x=>!ligados.has(norm(x.nome))).map(x=>({nome:x.nome,tipo:x.regs[0].tipo||'',tarefas:nTar(x.ids)})).filter(x=>x.tarefas>0).sort((a,b)=>b.tarefas-a.tarefas);
+  contas.forEach(c=>{if(c.status==='solto')c.sugestoes=[...porNome.values()].filter(x=>!ligados.has(norm(x.nome))&&pareceMesmaPessoa(x.nome,c.pf)).map(x=>x.nome).slice(0,3)});
+  return {contas:contas.sort((a,b)=>({solto:0,parcial:1,ok:2}[a.status]-{solto:0,parcial:1,ok:2}[b.status])||String(a.pf.nome||'').localeCompare(String(b.pf.nome||''),'pt-BR')),nomesSemLogin};
+}
+async function modalEquipe(){
+  if(!ISOWNER)return;
+  bkModal(`<h2>Conferência da equipe</h2><p class="muted">Carregando os logins…</p>`);
+  try{EQ_PERFIS=await lerPerfisEquipe()}catch(e){bkModal(`<h2>Conferência da equipe</h2><p class="banner">Não foi possível ler a lista de logins: ${esc(e.message||e)}</p><div class="row"><span class="spacer"></span><button class="btn" data-act="fechar">Fechar</button></div>`);return}
+  desenharEquipe();
+}
+function desenharEquipe(){
+  const {contas,nomesSemLogin}=analisarEquipe(EQ_PERFIS||[]);
+  const n={solto:contas.filter(c=>c.status==='solto').length,parcial:contas.filter(c=>c.status==='parcial').length,ok:contas.filter(c=>c.status==='ok').length};
+  const nomes=nomesEquipe(), usados=nomesJaVinculados();
+  const linha=c=>{const pf=c.pf, ico=c.status==='ok'?'<span style="color:var(--ok)">✔ Ligado e travado</span>':c.status==='parcial'?'<span style="color:var(--warn)">◐ Ligado, falta travar</span>':'<span style="color:var(--crit)">✖ Não ligado</span>';
+    let det='',acao='';
+    if(c.status==='solto'){
+      det=`O e-mail do login não está em nenhum cadastro da equipe e a pessoa não confirmou o nome. <b>Sino e resumo por e-mail ficam vazios.</b>`;
+      const sug=(c.sugestoes||[]);
+      acao=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${sug.map(nm=>`<button class="btn sm pri" data-act="eqLigar" data-id="${esc(pf.legacy_id)}" data-n="${esc(nm)}">Ligar a ${esc(nm)}</button>`).join('')}
+        <select data-eqsel="${esc(pf.legacy_id)}" aria-label="Nome na equipe para ${esc(pf.nome||pf.email)}"><option value="">${sug.length?'Outro nome…':'Escolha o nome na equipe…'}</option>${nomes.filter(nm=>!usados.has(norm(nm))).map(nm=>`<option>${esc(nm)}</option>`).join('')}</select>
+        <button class="btn sm" data-act="eqLigarSel" data-id="${esc(pf.legacy_id)}">Ligar</button></div>`;
+    } else {
+      const falta=[]; if(!c.v?.nome)falta.push('nome não confirmado'); if(c.semEmail)falta.push(`${c.semEmail} cadastro(s) sem e-mail`); if(c.outrosEmails.length)falta.push(`e-mail diferente no cadastro: ${c.outrosEmails.map(esc).join(', ')}`);
+      det=`Na equipe como <b>${esc(c.nomeEq)}</b> · ${c.tarefas} tarefa(s) aberta(s)${falta.length?` · <span style="color:var(--warn)">${falta.join(' · ')}</span>`:''}`;
+      if(c.status==='parcial')acao=`<div style="margin-top:6px"><button class="btn sm pri" data-act="eqTravar" data-id="${esc(pf.legacy_id)}">Travar: confirmar nome e usar ${esc(pf.email)} nos cadastros</button></div>`;
+    }
+    return `<tr><td><b>${esc(pf.nome||'(sem nome)')}</b>${pf.is_admin?' <span class="pill">admin</span>':''}<div class="small muted">${esc(pf.email||'')}</div></td><td>${ico}<div class="small" style="margin-top:2px">${det}</div>${acao}</td></tr>`};
+  bkModal(`<div class="row"><h2 style="flex:1">Conferência da equipe</h2><button class="btn ghost" data-act="fechar" aria-label="Fechar">✕</button></div>
+   <p class="small muted" style="margin-top:-4px">O sino e o resumo por e-mail só funcionam quando o login está ligado ao nome da pessoa na equipe dos jobs. "Travar" confirma o nome (só o administrador muda depois) e grava o e-mail do login em todos os cadastros dessa pessoa nos jobs.</p>
+   <div class="nres" style="margin:8px 0 12px"><div class="nk crit ${n.solto?'':'zero'}"><b>${n.solto}</b><span>Não ligados</span></div><div class="nk warn ${n.parcial?'':'zero'}"><b>${n.parcial}</b><span>Falta travar</span></div><div class="nk acc ${n.ok?'':'zero'}" style="border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 8%,var(--surface))"><b style="color:var(--ok)">${n.ok}</b><span>Ligados e travados</span></div></div>
+   ${n.parcial?`<div class="row" style="margin:0 0 8px"><span class="spacer"></span><button class="btn sm" data-act="eqTravarTodos">Travar todos os ${n.parcial} que já estão ligados</button></div>`:''}
+   <div style="max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r)"><table class="tbl"><thead><tr><th style="width:32%">Login</th><th>Situação</th></tr></thead><tbody>${contas.map(linha).join('')||'<tr><td colspan="2" class="muted">Nenhum login cadastrado.</td></tr>'}</tbody></table></div>
+   <h3 style="margin:16px 0 4px">Nomes com tarefas abertas e sem login</h3>
+   ${nomesSemLogin.length?`<p class="small muted" style="margin:0 0 6px">Essas pessoas têm tarefas, mas não recebem aviso nem resumo. Se forem da equipe, convide pela página de convites; se forem fornecedores ou freelancers sem acesso ao HUB, pode ignorar.</p>
+   <div style="max-height:22vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r)"><table class="tbl"><thead><tr><th>Nome na equipe</th><th>Tipo</th><th class="n">Tarefas abertas</th></tr></thead><tbody>${nomesSemLogin.map(x=>`<tr><td>${esc(x.nome)}</td><td class="small muted">${esc(x.tipo||'—')}</td><td class="n">${x.tarefas}</td></tr>`).join('')}</tbody></table></div>
+   <div class="row" style="margin-top:8px"><span class="spacer"></span><a class="btn sm" href="/convites.html" target="_blank" rel="noopener">Abrir página de convites</a></div>`:'<p class="small" style="color:var(--ok);margin:0">✔ Todo nome com tarefa aberta tem login ligado.</p>'}
+   <p class="small" id="eqMsg" style="margin:8px 0 0;color:var(--crit)"></p>`);
+}
+/* liga um login a um nome da equipe: vínculo (travado) + e-mail do login em todos os cadastros com esse nome */
+async function ligarEquipe(legacy,nome){
+  const pf=(EQ_PERFIS||[]).find(p=>p.legacy_id===legacy); if(!pf||!nome)return false;
+  const ocupado=[...S.vinculos.values()].find(v=>v.id!==legacy&&norm(v.nome)===norm(nome));
+  if(ocupado){const m=$('#eqMsg');if(m)m.textContent=`O nome "${nome}" já está ligado a outro login.`;return false}
+  if(norm(S.vinculos.get(legacy)?.nome)!==norm(nome)){if(!await save('vinculos',{...(S.vinculos.get(legacy)||{}),id:legacy,nome,ligadoPorAdmin:true}))return false}
+  let n=0; if(pf.email)for(const p of list('pessoas').filter(p=>norm(p.nome)===norm(nome)&&(norm(p.email)!==norm(pf.email)||!p.emailTravado))){if(await save('pessoas',{...p,email:pf.email,emailTravado:true},null,{patch:{email:pf.email,emailTravado:true}}))n++}
+  return n+1;
+}
 /* ============ MÓDULO COMERCIAL (FUNIL) ============
    Fronteira com o módulo de eventos: oportunidade.jobId <-> evento.oportunidadeId.
    O funil comanda o status do job: Briefing/RFP abre o job "Em proposta"; Ganha → "Ativo"; Perdida → "Perdido". */
@@ -2622,7 +2706,7 @@ async function modalAcessos(){
     const pp=(PAPEIS.restritosIds||[]).includes(id)?'parceiro':(PAPEIS.papeis||{})[id]||'completo';const conta=p.name||pr.email||'';const ua=[...S.atividade.values()].filter(a=>a.autor===id).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];const uev=ua&&S.eventos.get(ua.eventoId);
     const pista=ua?`${ua.texto||''}${uev?' · '+(uev.nome||''):''}`:'';return {id,pista,nome:v?.nome||conta||'Pessoa sem nome visível',conta,vinc:v?.nome||'',guest:!!p.guest,email:p.email||pr.email||'',visto:pr.visto||0,dono,pp,on:pp!=='completo'}}).sort((a,b)=>(!!a.vinc-!!b.vinc)||(a.vinc?a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'}):(b.visto||0)-(a.visto||0)));
   const semNome=linhas.filter(l=>!l.vinc&&!l.dono).length;
-  bkModal(`<h2>Acessos e papéis</h2>
+  bkModal(`<div class="row"><h2 style="flex:1">Acessos e papéis</h2><button class="btn sm" data-act="equipeConf">Conferência da equipe (login ↔ nome)</button></div>
   <p class="small muted">Escolha o papel de cada pessoa. <b>Completo</b>: tudo. <b>Comercial</b>: só a própria carteira do funil e os jobs que vieram dela. <b>Operação</b>: só eventos (não vê o funil). <b>Parceiro</b> (externo de planejamento e briefing): só <b>Briefing / RFP</b>, <b>Tarefas</b> e <b>Comunicação & Docs</b>, sem valores, CPF ou fornecedores.</p>
   ${semNome?`<p class="banner" style="margin:0 0 8px">${semNome} pessoa(s) abriram o HUB mas ainda não têm nome vinculado. Elas estão no topo da lista, destacadas, da mais recente para a mais antiga. Para descobrir quem é, veja o "Último registro" de cada conta ou peça para a pessoa recarregar o HUB: agora ela mesma informa o nome no primeiro acesso.</p>`:''}
   ${linhas.length?`<div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r)"><table><thead><tr><th style="width:140px">Papel</th><th>Nome no HUB</th><th>Conta</th><th>Último acesso</th></tr></thead><tbody>
