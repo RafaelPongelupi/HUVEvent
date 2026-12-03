@@ -236,6 +236,25 @@ body.sim #main{outline:3px solid #c2410c;outline-offset:-3px}
 .nit .t{font-weight:500;line-height:1.3;cursor:pointer}
 .nit .t:hover{color:var(--accent)}
 .nit .s{font-size:12px;color:var(--muted)}
+.nres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 10px}
+.nk{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:inherit}
+.nk b{font-size:24px;line-height:1;font-family:var(--display,inherit);font-variant-numeric:tabular-nums}
+.nk span{font-size:12px;color:var(--muted)}
+.nk.crit{border-color:color-mix(in srgb,var(--crit) 45%,var(--line));background:color-mix(in srgb,var(--crit) 8%,var(--surface))} .nk.crit b{color:var(--crit)}
+.nk.warn{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:color-mix(in srgb,var(--warn) 9%,var(--surface))} .nk.warn b{color:var(--warn)}
+.nk.acc{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 8%,var(--surface))} .nk.acc b{color:var(--accent)}
+.nk.zero{border-color:var(--line);background:var(--surface)} .nk.zero b{color:var(--muted)}
+.nk:hover{filter:brightness(.97)}
+.nac{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.nav-av{display:grid;grid-template-columns:10px 1fr auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:start}
+.nav-av .dot{width:9px;height:9px;border-radius:50%;margin-top:5px;background:var(--accent)}
+.nav-av .dot.crit{background:var(--crit)} .nav-av .dot.warn{background:var(--warn)} .nav-av .dot.ok{background:var(--ok)}
+.nav-av .f{font-size:13px} .nav-av .t{font-weight:600;line-height:1.3;cursor:pointer} .nav-av .t:hover{color:var(--accent)}
+.nav-av .s{font-size:12px;color:var(--muted)}
+.nav-av.lido .dot{background:var(--line)} .nav-av.lido .f,.nav-av.lido .t{font-weight:400;color:var(--muted)}
+.nsep{margin:16px 0 2px;padding-top:10px;border-top:2px solid var(--line);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+details.ngrp summary{cursor:pointer;list-style:none} details.ngrp summary::-webkit-details-marker{display:none}
+.ngrp h4 .spacer{flex:1}
 .new{font-size:10px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 4px;margin-left:4px}
 .me{font-size:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 /* dashboard */

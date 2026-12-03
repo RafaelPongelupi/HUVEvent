@@ -138,7 +138,7 @@ async function save0(c,obj,logMsg,opt){
     const cur=S[c].get(obj.id),meta={atualizadoEm:Date.now(),atualizadoPor:ME||''},novo=JSON.parse(JSON.stringify(cur));
     const junta=(a,b)=>{Object.entries(b).forEach(([k,v])=>{if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))junta(a[k],v);else a[k]=v})};
     junta(novo,opt.patch);Object.assign(novo,meta);const pk=c+'/'+obj.id;S[c].set(obj.id,novo);GRAV.set(pk,novo);schedule();
-    try{await DB.collection(c).doc(obj.id).update({...opt.patch,...meta});guardaVers(c,novo)}
+    try{await DB.collection(c).doc(obj.id).update({...opt.patch,...meta});guardaVers(c,novo);gerarAvisos(c,cur,novo)}
     catch(e){if(GRAV.get(pk)===novo)GRAV.delete(pk);S[c].set(obj.id,cur);schedule();toast(await msgErroSalvar(e));return false}
     finally{setTimeout(()=>{if(GRAV.get(pk)===novo)GRAV.delete(pk)},4000)}
     if(logMsg&&(c==='eventos'||novo.eventoId))log(c==='eventos'?novo.id:novo.eventoId,logMsg);
@@ -161,7 +161,7 @@ async function save0(c,obj,logMsg,opt){
   if(ME&&!obj.criadoPor)obj.criadoPor=ME; if(ME)obj.atualizadoPor=ME;
   const prev=S[c].get(obj.id); S[c].set(obj.id,obj); schedule(); const pk=c+'/'+obj.id; GRAV.set(pk,obj);
   if(DB){
-    try{await colRef(c,obj).doc(obj.id).set(obj);guardaVers(c,obj)}
+    try{await colRef(c,obj).doc(obj.id).set(obj);guardaVers(c,obj);gerarAvisos(c,prev,obj)}
     catch(e){ if(GRAV.get(pk)===obj)GRAV.delete(pk); if(prev)S[c].set(obj.id,prev); else S[c].delete(obj.id); schedule(); toast(await msgErroSalvar(e)); return false}
     finally{setTimeout(()=>{if(GRAV.get(pk)===obj)GRAV.delete(pk)},4000)}
   }
@@ -978,6 +978,13 @@ document.addEventListener('click',async e=>{
   case 'unclaimOk': fechar();await remove('vinculos',id);toast('Vínculo desfeito.');break;
   case 'fecharNotif': $('#drawer').classList.remove('on');break;
   case 'concluirMinha': {const t=S.tarefas.get(id);if(t){await save('tarefas',{...t,status:'Concluída'},`Tarefa concluída: ${t.titulo}`);abrirNotif()}break}
+  case 'adiarMinha': {const t=S.tarefas.get(id);if(!t)break;const n=+el.dataset.d||1,novo=somaDias(isoHoje(),n);
+    if(await save('tarefas',{...t,prazo:novo},`Prazo adiado para ${fd(novo)}: ${t.titulo}`))toast(`Novo prazo: ${fd(novo)}`);abrirNotif();break}
+  case 'lerAviso': marcarAvisosLidos(String(el.dataset.av||'').split(',').filter(Boolean));break;
+  case 'lerTodosAvisos': marcarTodosLidos();break;
+  case 'abrirAviso': {marcarAvisosLidos(String(el.dataset.av||'').split(',').filter(Boolean));const t=S.tarefas.get(id);if(!t){toast('Esta tarefa não existe mais.');break}
+    $('#drawer').classList.remove('on');UI.ev=t.eventoId;UI.tab='tarefas';location.hash='ev-'+t.eventoId;render();setTimeout(()=>{const c=document.querySelector(`.tcard[data-id="${id}"]`);c?.click()},50);break}
+  case 'irNotif': {const alvo=document.getElementById(el.dataset.alvo);if(alvo)alvo.scrollIntoView({behavior:'smooth',block:'start'});break}
   case 'abrirTarefa': {const t=S.tarefas.get(id);if(!t)break;$('#drawer').classList.remove('on');UI.ev=t.eventoId;UI.tab='tarefas';location.hash='ev-'+t.eventoId;render();setTimeout(()=>{const c=document.querySelector(`.tcard[data-id="${id}"]`);c?.click()},50);break}
   case 'abrirCusto': {const x=S.orcamento.get(id);if(!x)break;$('#drawer').classList.remove('on');UI.ev=x.eventoId;UI.tab='orcamento';location.hash='ev-'+x.eventoId;render();break}
   case 'abrirRisco': {const k=S.riscos.get(id);if(!k)break;$('#drawer').classList.remove('on');UI.ev=k.eventoId;UI.tab='riscos';location.hash='ev-'+k.eventoId;render();break}
@@ -1881,24 +1888,77 @@ function pedirIdentificacao(){if(MODE!=='db'||!ME||READONLY||S.vinculos.get(ME)|
   <p class="small muted" style="margin-top:10px">Escolheu errado? O administrador do HUB corrige em Acessos.</p>`)}
 function nomesJaVinculados(){return new Set(list('vinculos').filter(v=>v.id!==ME).map(v=>norm(v.nome)))}
 function meuNome(){if(SIM)return SIM.nome||'';const id=[...minhasPessoas()][0];return id?pnome(id):((ME&&S.vinculos.get(ME)||{}).nome||'')}
-function vistoKey(){return 'hub-visto-'+meuId()}
-function getVisto(){try{return new Set(JSON.parse(localStorage.getItem(vistoKey())||'[]'))}catch(e){return new Set()}}
-function setVisto(ids){try{localStorage.setItem(vistoKey(),JSON.stringify([...ids]))}catch(e){}}
+/* ============ AVISOS (central de notificações) ============
+   - "avisos": o que mudou para cada pessoa (atribuição, prazo, bloqueio…), gravado no momento da alteração
+   - leitura sincronizada entre aparelhos em carteiras/<id>/leituras (só a própria pessoa grava)
+   - o sino conta só o que pede ação agora: atrasadas + para hoje + avisos não lidos */
+let AVISOS=[], LEIT={lidoAte:0,lidos:[]}, LEIT_OK=false;
+const AV_DIAS=60;
+function gerarAvisos(c,a,d){
+  try{
+    if(c!=='tarefas'||!DB||SIM||!d||d.status==='Concluída'&&a?.status==='Concluída')return;
+    const e=S.eventos.get(d.eventoId); if(!e||['Perdido','Concluído'].includes(e.status))return;
+    const eu=minhasPessoas(), out=[];
+    const add=(tipo,pid,extra)=>{if(pid&&!eu.has(pid)&&!out.some(x=>x.para===pid&&x.tipo===tipo))out.push({tipo,para:pid,...(extra||{})})};
+    if(d.status!=='Concluída'){
+      if(d.responsavelId&&d.responsavelId!==a?.responsavelId)add('atribuida',d.responsavelId);
+      if(d.backupId&&d.backupId!==a?.backupId)add('backup',d.backupId);
+    }
+    if(a&&d.responsavelId&&d.responsavelId===a.responsavelId){
+      if(d.status!=='Concluída'&&(a.prazo||'')!==(d.prazo||'')&&d.prazo)add('prazo',d.responsavelId,{antes:a.prazo||'',depois:d.prazo});
+      if(d.status==='Bloqueada'&&a.status!=='Bloqueada')add('bloqueada',d.responsavelId);
+      if(a.status==='Bloqueada'&&!['Bloqueada','Concluída'].includes(d.status))add('desbloqueada',d.responsavelId);
+      if(a.status==='Concluída'&&d.status!=='Concluída')add('reaberta',d.responsavelId);
+    }
+    const ts=Date.now();
+    out.forEach(x=>{const av={id:uid(),ts,...x,tarefaId:d.id,eventoId:d.eventoId,titulo:d.titulo||'',porId:ME||'',porNome:meuNome()||''};
+      DB.collection('avisos').doc(av.id).set(av).catch(()=>{})});
+  }catch(err){console.warn('avisos',err)}
+}
+function iniciarAvisos(){
+  if(!DB)return;
+  DB.collection('avisos').orderBy('ts','desc').limit(500).onSnapshot(sn=>{AVISOS=(sn.docs||[]).map(d=>({...d.data(),id:d.id}));scheduleDados()},()=>{});
+  if(ME)DB.collection(`carteiras/${ME}/leituras`).doc('avisos').onSnapshot(d=>{const v=d&&d.exists?d.data():null;LEIT={lidoAte:+(v?.lidoAte||0),lidos:Array.isArray(v?.lidos)?v.lidos:[]};LEIT_OK=true;scheduleDados()},()=>{LEIT_OK=true});
+}
+function avisoLido(av){return av.ts<=LEIT.lidoAte||LEIT.lidos.includes(av.id)}
+async function gravarLeitura(novo){
+  LEIT=novo; scheduleDados(); if(!DB||!ME||SIM)return;
+  try{await DB.collection(`carteiras/${ME}/leituras`).doc('avisos').set({id:'avisos',lidoAte:novo.lidoAte,lidos:novo.lidos.slice(-300),atualizadoEm:Date.now()})}catch(e){}
+}
+function marcarAvisosLidos(ids){const set=new Set(LEIT.lidos);ids.forEach(i=>set.add(i));gravarLeitura({lidoAte:LEIT.lidoAte,lidos:[...set]})}
+function marcarTodosLidos(){gravarLeitura({lidoAte:Date.now(),lidos:[]})}
+function meusAvisos(ids){
+  const lim=Date.now()-AV_DIAS*864e5;
+  return AVISOS.filter(av=>ids.has(av.para)&&av.ts>=lim&&av.porId!==ME).sort((x,y)=>y.ts-x.ts);
+}
+/* junta atribuições da mesma pessoa, no mesmo job, em até 10 min (ex.: um modelo que criou 12 tarefas) */
+function agruparAvisos(lista){
+  const g=[];
+  lista.forEach(av=>{const u=av.tipo==='atribuida'&&g.find(x=>x.tipo==='atribuida'&&x.porId===av.porId&&x.eventoId===av.eventoId&&Math.abs(x.ts-av.ts)<10*6e4);
+    if(u)u.itens.push(av); else g.push({...av,itens:[av]})});
+  return g;
+}
+function quandoFoi(ts){const m=Math.round((Date.now()-ts)/6e4);if(m<1)return 'agora';if(m<60)return `há ${m} min`;const h=Math.round(m/60);if(h<24)return `há ${h} h`;const d=Math.round(h/24);return d===1?'ontem':`há ${d} dias`}
 function pendencias(){
   const ids=minhasPessoas(); if(!ids.size)return null; const com=pendComercial();
   const ativos=new Set(list('eventos').filter(e=>!['Perdido','Concluído'].includes(e.status)).map(e=>e.id));
   const ab=list('tarefas').filter(t=>t.status!=='Concluída'&&ativos.has(t.eventoId));
   const minhas=ab.filter(t=>ids.has(t.responsavelId)), backup=ab.filter(t=>ids.has(t.backupId)&&!ids.has(t.responsavelId));
-  const visto=getVisto(); const d=t=>t.prazo?diasAte(t.prazo):null;
-  const g={atrasadas:[],vencendo:[],bloqueadas:[],novas:[],outras:[],backup:[],riscos:[]};
-  minhas.forEach(t=>{const x=d(t);if(x!==null&&x<0)g.atrasadas.push(t);else if(t.status==='Bloqueada')g.bloqueadas.push(t);else if(x!==null&&x<=3)g.vencendo.push(t);else if(!visto.has(t.id))g.novas.push(t);else g.outras.push(t)});
+  const d=t=>t.prazo?diasAte(t.prazo):null;
+  const g={atrasadas:[],hoje:[],vencendo:[],bloqueadas:[],outras:[],backup:[],riscos:[]};
+  minhas.forEach(t=>{const x=d(t);if(x!==null&&x<0)g.atrasadas.push(t);else if(x===0)g.hoje.push(t);else if(t.status==='Bloqueada')g.bloqueadas.push(t);else if(x!==null&&x<=3)g.vencendo.push(t);else g.outras.push(t)});
   g.backup=backup.filter(t=>{const x=d(t);return (x!==null&&x<=3)||t.status==='Bloqueada'||!t.responsavelId});
   g.riscos=list('riscos').filter(k=>k.tipo!=='Decisão'&&k.status==='Aberto'&&ids.has(k.donoId)&&ativos.has(k.eventoId)&&(k.impacto==='Alto'||!String(k.mitigacao||'').trim()));
   const sortP=a=>a.sort((x,y)=>(x.prazo||'9').localeCompare(y.prazo||'9')); Object.values(g).forEach(sortP);
   g.pagamentos=list('orcamento').filter(x=>ids.has(x.responsavelFinId)&&x.pagamento!=='Pago'&&ativos.has(x.eventoId)&&x.dataPagamento&&diasAte(x.dataPagamento)<=7).sort((a,b)=>a.dataPagamento.localeCompare(b.dataPagamento));
   g.comercial=com;
-  g.contador=g.comercial.length+g.pagamentos.length+g.atrasadas.length+g.vencendo.length+g.bloqueadas.length+g.novas.length+g.backup.length+g.riscos.length;
-  g.minhas=minhas; g.visto=visto; return g;
+  const passo=o=>temProximo(o)&&o.proximoData?diasAte(o.proximoData):null;
+  g.avisos=meusAvisos(ids); g.naoLidos=g.avisos.filter(av=>!avisoLido(av));
+  g.nAtr=g.atrasadas.length+g.pagamentos.filter(x=>diasAte(x.dataPagamento)<0).length+com.filter(o=>{const x=passo(o);return x!==null&&x<0}).length;
+  g.nHoje=g.hoje.length+g.pagamentos.filter(x=>diasAte(x.dataPagamento)===0).length+com.filter(o=>passo(o)===0).length;
+  g.nNovas=g.naoLidos.length;
+  g.contador=g.nAtr+g.nHoje+g.nNovas;
+  g.minhas=minhas; return g;
 }
 function menuBadge(){const g=pendencias();return g&&g.contador?`<span class="mbadge">${g.contador}</span>`:''}
 function renderNotif(){
@@ -1921,17 +1981,42 @@ function desenharNotif(g){
      <div class="card"><h3>Confirme quem você é</h3><p class="small muted" style="margin-top:-4px">Feito uma única vez. Seu nome fica travado ao seu login e só o dono do hub pode desfazer.</p>
      ${READONLY?'<p class="banner">Seu acesso é somente leitura, então não é possível vincular.</p>':livres.length?`<div class="row">${livres.map(n=>`<button class="btn" data-act="claim" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:'<p class="muted">Nenhum nome disponível. Peça para cadastrarem você em Equipe & Fornecedores.</p>'}</div></div>`;return}
   const evn=id=>S.eventos.get(id)?.nome||'';
-  const item=(t,cls,extra)=>{const x=t.prazo?diasAte(t.prazo):null;const quando=x===null?'sem prazo':x<0?`atrasada ${-x} dia(s)`:x===0?'vence hoje':`vence em ${x} dia(s)`;
-    return `<div class="nit"><span class="bar ${cls}"></span><div><div class="t" data-act="abrirTarefa" data-id="${t.id}">${esc(t.titulo)}${!g.visto.has(t.id)?'<span class="new">NOVA</span>':''}</div><div class="s">${esc(evn(t.eventoId))} · ${quando}${t.prazo?' ('+fd(t.prazo)+')':''}${extra||''}</div></div>${READONLY?'':`<button class="btn sm" data-act="concluirMinha" data-id="${t.id}" title="Marcar como concluída">Concluir</button>`}</div>`};
-  const grp=(titulo,arr,cls,extra)=>arr.length?`<div class="ngrp"><h4>${titulo} <span class="pill ${cls==='acc'?'acc':cls}">${arr.length}</span></h4>${arr.map(t=>item(t,cls,extra?extra(t):'')).join('')}</div>`:'';
+  const novaTarefa=new Set(g.naoLidos.map(av=>av.tarefaId));
+  const acoes=t=>READONLY?'':`<div class="nac"><button class="btn sm" data-act="concluirMinha" data-id="${t.id}" title="Marcar como concluída">✓ Concluir</button><button class="btn sm ghost" data-act="adiarMinha" data-id="${t.id}" data-d="1" title="Novo prazo: amanhã">+1 dia</button><button class="btn sm ghost" data-act="adiarMinha" data-id="${t.id}" data-d="3" title="Novo prazo: daqui a 3 dias">+3 dias</button></div>`;
+  const item=(t,cls,extra,comAcoes)=>{const x=t.prazo?diasAte(t.prazo):null;const quando=x===null?'sem prazo':x<0?`atrasada ${-x} dia(s)`:x===0?'vence hoje':x===1?'vence amanhã':`vence em ${x} dias`;
+    return `<div class="nit"><span class="bar ${cls}"></span><div><div class="t" data-act="abrirTarefa" data-id="${t.id}">${esc(t.titulo)}${novaTarefa.has(t.id)?'<span class="new">NOVA</span>':''}</div><div class="s">${esc(evn(t.eventoId))} · ${quando}${t.prazo?' ('+fd(t.prazo)+')':''}${extra||''}</div>${comAcoes?acoes(t):''}</div>${!comAcoes&&!READONLY?`<button class="btn sm" data-act="concluirMinha" data-id="${t.id}" title="Marcar como concluída">✓</button>`:'<span></span>'}</div>`};
+  const grp=(titulo,arr,cls,extra,comAcoes,ancora)=>arr.length?`<div class="ngrp"${ancora?` id="${ancora}"`:''}><h4>${titulo} <span class="pill ${cls==='acc'?'acc':cls}">${arr.length}</span></h4>${arr.map(t=>item(t,cls,extra?extra(t):'',comAcoes)).join('')}</div>`:'';
+  // o que mudou para você
+  const frase=av=>{const n=av.itens?av.itens.length:1;const quem=esc(av.porNome||'Alguém');
+    switch(av.tipo){
+      case 'atribuida': return n>1?`${quem} atribuiu <b>${n} tarefas</b> a você`:`${quem} atribuiu a você`;
+      case 'backup': return `${quem} colocou você como backup`;
+      case 'prazo': return `Prazo alterado: ${av.antes?fd(av.antes):'sem prazo'} → <b>${fd(av.depois)}</b>`;
+      case 'bloqueada': return `${quem} marcou como <b>bloqueada</b>`;
+      case 'desbloqueada': return `Tarefa <b>desbloqueada</b> por ${quem}`;
+      case 'reaberta': return `${quem} <b>reabriu</b> a tarefa`;
+      default: return 'Atualização';}};
+  const ico={atribuida:'acc',backup:'acc',prazo:'warn',bloqueada:'crit',desbloqueada:'ok',reaberta:'warn'};
+  const avGr=agruparAvisos(g.avisos).slice(0,25);
+  const avIt=av=>{const lido=av.itens.every(avisoLido);const ids=av.itens.map(x=>x.id).join(',');const tit=av.itens.length>1?av.itens.slice(0,3).map(x=>esc(x.titulo)).join(' · ')+(av.itens.length>3?` · +${av.itens.length-3}`:''):esc(av.titulo);
+    return `<div class="nav-av ${lido?'lido':''}"><span class="dot ${ico[av.tipo]||'acc'}"></span><div><div class="f">${frase(av)}</div><div class="t" data-act="abrirAviso" data-id="${av.tarefaId}" data-av="${ids}">${tit}</div><div class="s">${esc(evn(av.eventoId))} · ${quandoFoi(av.ts)}</div></div>${lido?'<span></span>':`<button class="btn sm ghost" data-act="lerAviso" data-av="${ids}" title="Marcar como lido" aria-label="Marcar como lido">✓</button>`}</div>`};
+  const mudou=`<div class="ngrp" id="n-novas"><h4>O que mudou para você ${g.nNovas?`<span class="pill acc">${g.nNovas} nova(s)</span>`:''}<span class="spacer"></span>${g.nNovas?'<button class="btn sm ghost" data-act="lerTodosAvisos">Marcar tudo como lido</button>':''}</h4>
+    ${avGr.length?avGr.map(avIt).join(''):'<p class="small muted" style="margin:4px 0">Nada novo. Quando alguém atribuir uma tarefa a você, mudar um prazo ou bloquear algo seu, aparece aqui.</p>'}</div>`;
   const riscos=g.riscos.length?`<div class="ngrp"><h4>Riscos sob sua responsabilidade <span class="pill warn">${g.riscos.length}</span></h4>${g.riscos.map(k=>`<div class="nit"><span class="bar warn"></span><div><div class="t" data-act="abrirRisco" data-id="${k.id}">${esc(k.descricao)}</div><div class="s">${esc(evn(k.eventoId))} · impacto ${esc(k.impacto||'')}${String(k.mitigacao||'').trim()?'':' · sem plano B'}</div></div><span></span></div>`).join('')}</div>`:'';
   const comIt=(g.comercial||[]).length?`<div class="ngrp"><h4>Comercial: oportunidades <span class="pill warn">${g.comercial.length}</span></h4>${g.comercial.map(o=>{const x=o.proximoData?diasAte(o.proximoData):null;const q=!temProximo(o)?'sem próximo passo':x<0?`passo vencido há ${-x} dia(s)`:x===0?'passo para hoje':`esfriando: ${diasParado(o)} dias sem contato`;
     return `<div class="nit"><span class="bar ${!temProximo(o)||x<0?'crit':'warn'}"></span><div><div class="t" data-act="verOpp" data-id="${o.id}">${esc(o.empresa||'')} · ${esc(o.titulo||'')}</div><div class="s">${q}${o.proximoPasso?' · '+esc(o.proximoPasso):''}</div></div>${READONLY||!temProximo(o)?'':`<button class="btn sm" data-act="oppConcluir" data-id="${o.id}">✓</button>`}</div>`}).join('')}</div>`:'';
-  const corpo=comIt+grp('Atrasadas',g.atrasadas,'crit')+grp('Vencem em até 3 dias',g.vencendo,'warn')+grp('Bloqueadas',g.bloqueadas,'warn',t=>t.notas?' · '+esc(t.notas.slice(0,60)):'')+grp('Novas para você',g.novas,'acc')
-   +grp('Como backup — precisam de atenção',g.backup,'warn',t=>' · dono: '+esc(pnome(t.responsavelId)||'ninguém'))+(g.pagamentos.length?`<div class="ngrp"><h4>Pagamentos a fornecedores <span class="pill warn">${g.pagamentos.length}</span></h4>${g.pagamentos.map(x=>{const d=diasAte(x.dataPagamento);return `<div class="nit"><span class="bar ${d<0?'crit':'warn'}"></span><div><div class="t" data-act="abrirCusto" data-id="${x.id}">${esc(x.item)} · ${brl(custoItem(x))}</div><div class="s">${esc(evn(x.eventoId))} · ${esc(pnome(x.fornecedorId)||x.fornecedorNome||'')} · ${d<0?'vencido há '+(-d)+' dia(s)':d===0?'vence hoje':'vence em '+d+' dia(s)'} (${fd(x.dataPagamento)})</div></div><span></span></div>`}).join('')}</div>`:'')+riscos+grp('Demais tarefas abertas',g.outras,'');
-  dr.innerHTML=head+`<div class="bd"><div class="small muted">${esc(meuNome())} · ${g.minhas.length} tarefa(s) aberta(s) como responsável</div>${corpo||'<div class="empty">Nada pendente. Tudo em dia.</div>'}</div>`;
-  const vis=g.visto; g.minhas.forEach(t=>vis.add(t.id)); setVisto(vis);
-  setTimeout(()=>{const b=$('#badge');const g2=pendencias();const n=g2?g2.contador:0;b.textContent=n;b.classList.toggle('zero',!n);document.title=(n?`(${n}) `:'')+'Hub de Eventos RSTCOM'},0);
+  const pags=g.pagamentos.length?`<div class="ngrp"><h4>Pagamentos a fornecedores <span class="pill warn">${g.pagamentos.length}</span></h4>${g.pagamentos.map(x=>{const d=diasAte(x.dataPagamento);return `<div class="nit"><span class="bar ${d<0?'crit':d===0?'warn':''}"></span><div><div class="t" data-act="abrirCusto" data-id="${x.id}">${esc(x.item)} · ${brl(custoItem(x))}</div><div class="s">${esc(evn(x.eventoId))} · ${esc(pnome(x.fornecedorId)||x.fornecedorNome||'')} · ${d<0?'vencido há '+(-d)+' dia(s)':d===0?'vence hoje':'vence em '+d+' dia(s)'} (${fd(x.dataPagamento)})</div></div><span></span></div>`}).join('')}</div>`:'';
+  const resumo=`<div class="nres">
+    <button class="nk crit ${g.nAtr?'':'zero'}" data-act="irNotif" data-alvo="n-atr"><b>${g.nAtr}</b><span>Atrasadas</span></button>
+    <button class="nk warn ${g.nHoje?'':'zero'}" data-act="irNotif" data-alvo="n-hoje"><b>${g.nHoje}</b><span>Para hoje</span></button>
+    <button class="nk acc ${g.nNovas?'':'zero'}" data-act="irNotif" data-alvo="n-novas"><b>${g.nNovas}</b><span>Novas para você</span></button></div>`;
+  const fazer=grp('Atrasadas',g.atrasadas,'crit','',true,'n-atr')+grp('Para hoje',g.hoje,'warn','',true,'n-hoje');
+  const acompanhar=comIt+pags+grp('Próximos 3 dias',g.vencendo,'',null,false)+grp('Bloqueadas',g.bloqueadas,'warn',t=>t.notas?' · '+esc(t.notas.slice(0,60)):'')
+   +grp('Como backup: precisam de atenção',g.backup,'warn',t=>' · dono: '+esc(pnome(t.responsavelId)||'ninguém'))+riscos;
+  const demais=g.outras.length?`<details class="ngrp"><summary><h4 style="display:inline-flex">Demais tarefas abertas <span class="pill">${g.outras.length}</span></h4></summary>${g.outras.map(t=>item(t,'','',false)).join('')}</details>`:'';
+  const tudoEmDia=!g.nAtr&&!g.nHoje?'<p class="small" style="margin:6px 0 2px;color:var(--ok)">✓ Nada atrasado e nada para hoje.</p>':'';
+  dr.innerHTML=head+`<div class="bd">${resumo}${tudoEmDia}${fazer}${mudou}${acompanhar?`<div class="nsep">Acompanhar</div>${acompanhar}`:''}${demais}
+    <div class="small muted" style="margin-top:10px">${esc(meuNome())} · ${g.minhas.length} tarefa(s) aberta(s) como responsável</div></div>`;
 }
 
 /* ============ INICIALIZAÇÃO ============ */
@@ -2658,7 +2743,7 @@ new MutationObserver(()=>{clearTimeout(resolveNames._t);resolveNames._t=setTimeo
   await DB.collection('config').get().catch(()=>{});
   await Promise.all([lerPapeis(),lerModelos(),lerNpsCfg(),lerComCfg()]); marcarPresenca();
   /* configurações (papéis, modelos, NPS, comercial) ficam atualizadas assim que mudam ou chegam do servidor */
-  DB.collection('config').onSnapshot(()=>{Promise.all([lerPapeis(),lerModelos(),lerNpsCfg(),lerComCfg()]).then(()=>{route();schedule()})},()=>{}); iniciarPresenca(); lerBackupInfo().then(()=>render()); iniciarCarteiras();
+  DB.collection('config').onSnapshot(()=>{Promise.all([lerPapeis(),lerModelos(),lerNpsCfg(),lerComCfg()]).then(()=>{route();schedule()})},()=>{}); iniciarPresenca(); iniciarAvisos(); lerBackupInfo().then(()=>render()); iniciarCarteiras();
   const timer=setTimeout(()=>setConn('<span style="color:var(--warn)">● Dados ainda não alcançados. Verifique a conexão.</span>'),10000);
   COLLS.forEach(c=>{if(PRIV.has(c))return;
     const q=c==='atividade'?DB.collection(c).orderBy('ts','desc').limit(400):DB.collection(c);

@@ -202,9 +202,10 @@
     if (st.carregado && !st.daCache && !semCache(col)) cacheGuardar('col:' + col, linhas(st.docs));
     avisarConsultas(col, mud);
   }
-  function avisarDoc(col, id, pend) {
+  /* reg: o registro novo (null = apagado); sem reg, usa o que a coleção tem em memória */
+  function avisarDoc(col, id, pend, novo) {
     const set = DOC_OUVINTES.get(col + '/' + id); if (!set) return;
-    const st = COLS.get(col); const reg = st && st.docs.get(id);
+    const st = COLS.get(col); const reg = novo !== undefined ? (novo || undefined) : st && st.docs.get(id);
     set.forEach(fn => { try { fn(snapDoc(id, reg, pend)); } catch (e) { console.error(e); } });
   }
   function aplicarLocal(col, id, reg, pend) {
@@ -212,7 +213,7 @@
     const mud = reg ? { rows: [{ id, data: reg.data, version: reg.version }], del: [] } : { rows: [], del: [id] };
     if (st && st.carregado) { if (reg) st.docs.set(id, reg); else st.docs.delete(id); avisarCol(col, pend, mud); }
     else avisarConsultas(col, mud);
-    avisarDoc(col, id, pend);
+    avisarDoc(col, id, pend, reg || null);
   }
 
   /* Tempo real: um único canal para a tabela; cada mudança é relida do servidor
@@ -241,9 +242,9 @@
             const atual = st && st.docs.get(r.id);
             if (atual && JSON.stringify(atual.data) === JSON.stringify(r.data)) { atual.version = r.version; return; }   // só confirmou o que já está na tela
             if (st && st.carregado) st.docs.set(r.id, { data: r.data, version: r.version });
-            mud.rows.push(r); avisarDoc(col, r.id);
+            mud.rows.push(r); avisarDoc(col, r.id, false, { data: r.data, version: r.version });
           });
-          pedaco.forEach(id => { if (!achou.has(id)) { if (st && st.docs.has(id)) { st.docs.delete(id); avisarDoc(col, id); saiu = true; } mud.del.push(id); } });
+          pedaco.forEach(id => { if (!achou.has(id)) { if (st && st.docs.has(id)) { st.docs.delete(id); avisarDoc(col, id, false, null); saiu = true; } else avisarDoc(col, id, false, null); mud.del.push(id); } });
         }
         if (st && st.carregado) { if (mud.rows.length || saiu) avisarCol(col, false, mud); }
         else if (mud.rows.length || mud.del.length) avisarConsultas(col, mud);
@@ -257,7 +258,7 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, p => {
         const r = p.new && p.new.col ? p.new : p.old;
         if (!r || !r.col) return;
-        if (p.eventType === 'DELETE') { const st = COLS.get(r.col); if (st && st.docs.has(r.id)) aplicarLocal(r.col, r.id, null); else { avisarDoc(r.col, r.id); avisarConsultas(r.col, { rows: [], del: [r.id] }); } return; }
+        if (p.eventType === 'DELETE') { const st = COLS.get(r.col); if (st && st.docs.has(r.id)) aplicarLocal(r.col, r.id, null); else { avisarDoc(r.col, r.id, false, null); avisarConsultas(r.col, { rows: [], del: [r.id] }); } return; }
         agendarReler(r.col, r.id);
       })
       .subscribe(status => {
