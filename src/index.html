@@ -8,6 +8,7 @@
 <link rel="preload" href="/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{CSS}}">
+<script>try{var t=localStorage.getItem('hub-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <div class="app">
@@ -18,6 +19,7 @@
     <div class="sidefoot">
       <button class="btn pri" data-act="novoEvento" id="btnNovo">+ Novo evento</button>
       <div class="me" id="me"></div>
+      <div class="temas" role="group" aria-label="Aparência"><button data-act="tema" data-t="light" title="Tema claro">☀ Claro</button><button data-act="tema" data-t="dark" title="Tema escuro">☾ Escuro</button><button data-act="tema" data-t="auto" title="Seguir o computador">Auto</button></div>
       <div class="conn" id="conn">Conectando…</div>
       <button class="btn ghost" id="hubSair" hidden>Sair</button>
     </div>
