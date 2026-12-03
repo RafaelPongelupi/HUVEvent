@@ -129,5 +129,5 @@ Cada pessoa liga/desliga no sino do HUB; o administrador tem os botões "Enviar 
 1. **Edge Functions → Deploy a new function → Via Editor**, nome `resumo`, cole `supabase/functions/resumo/index.ts`, desligue "Verify JWT".
 2. **Edge Functions → Secrets**: `RESEND_API_KEY` (a mesma da função `lead`) e `RESUMO_SEGREDO` (texto longo qualquer).
 3. No HUB, sino → "Enviar um teste para mim" para conferir o e-mail.
-4. Rode `sql/12_resumo_diario.sql` trocando `COLE_AQUI_O_MESMO_RESUMO_SEGREDO` pelo mesmo texto do passo 2.
+4. Rode `sql/13_permissao_resumo.sql` (libera a tabela docs para a função) e `sql/12_resumo_diario.sql` trocando `COLE_AQUI_O_MESMO_RESUMO_SEGREDO` pelo mesmo texto do passo 2.
 Teste local: `node tests/teste_resumo.mjs`.
