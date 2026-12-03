@@ -510,32 +510,81 @@
      Login, convite e "esqueci minha senha"
      ------------------------------------------------------------------ */
   const CSS = `
-  #hubAuth{color-scheme:light;position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0e1a24;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#10202c;padding:16px}
-  #hubAuth .cx{width:min(400px,100%);background:#fff;border-radius:14px;padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
-  #hubAuth h1{font-size:22px;margin:0 0 4px}#hubAuth p{margin:0 0 16px;color:#4a5b68;font-size:14.5px}
-  #hubAuth label{display:block;font-size:13.5px;font-weight:600;margin:12px 0 4px}
-  #hubAuth input{width:100%;box-sizing:border-box;font-family:inherit;font-size:16px;line-height:1.4;padding:12px 14px;border:1.5px solid #9fb0bd;border-radius:8px;background:#fff;color:#10202c;-webkit-text-fill-color:#10202c}
-  #hubAuth input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fff inset}
-  #hubAuth input::placeholder{color:#7b8b97}
-  #hubAuth .pw{position:relative}#hubAuth .pw input{padding-right:52px}
-  #hubAuth .olho{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#4a5b68;display:grid;place-items:center;cursor:pointer}
-  #hubAuth .olho:hover{background:#eef2f5;color:#10202c}#hubAuth .olho svg{width:22px;height:22px}
-  #hubAuth input:focus{outline:2px solid #1f6feb;outline-offset:1px}
-  #hubAuth button{width:100%;margin-top:18px;min-height:44px;border:0;border-radius:8px;background:#1f6feb;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+  #hubAuth{color-scheme:light;position:fixed;inset:0;z-index:9999;overflow:auto;display:flex;flex-direction:column;
+    font:16px/1.55 "IBM Plex Sans","Segoe UI",system-ui,-apple-system,sans-serif;color:#111733;
+    background:radial-gradient(60% 70% at 85% 20%,rgba(24,182,230,.35),transparent 60%),radial-gradient(50% 60% at 10% 90%,rgba(67,97,238,.45),transparent 60%),linear-gradient(135deg,#070b1a 0%,#101a52 55%,#1d2b8f 100%)}
+  #hubAuth .stage{flex:1;display:grid;place-items:center;padding:32px 20px}
+  #hubAuth .moldura{position:relative;width:min(1080px,100%);display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:stretch;
+    border:1.5px solid rgba(255,255,255,.18);border-radius:44px;padding:14px;background:rgba(255,255,255,.03);backdrop-filter:blur(4px);box-shadow:0 40px 90px -40px rgba(0,0,0,.7)}
+  #hubAuth .cx{background:#fff;border-radius:32px;padding:44px 42px 36px;box-shadow:0 24px 60px -30px rgba(10,16,48,.6)}
+  #hubAuth .marca{display:flex;align-items:center;gap:10px;margin-bottom:26px}
+  #hubAuth .marca i{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#4361ee,#18b6e6);box-shadow:0 8px 20px -8px #4361ee;display:grid;place-items:center;color:#fff;font:700 15px/1 "Bricolage Grotesque",system-ui,sans-serif;font-style:normal}
+  #hubAuth .marca b{font:700 18px/1.1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.01em}
+  #hubAuth .marca span{display:block;font-size:12px;color:#5b6382;font-weight:500}
+  #hubAuth h1{font:700 26px/1.15 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+  #hubAuth p{margin:0 0 18px;color:#5b6382;font-size:14.5px}
+  #hubAuth label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px;color:#2a3150}
+  #hubAuth .fi{position:relative}
+  #hubAuth .fi>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:#7a84a6;pointer-events:none}
+  #hubAuth input{width:100%;box-sizing:border-box;font-family:inherit;font-size:16px;line-height:1.4;padding:13px 14px 13px 46px;border:1.5px solid #d6dbea;border-radius:12px;background:#fff;color:#111733;transition:border-color .15s,box-shadow .15s}
+  #hubAuth input:hover{border-color:#b9c1dc}
+  #hubAuth input:focus{outline:none;border-color:#4361ee;box-shadow:0 0 0 4px rgba(67,97,238,.15)}
+  #hubAuth input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fff inset;-webkit-text-fill-color:#111733}
+  #hubAuth input::placeholder{color:#9aa2bd}
+  #hubAuth .pw input{padding-right:52px}
+  #hubAuth .pw .olho{box-shadow:none;position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:10px;background:transparent;color:#5b6382;display:grid;place-items:center;cursor:pointer}
+  #hubAuth .pw .olho:hover{background:#eef1fb;color:#111733;filter:none}#hubAuth .pw .olho svg{width:21px;height:21px}
+  #hubAuth button{width:100%;margin-top:22px;min-height:48px;border:0;border-radius:12px;background:linear-gradient(135deg,#4361ee,#3a63f0 60%,#2f8fe8);color:#fff;font:600 16px/1 "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 12px 26px -12px #4361ee;transition:filter .15s,transform .15s}
+  #hubAuth button:hover{filter:brightness(1.06)}#hubAuth button:active{transform:translateY(1px)}
+  #hubAuth button:focus-visible{outline:3px solid #18b6e6;outline-offset:2px}
   #hubAuth button[disabled]{opacity:.6;cursor:wait}
-  #hubAuth .lk{background:none;color:#1f6feb;font-weight:500;margin-top:10px;min-height:36px;font-size:14px}
-  #hubAuth .msg{margin-top:12px;font-size:14px;min-height:20px}#hubAuth .msg.err{color:#b42318}#hubAuth .msg.ok{color:#067647}
+  #hubAuth .lk{background:none;box-shadow:none;color:#3a55e0;font-weight:500;margin-top:12px;min-height:38px;font-size:14px}
+  #hubAuth .lk:hover{text-decoration:underline;filter:none}
+  #hubAuth .msg{margin-top:10px;font-size:14px;min-height:20px;text-align:center}#hubAuth .msg.err{color:#b42318}#hubAuth .msg.ok{color:#067647}
+  #hubAuth .rest{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:18px;padding-top:16px;border-top:1px solid #eceff7;font-size:12.5px;color:#7a84a6}
+  #hubAuth .rest svg{width:15px;height:15px}
+  #hubAuth .msgp{color:#fff;padding:48px 52px 40px 60px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+  #hubAuth .msgp .tag{display:inline-flex;align-self:flex-start;gap:8px;align-items:center;font-size:12.5px;font-weight:600;letter-spacing:.02em;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);margin-bottom:22px}
+  #hubAuth .msgp .tag:before{content:'';width:8px;height:8px;border-radius:50%;background:#3fd2ff;box-shadow:0 0 12px #3fd2ff}
+  #hubAuth .msgp h2{font:700 clamp(30px,3.4vw,44px)/1.08 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.025em;margin:0 0 16px;max-width:16ch;text-wrap:balance}
+  #hubAuth .msgp h2 em{font-style:normal;background:linear-gradient(90deg,#8fd8ff,#b9c6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #hubAuth .msgp p{color:rgba(235,240,255,.82);font-size:16px;max-width:46ch;margin:0 0 28px}
+  #hubAuth .msgp ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  #hubAuth .msgp li{display:flex;gap:12px;align-items:center;font-size:14.5px;color:rgba(240,244,255,.92)}
+  #hubAuth .msgp li i{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+  #hubAuth .msgp li svg{width:18px;height:18px;color:#8fd8ff}
+  #hubAuth .orb{position:absolute;right:-80px;bottom:-120px;width:340px;height:340px;border-radius:50%;border:56px solid rgba(255,255,255,.05);pointer-events:none}
+  #hubAuth footer{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;padding:14px clamp(20px,5vw,64px) 22px;font-size:12.5px;color:rgba(220,228,255,.7)}
+  #hubAuth footer b{color:#fff;font-weight:600}
+  @media (max-width:900px){#hubAuth .moldura{grid-template-columns:1fr;border-radius:32px;max-width:480px}#hubAuth .msgp{display:none}#hubAuth .cx{padding:34px 26px 28px}}
+  @media (prefers-reduced-motion:no-preference){#hubAuth .moldura{animation:hubEntra .6s cubic-bezier(.2,.8,.2,1) both}}
+  @keyframes hubEntra{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:none}}
   #hubSair{margin-top:6px}`;
   function telaAuth(html) {
     let el = document.getElementById('hubAuth');
     if (!el) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); el = document.createElement('div'); el.id = 'hubAuth'; document.body.appendChild(el); }
-    el.innerHTML = `<div class="cx" role="dialog" aria-modal="true">${html}</div>`;
+    el.innerHTML = `<div class="stage"><div class="moldura"><div class="cx" role="dialog" aria-modal="true" aria-labelledby="hubAuthT">
+        <div class="marca"><i>H</i><div><b>${titulo}</b><span>RSTcom · BFrees</span></div></div>${html}
+        <div class="rest">${ICO.cad}Acesso restrito à equipe. Seus dados são protegidos.</div></div>
+      <section class="msgp" aria-label="Sobre o HUB"><span class="orb"></span><span class="tag">Gestão de eventos</span>
+        <h2>Do briefing ao pós&#8209;evento, <em>sem gaps.</em></h2>
+        <p>Jobs, tarefas, custos, propostas e toda a comunicação de cada evento em um só lugar, para a equipe decidir rápido e entregar com segurança.</p>
+        <ul><li><i>${ICO.graf}</i>Carteira e saúde dos jobs em tempo real</li><li><i>${ICO.sino}</i>Avisos do que é seu, todos os dias</li><li><i>${ICO.hist}</i>Histórico completo de cada job, com arquivos</li></ul></section></div></div>
+      <footer><span>© ${new Date().getFullYear()} <b>RSTcom · BFrees</b> · uso interno</span><span>Precisa de acesso? Fale com o administrador do HUB.</span></footer>`;
     const f = el.querySelector('input'); if (f) setTimeout(() => f.focus(), 30);
     return el;
   }
+  const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICO = {
+    user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'),
+    cad: svg('<rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/>'),
+    graf: svg('<path d="M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/>'),
+    sino: svg('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>'),
+    hist: svg('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/>')
+  };
   const OLHO_ABERTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const OLHO_FECHADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19C5.6 19 2 12 2 12a18.5 18.5 0 0 1 5.1-5.9"/><path d="M9.9 5.2A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>';
-  const campoSenha = (id, auto, extra) => `<div class="pw"><input id="${id}" type="password" autocomplete="${auto}" required ${extra || ''}><button type="button" class="olho" data-olho="${id}" aria-label="Mostrar senha" title="Mostrar senha">${OLHO_ABERTO}</button></div>`;
+  const campoSenha = (id, auto, extra) => `<div class="pw fi">${ICO.cad}<input id="${id}" type="password" autocomplete="${auto}" required ${extra || ''}><button type="button" class="olho" data-olho="${id}" aria-label="Mostrar senha" title="Mostrar senha">${OLHO_ABERTO}</button></div>`;
   function ligarOlhos(el) {
     el.querySelectorAll('[data-olho]').forEach(b => b.addEventListener('click', () => {
       const inp = el.querySelector('#' + b.dataset.olho); const ver = inp.type === 'password';
@@ -548,8 +597,8 @@
 
   function pedirLogin(aviso) {
     return new Promise(resolve => {
-      const el = telaAuth(`<h1>${titulo}</h1><p>Entre com o seu e-mail e senha.</p>
-        <form id="fLogin"><label for="aEmail">E-mail</label><input id="aEmail" type="email" autocomplete="username" required>
+      const el = telaAuth(`<h1 id="hubAuthT">Acesse sua conta</h1><p>Entre com o seu e-mail e senha de trabalho.</p>
+        <form id="fLogin"><label for="aEmail">E-mail</label><div class="fi">${ICO.user}<input id="aEmail" type="email" autocomplete="username" placeholder="nome@empresa.com.br" required></div>
         <label for="aSenha">Senha</label>${campoSenha('aSenha', 'current-password')}
         <button type="submit">Entrar</button></form>
         <button type="button" class="lk" id="aEsqueci">Esqueci minha senha</button>
@@ -574,7 +623,7 @@
 
   function definirSenha(tipo) {
     return new Promise(resolve => {
-      const el = telaAuth(`<h1>${tipo === 'invite' ? 'Bem-vindo(a) ao ' + titulo : 'Nova senha'}</h1>
+      const el = telaAuth(`<h1 id="hubAuthT">${tipo === 'invite' ? 'Bem-vindo(a) ao ' + titulo : 'Nova senha'}</h1>
         <p>${tipo === 'invite' ? 'Crie a sua senha para entrar.' : 'Digite a sua nova senha.'}</p>
         <form id="fSenha"><label for="sN1">Senha (mínimo 8 caracteres)</label>${campoSenha('sN1', 'new-password', 'minlength="8"')}
         <label for="sN2">Repita a senha</label>${campoSenha('sN2', 'new-password', 'minlength="8"')}
@@ -584,7 +633,7 @@
         e.preventDefault(); const a = el.querySelector('#sN1').value, b2 = el.querySelector('#sN2').value, m = el.querySelector('#sMsg');
         if (a.length < 8) { m.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
         if (a !== b2) { m.textContent = 'As duas senhas não são iguais.'; return; }
-        const bt = el.querySelector('button'); bt.disabled = true;
+        const bt = el.querySelector('button[type=submit]'); bt.disabled = true;
         const { error } = await sb.auth.updateUser({ password: a });
         bt.disabled = false;
         if (error) { m.textContent = 'Não foi possível salvar: ' + error.message; return; }
@@ -595,7 +644,7 @@
 
   function confirmarAcesso(ac) {
     return new Promise(resolve => {
-      const el = telaAuth(`<h1>${ac.tipo === 'invite' ? 'Bem-vindo(a) ao ' + titulo : titulo}</h1>
+      const el = telaAuth(`<h1 id="hubAuthT">${ac.tipo === 'invite' ? 'Bem-vindo(a) ao ' + titulo : titulo}</h1>
         <p>${ac.tipo === 'invite' ? 'Clique em Continuar para criar a sua senha.' : 'Clique em Continuar para criar uma nova senha.'}</p>
         <button type="button" id="acOk">Continuar</button><div class="msg err" id="acMsg"></div>`);
       el.querySelector('#acOk').addEventListener('click', async () => {
