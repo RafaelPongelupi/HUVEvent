@@ -320,7 +320,9 @@ function render(){
   const _html=(MODE==='carregando'||(MODE==='db'&&!VISTO.has('eventos')))?telaCarregando():'<div class="wrap">'+(UI.view==='comercial'&&verComercial()?(UI.comOpp&&S.oportunidades.get(UI.comOpp)?renderOpp(S.oportunidades.get(UI.comOpp)):renderComercial()):UI.view==='base'&&!restrito()?renderBase():UI.view==='lixeira'&&!restrito()?renderLixeira():ev?renderEvento(ev):renderPortfolio())+'</div>';
   const _igual=soDados&&_html===render._h&&$('#main').dataset.ctx===ctxTela(); render._h=_html;
   if(!_igual)$('#main').innerHTML=_html;
-  if(!_igual)restoreState(st); $('#main').dataset.ctx=ctxTela();
+  if(!_igual)restoreState(st);
+  if($('#main').dataset.ctx!==ctxTela()){const m=$('#main');m.classList.remove('entra');void m.offsetWidth;m.classList.add('entra');clearTimeout(render._ent);render._ent=setTimeout(()=>m.classList.remove('entra'),1400)}
+  $('#main').dataset.ctx=ctxTela();
   document.querySelectorAll('[data-ro]').forEach(b=>b.disabled=READONLY);
   if(!SAMPLE)document.querySelectorAll('.ai').forEach(b=>b.style.display='none');
   $('#btnNovo').disabled=READONLY; $('#btnNovo').style.display=restrito()?'none':'';
@@ -384,6 +386,31 @@ function hbars(rows,{fmt=brlK,max,seg,meta}={}){ // rows:[{l,v,tip,act,id,extra,
 function vbars(cols,fmt=brlK){const mx=Math.max(1,...cols.map(c=>c.v));
   return `<div class="vb">${cols.map(c=>`<div class="c" ${tipAttr(c.tip||c.l+': '+fmt(c.v))}>${c.v?`<b>${c.lbl??brlS(c.v)}</b>`:''}<i style="height:${c.v/mx*82}%;${c.v?'':'background:var(--line)'}"></i></div>`).join('')}</div><div class="vbx">${cols.map(c=>`<span title="${esc(c.l)}">${esc(c.l)}</span>`).join('')}</div>`}
 
+/* gráfico de área (linha suave com preenchimento); passar o mouse mostra a guia e a legenda do ponto */
+function areaChart(cols,fmt=brlK){
+  if(!cols.length)return '<p class="muted small">Sem dados.</p>';
+  const n=cols.length,mx=Math.max(1,...cols.map(c=>c.v)),W=1000,H=200,top=14;
+  const X=i=>((i+.5)/n)*W, Y=v=>H-(v/mx)*(H-top);   // cada ponto no centro da sua coluna
+  const pts=cols.map((c,i)=>[X(i),Y(c.v)]);
+  let d=`M${pts[0][0]},${pts[0][1]}`;
+  for(let i=1;i<n;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i],cx=(x0+x1)/2;d+=` C${cx},${y0} ${cx},${y1} ${x1},${y1}`}
+  const area=`${d} L${X(n-1)},${H} L${X(0)},${H} Z`;
+  return `<div class="ac"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="acg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s1)" stop-opacity=".32"/><stop offset="1" stop-color="var(--s1)" stop-opacity="0"/></linearGradient></defs>
+    ${[0.25,0.5,0.75].map(f=>`<line x1="0" x2="${W}" y1="${H-f*(H-top)}" y2="${H-f*(H-top)}" class="gl"/>`).join('')}
+    <path d="${area}" fill="url(#acg)" class="ar"/><path d="${d}" fill="none" class="ln" pathLength="1"/></svg>
+    <div class="ack">${cols.map((c,i)=>`<div class="akc" ${tipAttr(c.tip||c.l+': '+fmt(c.v))}><span class="pt" style="top:${(Y(c.v)/H)*100}%"></span>${c.v?`<b style="top:${(Y(c.v)/H)*100}%">${c.lbl??brlS(c.v)}</b>`:''}</div>`).join('')}</div></div>
+    <div class="vbx">${cols.map(c=>`<span title="${esc(c.l)}">${esc(c.l)}</span>`).join('')}</div>`;
+}
+/* cabeçalho de boas-vindas do portfólio */
+function heroPortfolio(evs,atras,crit){
+  const nome=(meuNome()||'').split(' ')[0];const h=new Date().getHours();
+  const sauda=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
+  const prox30=evs.filter(e=>{const d=diasAte(e.data);return d!==null&&d>=0&&d<=30}).length;
+  const ativos=evs.filter(e=>!['Perdido','Concluído'].includes(e.status)).length;
+  const data=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  return `<div class="hero"><div class="hi"><span class="av">${esc((nome||'?').slice(0,1).toUpperCase())}</span><div><h1>${sauda}${nome?', '+esc(nome):''}</h1><div class="sub">${esc(data.charAt(0).toUpperCase()+data.slice(1))} · visão geral da carteira</div></div></div>
+   <div class="hs"><div><b>${ativos}</b><span>jobs ativos</span></div><div><b>${prox30}</b><span>eventos nos próximos 30 dias</span></div><div class="${atras?'w':''}"><b>${atras}</b><span>tarefas atrasadas</span></div><div class="${crit?'c':''}"><b>${crit}</b><span>gaps críticos</span></div></div></div>`;
+}
 const DBICON='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>';
 const dbBtn=()=>restrito()?'':`<button class="dbbtn" data-act="abrirBase" title="Base de dados (login e senha)" aria-label="Base de dados">${DBICON}<span>Base de dados</span></button>`;
 function renderPortfolio(){
@@ -431,7 +458,7 @@ function renderPortfolio(){
   const cFase=vbars(FASES.map((f,i)=>{const xs=all.filter(x=>FI(x.e.fase)===i);return {l:['Briefing','Proposta','Contrato','Pré-prod.','Produção','Execução','Pós'][i],v:xs.length,lbl:xs.length||'',tip:`${f.nome}\n${xs.length} job(s)\nValor: ${brl(xs.reduce((s,x)=>s+x.val.v,0))}${xs.length?'\n'+xs.map(x=>'• '+x.e.nome).join('\n'):''}`}}),v=>v);
   // 4 pipeline por mês
   const meses=[];const h=new Date();h.setDate(1);for(let i=-2;i<10;i++){const d=new Date(h.getFullYear(),h.getMonth()+i,1);meses.push(d)}
-  const cMes=vbars(meses.map(m=>{const xs=all.filter(x=>{const d=pd(x.e.data);return d&&d.getFullYear()===m.getFullYear()&&d.getMonth()===m.getMonth()});const v=xs.reduce((s,x)=>s+x.val.v,0);
+  const cMes=areaChart(meses.map(m=>{const xs=all.filter(x=>{const d=pd(x.e.data);return d&&d.getFullYear()===m.getFullYear()&&d.getMonth()===m.getMonth()});const v=xs.reduce((s,x)=>s+x.val.v,0);
     return {l:m.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+(m.getMonth()===0?'/'+String(m.getFullYear()).slice(2):''),v,tip:`${m.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}\n${xs.length} evento(s) · ${brl(v)}${xs.length?'\n'+xs.map(x=>'• '+x.e.nome).join('\n'):''}`}}));
   const semData=all.filter(x=>!pd(x.e.data)).length, foraJanela=all.filter(x=>{const d=pd(x.e.data);return d&&(d<meses[0]||d>=new Date(meses[11].getFullYear(),meses[11].getMonth()+1,1))}).length;
   // 5 clientes
@@ -470,6 +497,7 @@ function renderPortfolio(){
    ${lista30.length?`<details style="margin-top:10px"><summary class="small" style="cursor:pointer">Ver os ${lista30.length} pagamento(s) vencidos e dos próximos 30 dias</summary><div class="tblwrap"><table><thead><tr><th>Data</th><th>Job</th><th>Item</th><th>Fornecedor</th><th>Responsável (fin.)</th><th class="r">Valor</th></tr></thead><tbody>${lista30.map(o=>{const e=S.eventos.get(o.x.eventoId);return `<tr class="click" data-act="abrirCusto" data-id="${o.x.id}"><td class="mono small">${fd(o.x.dataPagamento)} ${o.d<0?`<span class="pill crit">vencido ${-o.d}d</span>`:o.d<=10?`<span class="pill warn">${o.d===0?'hoje':o.d+'d'}</span>`:`<span class="muted">${o.d}d</span>`}</td><td>${esc(e?e.nome:'')}</td><td>${esc(o.x.item)}</td><td>${esc(pnome(o.x.fornecedorId)||o.x.fornecedorNome||'')}</td><td>${esc(pnome(o.x.responsavelFinId)||'—')}</td><td class="r num"><b>${brl(o.v)}</b></td></tr>`}).join('')}</tbody></table></div></details>`:'<p class="small muted" style="margin:10px 0 0">Nenhum pagamento vencido ou nos próximos 30 dias.</p>'}
   </div>`;
   return `${head}
+  ${heroPortfolio(evs,atras,crit)}
   ${pagar}
   <div class="grid g6">
    <div class="card kpi"><span class="v">${brl(total)}</span><span class="l">Valor total em carteira (${comValor.length} de ${evs.length} jobs com valor)</span></div>
@@ -503,7 +531,7 @@ function renderPortfolio(){
 }
 // tooltip
 document.addEventListener('mousemove',e=>{const t=$('#tip');const el=e.target.closest?.('[data-tip]');if(!el){t.style.display='none';return}
-  t.textContent=el.dataset.tip;t.style.display='block';const w=t.offsetWidth,h=t.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;t.style.left=x+'px';t.style.top=y+'px'});
+  if(t._src!==el.dataset.tip){t._src=el.dataset.tip;const ls=String(el.dataset.tip).split('\n');t.innerHTML=`<b>${esc(ls[0])}</b>${ls.slice(1).map(l=>`<span>${esc(l)}</span>`).join('')}`}t.style.display='flex';const w=t.offsetWidth,h=t.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;t.style.left=x+'px';t.style.top=y+'px'});
 document.addEventListener('scroll',()=>{$('#tip').style.display='none'},true);
 
 const ROBANNER=`<div class="banner"><b>Acesso somente leitura.</b> Você consegue ver o hub, mas o que criar ou editar não será salvo. Peça ao dono do hub para convidar seu e-mail como <b>Editor</b> e desativar o link público.</div>`;
