@@ -1936,7 +1936,8 @@ async function gravarPrefEmail(on){PREF_EMAIL={resumoDiario:!!on};if(!DB||!ME||S
 /* chama a função "resumo" do Supabase (só administrador): teste para si mesmo ou simulação de quem receberia */
 async function chamarResumo(modo){
   const cfg=window.HUB_CONFIG||{};const {data}=await window.HUB_SB.auth.getSession();const tk=data?.session?.access_token;
-  const r=await fetch(`${cfg.supabaseUrl}/functions/v1/resumo`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk,apikey:cfg.supabaseKey},body:JSON.stringify({modo})});
+  let r;try{r=await fetch(`${cfg.supabaseUrl}/functions/v1/resumo`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk,apikey:cfg.supabaseKey},body:JSON.stringify({modo})})}
+  catch(e){throw new Error('a função "resumo" não respondeu. Confira no Supabase se ela foi publicada com esse nome e com "Verify JWT" desligado.')}
   let j={};try{j=await r.json()}catch(e){}
   if(!r.ok)throw new Error(j.error||('erro '+r.status));return j}
 function marcarAvisosLidos(ids){const set=new Set(LEIT.lidos);ids.forEach(i=>set.add(i));gravarLeitura({lidoAte:LEIT.lidoAte,lidos:[...set]})}
