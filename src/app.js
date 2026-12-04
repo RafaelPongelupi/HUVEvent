@@ -728,7 +728,7 @@ function tabIA(ev){
 let MCB=null;
 function optsPessoas(ev,filtro){return [['','—'],...list('pessoas',ev).filter(p=>!filtro||filtro(p)).map(p=>[p.id,p.nome+(p.papel?' · '+p.papel:'')])]}
 function modal(title,fields,vals,onSave,extra,opts){
-  vals=vals||{};$('#modal').classList.toggle('larga',!!(opts&&opts.larga));
+  vals=vals||{};opts={...(opts||{})};if(fields.some(f=>f&&f.larga))opts.larga=true;$('#modal').classList.toggle('larga',!!opts.larga);
   $('#modal').innerHTML=`<div class="row"><h2>${esc(title)}</h2><span class="spacer"></span><button class="btn ghost" data-act="fechar" aria-label="Fechar">✕</button></div>
   <form class="form ${opts&&opts.larga?'f4':''}" id="mform">${fields.map(f=>{const v=vals[f.k]??f.def??'';const id='m_'+f.k;
     let inp;
@@ -2259,15 +2259,15 @@ const ETAPAS_COM_JOB=['briefing','proposta','negociacao'];
 const ORIGENS=['Indicação','Prospecção ativa','YOULEAD','Site / inbound','Cliente recorrente','Evento / feira','Parceiro','Outro'];
 const MOTIVOS=['Preço','Prazo','Concorrente','Escopo não atendido','Cliente desistiu ou cancelou o evento','Sem retorno do cliente','Verba do cliente reduzida','Outro'];
 const F_OPP=()=>[
- {k:'empresa',l:'Empresa / cliente',req:true,ac:'cliente',ph:'Digite para buscar na base'},{k:'cnpj',l:'CNPJ (opcional: busca os dados na Receita)',ph:'00.000.000/0000-00',hint:''},{k:'razaoSocial',l:'Razão social',ph:'Preenchida pela busca do CNPJ'},{k:'titulo',l:'Oportunidade',req:true,ph:'Ex.: Convenção de vendas 2027'},
+ {k:'empresa',l:'Empresa / cliente',req:true,ac:'cliente',ph:'Digite para buscar na base',larga:true,w2:true},{k:'cnpj',l:'CNPJ (opcional: busca os dados na Receita)',ph:'00.000.000/0000-00',hint:'',w2:true},{k:'razaoSocial',l:'Razão social',ph:'Preenchida pela busca do CNPJ',w2:true},{k:'titulo',l:'Oportunidade',req:true,ph:'Ex.: Convenção de vendas 2027',w2:true},
  {k:'etapa',l:'Etapa',t:'select',o:ABERTAS.map(e=>[e,ETAPA[e].nome]),def:'lead'},{k:'tipoEvento',l:'Tipo de evento',t:'select',o:[['','— escolha —'],...tiposEvento()]},
  {k:'valor',l:'Valor estimado (R$)',t:'number'},{k:'prob',l:'Probabilidade (%)',t:'number',ph:'Vazio = automática pela etapa'},
  {k:'dataEvento',l:'Data prevista do evento',t:'date'},{k:'fechamento',l:'Previsão de fechamento',t:'date'},
  {k:'origem',l:'Origem do lead',t:'select',o:['',...ORIGENS]},{k:'segmento',l:'Segmento',ph:'Ex.: farmacêutico, automotivo'},{k:'porte',l:'Porte da empresa',t:'select',o:[['','— escolha —'],['Grande','Grande (500+ funcionários)'],['Média','Média (100 a 499)'],['Pequena','Pequena (até 99)']]},{k:'cidade',l:'Cidade',ph:'Ex.: São Paulo'},{k:'uf',l:'UF',ph:'SP'},
  {k:'responsavel',l:'Responsável comercial',dl:'equipe'},{k:'proposta',l:'Nº da proposta',ph:'Quando houver'},
  {k:'_c',t:'sep',l:'Contato'},{k:'contatoNome',l:'Nome'},{k:'contatoCargo',l:'Cargo'},{k:'contatoEmail',l:'E-mail',t:'email'},{k:'contatoTel',l:'Telefone / WhatsApp'},
- {k:'_p',t:'sep',l:'Próximo passo (obrigatório)'},{k:'proximoTipo',l:'Tipo',t:'select',o:TIPOS_ATV},{k:'proximoData',l:'Data do próximo passo',t:'date',req:true},{k:'proximoPasso',l:'Próximo passo',full:true,req:true,ph:'Ex.: ligar para confirmar o recebimento da proposta'},
- {k:'concorrentes',l:'Concorrentes conhecidos'},{k:'notas',l:'Notas',t:'textarea'}];
+ {k:'_p',t:'sep',l:'Próximo passo (obrigatório)'},{k:'proximoTipo',l:'Tipo',t:'select',o:TIPOS_ATV},{k:'proximoData',l:'Data do próximo passo',t:'date',req:true},{k:'proximoPasso',l:'Próximo passo',w2:true,req:true,ph:'Ex.: ligar para confirmar o recebimento da proposta'},
+ {k:'concorrentes',l:'Concorrentes conhecidos',full:true},{k:'notas',l:'Notas',t:'textarea'}];
 const probDe=o=>o.prob!==''&&o.prob!=null&&!isNaN(+o.prob)?Math.max(0,Math.min(100,+o.prob)):(ETAPA[o.etapa]||{}).p||0;
 const valorDe=o=>+o.valor||0;
 const oppAtrasada=o=>ABERTAS.includes(o.etapa)&&(!o.proximoData||diasAte(o.proximoData)<0);
