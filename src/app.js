@@ -49,8 +49,8 @@ const MODELO={
  pos:[['Relatório final ao cliente','Atendimento'],['Pesquisa de satisfação','Atendimento'],['Fechamento financeiro (previsto x realizado)','Financeiro'],['Pagamento de fornecedores','Financeiro'],['Reunião de lições aprendidas','Produção'],['Case e depoimento do cliente','Comercial']]};
 
 /* ============ ESTADO ============ */
-const COLLS=['eventos','tarefas','registros','pessoas','orcamento','riscos','atividade','vinculos','versoes','base','planilhas','lixeira','nps','oportunidades','oppativ','propostas','aceites'];
-const DADOS_EV=['tarefas','registros','pessoas','orcamento','riscos','atividade','versoes','planilhas','nps']; // o que pertence a um job
+const COLLS=['eventos','tarefas','registros','pessoas','orcamento','riscos','atividade','vinculos','versoes','base','planilhas','lixeira','nps','oportunidades','oppativ','propostas','aceites','recebiveis'];
+const DADOS_EV=['tarefas','registros','pessoas','orcamento','riscos','atividade','versoes','planilhas','nps','recebiveis']; // o que pertence a um job
 const LIXO_DIAS=30;
 let DATAVER=0; // muda a cada alteração de dados: invalida índices e análises em cache
 class LMap extends Map{set(k,v){DATAVER++;return super.set(k,v)}delete(k){DATAVER++;return super.delete(k)}clear(){DATAVER++;return super.clear()}}
@@ -317,7 +317,7 @@ function render(){
   let ev=UI.ev&&S.eventos.get(UI.ev);
   if(soComercial()&&ev&&!jobDoVendedor(ev)){ev=null;UI.ev=null}
   if(RO_JOB){READONLY=false;RO_JOB=false} // Comercial edita os próprios jobs em qualquer status
-  const _html=(MODE==='carregando'||(MODE==='db'&&!VISTO.has('eventos')))?telaCarregando():'<div class="wrap">'+(UI.view==='comercial'&&verComercial()?(UI.comOpp&&S.oportunidades.get(UI.comOpp)?renderOpp(S.oportunidades.get(UI.comOpp)):renderComercial()):UI.view==='base'&&!restrito()?renderBase():UI.view==='lixeira'&&!restrito()?renderLixeira():ev?renderEvento(ev):renderPortfolio())+'</div>';
+  const _html=(MODE==='carregando'||(MODE==='db'&&!VISTO.has('eventos')))?telaCarregando():'<div class="wrap">'+(UI.view==='comercial'&&verComercial()?(UI.comOpp&&S.oportunidades.get(UI.comOpp)?renderOpp(S.oportunidades.get(UI.comOpp)):renderComercial()):UI.view==='financeiro'&&verFinanceiro()?renderFinanceiro():UI.view==='base'&&!restrito()?renderBase():UI.view==='lixeira'&&!restrito()?renderLixeira():ev?renderEvento(ev):renderPortfolio())+'</div>';
   const _igual=soDados&&_html===render._h&&$('#main').dataset.ctx===ctxTela(); render._h=_html;
   // animação de entrada só no 1º desenho de cada tela: se os dados chegam e a tela redesenha logo depois, nada pisca de novo
   if(!_igual&&$('#main').dataset.ctx===ctxTela()&&$('#main').classList.contains('entra')){clearTimeout(render._ent);$('#main').classList.remove('entra')}
@@ -352,7 +352,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>ajustarKpi
 function eventosOrdenados(){return list('eventos').filter(e=>!soComercial()||jobDoVendedor(e)).sort((a,b)=>(a.data||'9').localeCompare(b.data||'9'))}
 function renderNav(){
   const evs=eventosOrdenados();
-  const _h=(verComercial()?`<button class="navitem ${UI.view==='comercial'?'on':''}" data-act="goCom" title="Comercial (funil)"><span class="dot" style="background:var(--warn)"></span><span class="ini">COM</span><span><span class="t">Comercial</span><br><span class="s">Funil de oportunidades</span></span></button>`:'')+(false?'':`<button class="navitem ${!UI.ev&&UI.view!=='comercial'?'on':''}" data-act="goPort" title="Portfólio"><span class="dot" style="background:var(--accent)"></span><span class="ini">PORT</span><span><span class="t">Portfólio</span><br><span class="s">${soComercial()?'Seus jobs':'Visão de todos os eventos'}</span></span></button>`)+
+  const _h=(verComercial()?`<button class="navitem ${UI.view==='comercial'?'on':''}" data-act="goCom" title="Comercial (funil)"><span class="dot" style="background:var(--warn)"></span><span class="ini">COM</span><span><span class="t">Comercial</span><br><span class="s">Funil de oportunidades</span></span></button>`:'')+(false?'':`<button class="navitem ${!UI.ev&&!['comercial','financeiro'].includes(UI.view)?'on':''}" data-act="goPort" title="Portfólio"><span class="dot" style="background:var(--accent)"></span><span class="ini">PORT</span><span><span class="t">Portfólio</span><br><span class="s">${soComercial()?'Seus jobs':'Visão de todos os eventos'}</span></span></button>`)+(verFinanceiro()?`<button class="navitem ${UI.view==='financeiro'?'on':''}" data-act="goFin" title="Financeiro"><span class="dot" style="background:var(--ok)"></span><span class="ini">FIN</span><span><span class="t">Financeiro</span><br><span class="s">A pagar, a receber e caixa</span></span></button>`:'')+
   evs.map(e=>{const s=saude(analisar(e));const d=diasAte(e.data);return `<button class="navitem ${UI.ev===e.id?'on':''}" data-act="abrir" data-id="${e.id}" title="${esc(e.nome)}${e.cliente?' · '+esc(e.cliente):''}"><span class="dot ${sclass(s)}"></span><span class="ini">${esc(e.proposta?String(e.proposta).slice(0,7):iniciais(e.nome))}</span><span><span class="t">${esc(e.nome)}</span><br><span class="s">${e.proposta?'Nº '+esc(e.proposta)+' · ':''}${esc(e.cliente||'')} · ${FASES[FI(e.fase)].nome}${isSB(e)?' · Stand By':d!==null&&d>=0?` · D-${d}`:''}</span></span></button>`}).join('');
   if(_h!==renderNav._h){$('#nav').innerHTML=_h;renderNav._h=_h}
 }
@@ -732,6 +732,65 @@ function modalAprovacao(x){
    ${ISOWNER?`<label style="font-weight:600" for="aprovCom">Seu comentário (obrigatório para recusar)</label><textarea id="aprovCom" style="width:100%;min-height:60px;margin-top:4px">${esc(a.comentario||'')}</textarea><p class="small" id="aprovMsg" style="color:var(--crit);margin:4px 0 0"></p>
    <div class="row" style="margin-top:12px"><button class="btn ghost" style="color:var(--crit)" data-act="aprovNao" data-id="${x.id}">Recusar</button><span class="spacer"></span><button class="btn" data-act="fechar">Depois</button><button class="btn pri" data-act="aprovSim" data-id="${x.id}">Aprovar custo</button></div>`:'<div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" data-act="fechar">Fechar</button></div>'}`,true);
 }
+/* ===== a receber do cliente (parcelas) ===== */
+const F_REC=[{k:'descricao',l:'Parcela',req:true,w2:true,larga:true,ph:'Ex.: 30% no aceite'},{k:'valor',l:'Valor (R$)',t:'number',req:true},{k:'vencimento',l:'Vencimento',t:'date'},
+ {k:'status',l:'Situação',t:'select',o:['Previsto','A receber','Recebido','Cancelado']},{k:'nota',l:'Nota (NF / ND nº)'},{k:'recebidoEm',l:'Recebido em',t:'date'},{k:'obs',l:'Observações',t:'textarea'}];
+function stRec(r){if(r.status==='Recebido')return ['Recebido','ok'];if(r.status==='Cancelado')return ['Cancelado',''];const d=r.vencimento?diasAte(r.vencimento):null;if(d!==null&&d<0&&r.status!=='Previsto')return [`Atrasado ${-d}d`,'crit'];return [r.status||'A receber',r.status==='Previsto'?'':'acc']}
+function blocoReceber(ev){
+  const R=list('recebiveis',ev.id).sort((a,b)=>(a.vencimento||'9').localeCompare(b.vencimento||'9'));
+  const tot=R.filter(r=>r.status!=='Cancelado').reduce((t,r)=>t+(+r.valor||0),0),rec=R.filter(r=>r.status==='Recebido').reduce((t,r)=>t+(+r.valor||0),0),V=vendaJob(ev).v;
+  const temBase=list('aceites',ev.id).length||list('propostas',ev.id).length;
+  return `<div class="card" style="margin-bottom:14px"><div class="row" style="gap:8px;flex-wrap:wrap"><h3 style="margin:0">A receber do cliente</h3>${R.length?`<span class="small muted">recebido ${brl(rec)} de ${brl(tot)}${V&&Math.abs(tot-V)>1?` · <span style="color:var(--warn)">parcelas somam ${brl(tot)}, venda ${brl(V)}</span>`:''}</span>`:''}<span class="spacer"></span>
+   ${READONLY?'':`${!R.length&&temBase?`<button class="btn sm" data-act="recGerar" data-id="${ev.id}">Gerar parcelas da proposta</button>`:''}<button class="btn sm pri" data-act="recNovo" data-id="${ev.id}">+ Parcela</button>`}</div>
+   ${R.length?`<div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>Vencimento</th><th>Parcela</th><th class="r">Valor</th><th>Nota</th><th>Situação</th><th></th></tr></thead><tbody>${R.map(r=>{const [t,c]=stRec(r);return `<tr class="click" data-act="recEdit" data-id="${r.id}"><td class="nowrap">${r.vencimento?fd(r.vencimento):'<span class="muted">sem data</span>'}</td><td>${esc(r.descricao||'')}</td><td class="r num">${brl(+r.valor||0)}</td><td class="small">${esc(r.nota||'')}</td><td><span class="pill ${c}">${t}</span></td><td class="r">${r.status!=='Recebido'&&r.status!=='Cancelado'&&!READONLY?`<button class="btn sm" data-act="recRecebido" data-id="${r.id}">Recebido</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`
+   :`<p class="small muted" style="margin:6px 0 0">${temBase?'Gere as parcelas a partir das condições de pagamento da proposta, ou lance manualmente.':'Lance as parcelas combinadas com o cliente (ou gere a partir da proposta, depois de enviá-la para aceite).'}</p>`}</div>`}
+async function gerarParcelas(ev){
+  const ac=list('aceites',ev.id).sort((a,b)=>(b.em||0)-(a.em||0))[0],pr=ac?ac.proposta:list('propostas',ev.id).filter(p=>p.status!=='substituida').sort((a,b)=>(b.versao||0)-(a.versao||0))[0];
+  if(!pr){toast('Nenhuma proposta enviada para este job.');return}
+  const tot=+(pr.resumo&&pr.resumo.tot)||0,base=ac?new Date(ac.em):new Date(),dEv=pd(ev.data);
+  const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,mais=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+  const ls=(pr.pagamento||[]).map(l=>{const m=String(l).match(/(\d+(?:[.,]\d+)?)\s*%/);if(!m)return null;const pct=+m[1].replace(',','.')/100,t=norm(l),n=+(t.match(/(\d+)\s*\(?\w*\)?\s*dias?/)||[])[1]||0;
+    let venc='';if(/aceite|aprova|assinatura|contrat/.test(t))venc=iso(base);else if(dEv&&/antes/.test(t))venc=iso(mais(dEv,-n));else if(dEv&&/apos|depois/.test(t))venc=iso(mais(dEv,n));else if(dEv&&/evento/.test(t))venc=iso(dEv);
+    return {descricao:String(l).trim(),valor:r2(tot*pct),vencimento:venc,status:ac?'A receber':'Previsto'}}).filter(Boolean);
+  if(!ls.length){toast('As condições de pagamento da proposta não têm percentuais (ex.: "50% no aceite"). Lance as parcelas manualmente.',8000);return}
+  const ok=await confirmar('Gerar parcelas',`<p>${ac?'Da proposta aceita':'Da última proposta enviada (ainda sem aceite)'}: total ${brl(tot)}.</p><table style="font-size:13px">${ls.map(x=>`<tr><td>${esc(x.descricao)}</td><td class="r num">${brl(x.valor)}</td><td>${x.vencimento?fd(x.vencimento):'<span class="muted">sem data</span>'}</td></tr>`).join('')}</table><p class="small muted">Depois você ajusta datas e valores em cada parcela.</p>`,'Gerar parcelas');
+  if(!ok)return;for(const x of ls)await save('recebiveis',{...x,eventoId:ev.id},null);log(ev.id,`${ls.length} parcela(s) a receber geradas da proposta ${pr.numero||''}`);toast('Parcelas geradas.');render()}
+/* ===== Financeiro geral (menu): a pagar, a receber e fluxo de caixa de todos os jobs ===== */
+function renderFinanceiro(){
+  const jobsOk=new Set(list('eventos').filter(e=>stEv(e)!=='Perdido'&&(!soComercial()||jobDoVendedor(e))).map(e=>e.id));
+  const evn=id=>(S.eventos.get(id)||{}).nome||'';
+  const pagar=list('orcamento').filter(x=>jobsOk.has(x.eventoId)&&x.pagamento!=='Pago').map(x=>({x,v:custoItem(x),d:x.dataPagamento||''}));
+  const receber=list('recebiveis').filter(r=>jobsOk.has(r.eventoId)&&!['Recebido','Cancelado'].includes(r.status)).map(r=>({r,v:+r.valor||0,d:r.vencimento||''}));
+  const dd=d=>d?diasAte(d):null,soma=a=>a.reduce((t,y)=>t+y.v,0);
+  const atr=pagar.filter(y=>dd(y.d)!==null&&dd(y.d)<0),sem=pagar.filter(y=>{const n=dd(y.d);return n!==null&&n>=0&&n<=7}),m30=pagar.filter(y=>{const n=dd(y.d);return n!==null&&n>=0&&n<=30});
+  const r30=receber.filter(y=>{const n=dd(y.d);return n!==null&&n<=30}),ratr=receber.filter(y=>dd(y.d)!==null&&dd(y.d)<0&&y.r.status!=='Previsto');
+  const tab=UI.finTab||'pagar',f=UI.finF||{};
+  const kpi=(v,l,c)=>`<div class="card kpi ${c||''}"><span class="v">${v}</span><span class="l">${l}</span></div>`;
+  const filtroJob=`<select id="finJob" style="max-width:240px"><option value="">Todos os jobs</option>${[...jobsOk].map(id=>`<option value="${esc(id)}" ${f.job===id?'selected':''}>${esc(evn(id))}</option>`).join('')}</select>`;
+  let corpo='';
+  if(tab==='pagar'){const L=pagar.filter(y=>!f.job||y.x.eventoId===f.job).sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'));
+    corpo=`<div class="card"><div class="row" style="margin-bottom:8px;gap:8px"><b>Contas a pagar</b><span class="small muted">${L.length} pagamento(s) · ${brl(soma(L))}</span><span class="spacer"></span>${filtroJob}</div>
+    ${L.length?`<div class="tblwrap"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Item</th><th>Job</th><th class="r">Valor</th><th>Forma</th><th>Situação</th><th></th></tr></thead><tbody>${L.map(({x,v,d})=>{const n=dd(d),ap=stAprov(x);
+      return `<tr><td class="nowrap" style="${n!==null&&n<0?'color:var(--crit)':''}">${d?fd(d)+(n<0?` · ${-n}d atrasado`:n===0?' · hoje':''):'<span class="muted">sem data</span>'}</td><td>${esc(pnome(x.fornecedorId)||x.fornecedorNome||'—')}</td><td class="click" data-act="abrirCusto" data-id="${x.id}">${esc(x.item)}</td><td class="small">${esc(evn(x.eventoId))}</td><td class="r num">${brl(v)}</td><td class="small">${esc(x.formaPagamento||'')}</td>
+      <td>${ap&&ap[0]!=='Aprovado'?`<span class="pill ${ap[1]}">${ap[0]}</span>`:n!==null&&n<0?'<span class="pill crit">Atrasado</span>':`<span class="pill ${x.pagamento==='Agendado'?'acc':'warn'}">${esc(x.pagamento||'Pendente')}</span>`}</td>
+      <td class="r">${READONLY?'':`<button class="btn sm" data-act="custoPago" data-id="${x.id}" ${ap&&ap[0]!=='Aprovado'?'disabled title="Aguardando aprovação"':''}>Marcar pago</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Nada a pagar.</div>'}</div>`}
+  else if(tab==='receber'){const L=receber.filter(y=>!f.job||y.r.eventoId===f.job).sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'));
+    corpo=`<div class="card"><div class="row" style="margin-bottom:8px;gap:8px"><b>A receber (parcelas dos clientes)</b><span class="small muted">${L.length} parcela(s) · ${brl(soma(L))}</span><span class="spacer"></span>${filtroJob}</div>
+    ${L.length?`<div class="tblwrap"><table><thead><tr><th>Vencimento</th><th>Cliente</th><th>Parcela</th><th>Job</th><th class="r">Valor</th><th>Nota</th><th>Situação</th><th></th></tr></thead><tbody>${L.map(({r,v,d})=>{const [t,c]=stRec(r),e=S.eventos.get(r.eventoId)||{};
+      return `<tr><td class="nowrap">${d?fd(d):'<span class="muted">sem data</span>'}</td><td>${esc(e.cliente||'')}</td><td class="click" data-act="recEdit" data-id="${r.id}">${esc(r.descricao||'')}</td><td class="small">${esc(e.nome||'')}</td><td class="r num">${brl(v)}</td><td class="small">${esc(r.nota||'')}</td><td><span class="pill ${c}">${t}</span></td><td class="r">${READONLY?'':`<button class="btn sm" data-act="recRecebido" data-id="${r.id}">Recebido</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma parcela a receber. As parcelas são lançadas na aba Financeiro de cada job.</div>'}</div>`}
+  else{const seg=new Date();seg.setHours(0,0,0,0);seg.setDate(seg.getDate()-((seg.getDay()+6)%7));
+    const sems=[...Array(8)].map((_,i)=>{const a=new Date(seg);a.setDate(a.getDate()+7*i);const b=new Date(a);b.setDate(b.getDate()+6);return {a,b}});
+    const naSem=(d,w,i)=>{const x=pd(d);if(!x)return false;return i===0?x<=w.b:x>=w.a&&x<=w.b};
+    let acc=0;const L=sems.map((w,i)=>{const sai=soma(pagar.filter(y=>naSem(y.d,w,i))),ent=soma(receber.filter(y=>naSem(y.d,w,i)));acc+=ent-sai;return {w,sai,ent,saldo:ent-sai,acc}});
+    const mx=Math.max(1,...L.map(x=>Math.max(x.sai,x.ent)));const dm=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+    corpo=`<div class="card"><div class="row" style="margin-bottom:8px"><b>Fluxo de caixa · próximas 8 semanas</b><span class="spacer"></span><span class="leg2"><i style="background:var(--ok)"></i>Entradas</span><span class="leg2"><i style="background:var(--crit)"></i>Saídas</span></div>
+     <div class="fluxo">${L.map(x=>`<div class="fc" ${tipAttr(`Semana de ${dm(x.w.a)} a ${dm(x.w.b)} · entradas ${brl(x.ent)} · saídas ${brl(x.sai)} · saldo ${brl(x.saldo)}`)}><div class="fb"><i class="e" style="height:${x.ent/mx*100}%"></i><i class="s" style="height:${x.sai/mx*100}%"></i></div><span>${dm(x.w.a)}</span></div>`).join('')}</div>
+     <div class="tblwrap" style="margin-top:12px"><table><thead><tr><th>Semana</th><th class="r">Entradas</th><th class="r">Saídas</th><th class="r">Saldo da semana</th><th class="r">Acumulado</th></tr></thead><tbody>${L.map((x,i)=>`<tr><td class="nowrap">${i===0?'Atrasados + ':''}${dm(x.w.a)} a ${dm(x.w.b)}</td><td class="r num" style="color:var(--ok)">${brl(x.ent)}</td><td class="r num" style="color:var(--crit)">${brl(x.sai)}</td><td class="r num">${brl(x.saldo)}</td><td class="r num" style="${x.acc<0?'color:var(--crit)':''}"><b>${brl(x.acc)}</b></td></tr>`).join('')}</tbody></table></div>
+     <p class="small muted" style="margin:8px 0 0">Entradas: parcelas a receber dos clientes. Saídas: custos com fornecedores não pagos, pela data de pagamento combinada. A primeira semana inclui o que está atrasado. Sem data não entra: ${pagar.filter(y=>!y.d).length} pagamento(s) e ${receber.filter(y=>!y.d).length} parcela(s).</p></div>`}
+  return `<div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px"><h1 style="margin:0">Financeiro</h1><span class="spacer"></span><div class="tbar"><button class="btn sm ${tab==='pagar'?'pri':''}" data-act="finTab" data-id="pagar">A pagar</button><button class="btn sm ${tab==='receber'?'pri':''}" data-act="finTab" data-id="receber">A receber</button><button class="btn sm ${tab==='fluxo'?'pri':''}" data-act="finTab" data-id="fluxo">Fluxo de caixa</button></div></div>
+   <div class="grid g4" style="margin-bottom:14px">${kpi(brl(soma(atr)),`A pagar atrasado · ${atr.length} pagamento(s)`,atr.length?'crit':'')}${kpi(brl(soma(sem)),`A pagar nos próximos 7 dias · ${sem.length}`)}${kpi(brl(soma(m30)),`A pagar em 30 dias · ${m30.length}`)}${kpi(brl(soma(r30)),`A receber em 30 dias${ratr.length?` · <b style="color:var(--crit)">${ratr.length} atrasada(s)</b>`:''} · saldo ${brl(soma(r30)-soma(m30)-soma(atr))}`,'ok')}</div>${corpo}`;
+}
+document.addEventListener('change',e=>{if(e.target.id==='finJob'){UI.finF={...(UI.finF||{}),job:e.target.value};render()}});
 function tabFinanceiro(ev){
   const O=list('orcamento',ev.id).sort((a,b)=>(a.dataPagamento||'9').localeCompare(b.dataPagamento||'9'));
   const V=vendaJob(ev), custo=O.reduce((t,x)=>t+custoItem(x),0), mg=V.v&&custo?(V.v-custo)/V.v*100:null;
@@ -744,7 +803,7 @@ function tabFinanceiro(ev){
   const docs=x=>[...(x.anexos||[]).map((a,i)=>`<span class="row" style="gap:2px;display:inline-flex">${a.fid?`<button class="btn sm ghost" style="color:var(--accent);padding:0" data-act="abrirArq" data-id="${esc(a.fid)}" title="${esc(a.nome)}">📎 ${esc(a.nome.length>22?a.nome.slice(0,20)+'…':a.nome)}</button>`:`<button class="btn sm ghost" style="color:var(--accent);padding:0" data-act="abrirAsset" data-id="${esc(x.id)}" data-i="${i}" title="${esc(a.nome)}">📎 ${esc(a.nome.length>22?a.nome.slice(0,20)+'…':a.nome)}</button>`}<button class="btn sm" style="padding:2px 7px;margin-left:4px" data-act="baixarAnexo" data-id="${x.id}" data-i="${i}" title="Baixar ${esc(a.nome)}" aria-label="Baixar ${esc(a.nome)}">⬇ Baixar</button>${READONLY?'':`<button class="btn sm ghost" data-act="delAnexo" data-id="${x.id}" data-i="${i}" title="Remover anexo" aria-label="Remover anexo">✕</button>`}</span>`),...(x.link?[`<a href="${esc(x.link)}" target="_blank" rel="noopener">🔗 link</a>`]:[])].join('<br>')||'<span style="color:var(--warn)">sem documento</span>';
   const st=x=>{const ap=stAprov(x);if(ap)return `<span class="pill ${ap[1]}" ${ap[0]!=='Aprovado'&&ISOWNER?`data-act="custoAprovar" data-id="${x.id}" style="cursor:pointer" title="Analisar"`:''}>${ap[0]}</span>`+(x.pagamento==='Pago'?' <span class="pill ok">Pago</span>':'');return stPag(x)};
   const stPag=x=>{if(x.pagamento==='Pago')return '<span class="pill ok">Pago</span>';const d=x.dataPagamento?diasAte(x.dataPagamento):null;if(d!==null&&d<0)return `<span class="pill crit">Vencido há ${-d}d</span>`;if(d!==null&&d<=7)return `<span class="pill warn">${d===0?'Vence hoje':'Vence em '+d+'d'}</span>`;return `<span class="pill">${esc(x.pagamento||'Pendente')}</span>`};
-  return `${blocoMargem(ev)}
+  return `${blocoMargem(ev)}${blocoReceber(ev)}
   <div class="row" style="margin-top:8px"><h2 style="margin:0">Custos com fornecedores</h2><span class="spacer"></span><button class="btn pri" data-act="novoOrc" data-ro>+ Custo de fornecedor</button></div>
   <p class="small muted" style="margin:0">Lance aqui o valor fechado com cada fornecedor, a data de pagamento combinada, o responsável no financeiro e o contrato ou proposta recebida.</p>
   <div class="grid g2">
@@ -924,6 +983,14 @@ document.addEventListener('click',async e=>{
   switch(a){
   case 'menu': $('#side').classList.toggle('open');break;
   case 'sideMini': if(innerWidth<=860){$('#side').classList.remove('open');break} sideMini(!document.body.classList.contains('mini'),true);break;
+  case 'goFin': if(!verFinanceiro())break;fechar();UI.view='financeiro';UI.ev=null;location.hash='financeiro';$('#drawer').classList.remove('on');$('#side').classList.remove('open');render();break;
+  case 'finTab': UI.finTab=id;render();break;
+  case 'custoPago': {const x=S.orcamento.get(id);if(!x||READONLY)break;const ap=(x.aprovacao||{}).status;if(ap==='pendente'||ap==='recusado'){toast(ap==='pendente'?'Este custo aguarda aprovação de um administrador.':'Este custo foi recusado: não pode ser pago.');break}
+    await save('orcamento',{...x,pagamento:'Pago',pagoEm:isoHoje()},`Pagamento feito: ${x.item} (${brl(custoItem(x))})`);toast('Marcado como pago.');break}
+  case 'recNovo': {const e=S.eventos.get(id);if(e)modal('Parcela a receber do cliente',F_REC,{status:'A receber'},v=>save('recebiveis',{...v,valor:+v.valor||0,eventoId:e.id},`Parcela a receber: ${v.descricao} (${brl(+v.valor||0)})`));break}
+  case 'recEdit': {const r=S.recebiveis.get(id);if(r)modal('Parcela a receber do cliente',F_REC,r,v=>save('recebiveis',{...r,...v,valor:+v.valor||0,...(v.status==='Recebido'&&!r.recebidoEm&&!v.recebidoEm?{recebidoEm:isoHoje()}:{})},`Parcela atualizada: ${v.descricao}`),delBtn('recebiveis',id));break}
+  case 'recRecebido': {const r=S.recebiveis.get(id);if(r&&!READONLY){await save('recebiveis',{...r,status:'Recebido',recebidoEm:isoHoje()},`Recebido do cliente: ${r.descricao} (${brl(+r.valor||0)})`);toast('Marcado como recebido.')}break}
+  case 'recGerar': {const e=S.eventos.get(id);if(e)await gerarParcelas(e);break}
   case 'goPort': UI.view=null;UI.ev=null;location.hash='portfolio';$('#side').classList.remove('open');render();break;
   case 'abrir': UI.view=null;UI.ev=id;UI.tab=restrito()?'briefing':'visao';location.hash='ev-'+id;$('#side').classList.remove('open');render();$('main').scrollTop=0;break;
   case 'irGap': UI.ev=id;UI.tab=el.dataset.tab;location.hash='ev-'+id;render();break;
@@ -2568,6 +2635,7 @@ const oppAtrasada=o=>ABERTAS.includes(o.etapa)&&(!o.proximoData||diasAte(o.proxi
 function papel(){if(SIM)return SIM.papel;if(MODE!=='db'||souRafael())return 'completo';if(ME&&(PAPEIS.restritosIds||[]).includes(ME))return 'parceiro';return (ME&&(PAPEIS.papeis||{})[ME])||'completo'}
 const verComercial=()=>MODE!=='db'||souRafael()||papel()==='comercial'; // só Comercial (definido em Acessos) e o administrador
 const soComercial=()=>papel()==='comercial';
+const verFinanceiro=()=>MODE!=='db'||souRafael()||(!restrito()&&!soComercial());
 function oppsFiltradas(){const f=UI.comF||{};let os=list('oportunidades');
   if(f.resp)os=os.filter(o=>norm(o.responsavel||'')===norm(f.resp));
   if(f.origem)os=os.filter(o=>o.origem===f.origem);
@@ -3303,7 +3371,7 @@ async function baixarBackup(){
   catch(e){const c=e?.code||'';if(msg)msg.textContent=['cancelled','aborted'].includes(c)?'Download cancelado.':c==='declined'?'O download foi recusado. Clique em Baixar arquivo e confirme.':`Não foi possível baixar (${c||e?.message||'erro'}).`;return}
   BKINFO={ultimo:Date.now(),por:MYEMAIL||ME||'',arquivo:BKPRONTO.nome};if(DB){try{await DB.collection('config').doc('backup').set(BKINFO)}catch(e){}}
   fechar();toast(`Backup salvo: ${BKPRONTO.nome}`);BKPRONTO=null;render()}
-function route(){const h=location.hash.slice(1);if(h==='comercial'&&verComercial()){UI.view='comercial';UI.ev=null;UI.comOpp=null;return}if(h.startsWith('opp-')&&verComercial()){UI.view='comercial';UI.ev=null;UI.comOpp=h.slice(4);return}if(!restrito()&&h==='base'){UI.view='base';return}if(!restrito()&&h==='lixeira'){UI.view='lixeira';return}UI.view=null;if(h.startsWith('ev-')&&S.eventos.has(h.slice(3))){UI.ev=h.slice(3)}else if(h==='portfolio'||!h){UI.ev=null;if(!h&&soComercial())UI.view='comercial'}}
+function route(){const h=location.hash.slice(1);if(h==='comercial'&&verComercial()){UI.view='comercial';UI.ev=null;UI.comOpp=null;return}if(h.startsWith('opp-')&&verComercial()){UI.view='comercial';UI.ev=null;UI.comOpp=h.slice(4);return}if(!restrito()&&h==='base'){UI.view='base';return}if(h==='financeiro'&&verFinanceiro()){UI.view='financeiro';UI.ev=null;return}if(!restrito()&&h==='lixeira'){UI.view='lixeira';return}UI.view=null;if(h.startsWith('ev-')&&S.eventos.has(h.slice(3))){UI.ev=h.slice(3)}else if(h==='portfolio'||!h){UI.ev=null;if(!h&&soComercial())UI.view='comercial'}}
 window.addEventListener('hashchange',()=>{route();render()});
 function setConn(t){$('#conn').innerHTML=t}
 async function resolveNames(){
