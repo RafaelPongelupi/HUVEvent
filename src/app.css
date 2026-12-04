@@ -562,3 +562,5 @@ aside .navlist::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,
 .vb.prevb .c .pilha i.pd{background:color-mix(in srgb,var(--s1) 30%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--s1) 45%,transparent)}
 .prev .leg i.pd{background:color-mix(in srgb,var(--s1) 30%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--s1) 45%,transparent)}
 main.entra .vb.prevb .pilha{animation:cresceY .9s cubic-bezier(.2,.8,.2,1) both;transform-origin:bottom}
+@media (min-width:760px){.cliform .fld.largo2{grid-column:span 2}}
+.cliform .cnpjrow .cnpjbtn{padding:0 14px}
