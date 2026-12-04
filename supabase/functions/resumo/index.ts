@@ -102,7 +102,7 @@ async function montar(): Promise<Resumo[]> {
       if (d < 0) r.atr.push({ titulo: `Comercial: ${nomeO}`, sub: `${o.proximoPasso} · passo vencido desde ${fd(o.proximoData)}` });
       else if (d === 0) r.hoje.push({ titulo: `Comercial: ${nomeO}`, sub: `${o.proximoPasso} · para hoje` });
     }
-    const frase: Record<string, string> = { atribuida: "atribuiu a você", backup: "colocou você como backup", prazo: "mudou o prazo", bloqueada: "marcou como bloqueada", desbloqueada: "desbloqueou", reaberta: "reabriu" };
+    const frase: Record<string, string> = { atribuida: "atribuiu a você", backup: "colocou você como backup", prazo: "mudou o prazo", bloqueada: "marcou como bloqueada", desbloqueada: "desbloqueou", reaberta: "reabriu", marcado: "marcou você" };
     for (const a of avisos.filter((a) => ids.has(a.para) && a.porId !== p.legacy_id && a.ts > lidoAte && !lidos.has(a.id)).sort((a, b) => b.ts - a.ts)) {
       const extra = a.tipo === "prazo" && a.depois ? `: novo prazo ${fd(a.depois)}` : "";
       r.novas.push({ titulo: a.titulo, sub: `${a.porNome || "Alguém"} ${frase[a.tipo] ?? "atualizou"}${extra} · ${evn(a.eventoId)}` });

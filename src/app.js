@@ -626,7 +626,7 @@ function tabBriefing(ev){
 }
 
 function tarefaCard(t){const d=t.prazo?diasAte(t.prazo):null;const late=d!==null&&d<0&&t.status!=='Concluída';
-  return `<div class="tcard ${late?'late':t.prioridade==='Alta'?'alta':''}" data-act="editTarefa" data-id="${t.id}" tabindex="0"><div class="t">${esc(t.titulo)}</div><div class="f"><span class="pill">${FASES[FI(t.fase)].nome}</span>${t.area?`<span class="pill">${esc(t.area)}</span>`:''}${t.prioridade==='Alta'?'<span class="pill warn">Alta</span>':''}${t.obrigatoria?'<span class="pill" title="Tarefa obrigatória do modelo">obrigatória</span>':''}</div><div class="f"><span>${t.responsavelId?esc(pnome(t.responsavelId)):'<b style="color:var(--crit)">sem dono</b>'}${t.backupId?' · bk: '+esc(pnome(t.backupId)):''}</span><span class="spacer"></span><span class="mono" style="${late?'color:var(--crit)':''}">${t.prazo?fd(t.prazo):'sem prazo'}</span></div></div>`}
+  return `<div class="tcard ${late?'late':t.prioridade==='Alta'?'alta':''}" data-act="editTarefa" data-id="${t.id}" tabindex="0"><div class="t">${esc(t.titulo)}</div><div class="f"><span class="pill">${FASES[FI(t.fase)].nome}</span>${t.area?`<span class="pill">${esc(t.area)}</span>`:''}${t.prioridade==='Alta'?'<span class="pill warn">Alta</span>':''}${t.obrigatoria?'<span class="pill" title="Tarefa obrigatória do modelo">obrigatória</span>':''}</div><div class="f"><span>${t.responsavelId?esc(pnome(t.responsavelId)):'<b style="color:var(--crit)">sem dono</b>'}${t.backupId?' · bk: '+esc(pnome(t.backupId)):''}</span><span class="spacer"></span><span class="mono" style="${late?'color:var(--crit)':''}">${t.prazo?fd(t.prazo):'sem prazo'}</span></div>${criadoInfo(t)?`<div class="cria">${criadoInfo(t)}${(t.avisar||[]).length?` · ${t.avisar.length} acompanhando`:''}</div>`:''}</div>`}
 function tabTarefas(ev){
   let T=list('tarefas',ev.id);
   const f=UI.fTar; if(f==='fase')T=T.filter(t=>t.fase===ev.fase); else if(f==='minhas'){const ids=minhasPessoas();T=T.filter(t=>ids.has(t.responsavelId)||ids.has(t.backupId))} else if(f==='atencao')T=T.filter(t=>t.status!=='Concluída'&&(!t.responsavelId||!t.prazo||(t.prazo&&diasAte(t.prazo)<0)||t.status==='Bloqueada'));
@@ -645,13 +645,14 @@ function tabRegistros(ev){
   return `<div class="row"><button class="btn pri" data-act="novoReg" data-ro>+ Registro</button><button class="btn" data-act="novoReg" data-tipo="Reunião" data-ro>+ Ata de reunião</button><button class="btn" data-act="novoReg" data-tipo="E-mail" data-ro>+ E-mail / mensagem</button><button class="btn" data-act="novoReg" data-tipo="Contrato" data-ro>+ Contrato</button><span class="spacer"></span>
    <select id="fReg" data-chg="fReg" class="btn"><option value="todos">Todos os tipos</option>${TIPOS_REG.map(t=>`<option ${UI.fReg===t?'selected':''}>${t}</option>`).join('')}</select></div>
   <p class="small muted" style="margin:0">Centralize aqui reuniões, e-mails, mensagens, contratos, propostas, relatórios e links de planilhas. Quem entrar no projeto amanhã encontra o histórico completo.</p>
-  <div class="card">${R.length?R.map(r=>`<div class="rec"><div><span class="pill acc">${esc(r.tipo)}</span><div class="mono small muted" style="margin-top:4px">${fd(r.data)}</div></div>
+  <div class="card">${R.length?R.map(r=>`<div class="rec" data-rid="${esc(r.id)}"><div><span class="pill acc">${esc(r.tipo)}</span><div class="mono small muted" style="margin-top:4px">${fd(r.data)}</div></div>
    <div><div style="font-weight:600">${esc(r.titulo)} ${r.tipo==='Contrato'?`<span class="pill ${r.statusContrato==='Assinado'?'ok':'warn'}">${esc(r.statusContrato||'Rascunho')}</span> <span class="pill">${esc(r.parte||'Cliente')}</span>`:''}${r.acaoPendente==='Sim'?' <span class="pill warn">ação pendente</span>':''}</div>
    ${r.participantes||r.origem?`<div class="small muted">${r.origem?`<span class="pill ${r.origem==='Cliente'?'warn':''}">${esc(r.origem==='Cliente'?'Pedido/fala do cliente':r.origem)}</span> `:''}${r.participantes?'Participantes: '+esc(r.participantes):''}</div>`:''}
    ${r.conteudo?`<div class="body">${esc(r.conteudo)}</div>`:''}
    ${r.decisoes?`<div class="small"><b>Decisões:</b> ${esc(r.decisoes)}</div>`:''}
    ${r.proximosPassos?`<div class="small"><b>Próximos passos:</b> ${esc(r.proximosPassos)}</div>`:(r.tipo==='Reunião'?'<div class="small" style="color:var(--warn)">Sem próximos passos registrados</div>':'')}
    ${r.link?`<div class="small"><a href="${esc(r.link)}" target="_blank" rel="noopener">Abrir documento</a></div>`:''}
+   ${(r.avisar||[]).length?`<div class="small muted">🔔 Avisados: ${r.avisar.map(pnome).filter(Boolean).map(esc).join(', ')}</div>`:''}
    ${(r.anexos||[]).length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${r.anexos.map((a,i)=>`<span class="row" style="gap:2px;display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px 4px"><button class="btn sm ghost" style="color:var(--accent);padding:0 4px" data-act="abrirArq" data-id="${esc(a.fid)}" title="Abrir ${esc(a.nome)}">📎 ${esc(a.nome.length>32?a.nome.slice(0,30)+'…':a.nome)}</button><button class="btn sm ghost" style="padding:0 6px" data-act="regBaixar" data-id="${r.id}" data-i="${i}" title="Baixar ${esc(a.nome)}" aria-label="Baixar ${esc(a.nome)}">⬇</button>${READONLY?'':`<button class="btn sm ghost" style="padding:0 6px" data-act="regDelAnexo" data-id="${r.id}" data-i="${i}" title="Remover arquivo" aria-label="Remover ${esc(a.nome)}" data-ro>✕</button>`}</span>`).join('')}</div>`:''}</div>
    <div class="row" style="align-items:flex-start"><button class="btn sm ai" data-act="acoesIA" data-id="${r.id}" data-ro>Extrair ações</button><button class="btn sm" data-act="editReg" data-id="${r.id}" data-ro>Editar</button></div></div>`).join(''):'<div class="empty">Nenhum registro. Comece pela ata da reunião de briefing.</div>'}</div>`;
 }
@@ -727,13 +728,14 @@ function tabIA(ev){
 let MCB=null;
 function optsPessoas(ev,filtro){return [['','—'],...list('pessoas',ev).filter(p=>!filtro||filtro(p)).map(p=>[p.id,p.nome+(p.papel?' · '+p.papel:'')])]}
 function modal(title,fields,vals,onSave,extra){
-  vals=vals||{};
+  vals=vals||{};$('#modal').classList.remove('larga');
   $('#modal').innerHTML=`<div class="row"><h2>${esc(title)}</h2><span class="spacer"></span><button class="btn ghost" data-act="fechar" aria-label="Fechar">✕</button></div>
   <form class="form" id="mform">${fields.map(f=>{const v=vals[f.k]??f.def??'';const id='m_'+f.k;
     let inp;
     if(f.t==='select')inp=`<select id="${id}" name="${f.k}" ${f.req?'required':''}>${f.o.map(o=>{const [ov,ol]=Array.isArray(o)?o:[o,o];return `<option value="${esc(ov)}" ${String(v)===String(ov)?'selected':''}>${esc(ol)}</option>`}).join('')}</select>`;
     else if(f.t==='file')inp=`<input id="${id}" name="${f.k}" type="file" accept="${f.accept||'.pdf,image/*,.doc,.docx,.xls,.xlsx'}" ${f.multiple?'multiple':''}>${(vals.anexos||[]).length?`<div class="small muted">Já anexado: ${vals.anexos.map(a=>esc(a.nome)).join(', ')}. ${f.multiple?'Os arquivos novos são adicionados à lista.':'Um novo arquivo é adicionado à lista.'}</div>`:f.multiple?'<div class="small muted">Pode escolher vários arquivos de uma vez (até 50 MB cada).</div>':''}`;
     else if(f.t==='textarea')inp=`<textarea id="${id}" name="${f.k}" placeholder="${esc(f.ph||'')}">${esc(v)}</textarea>`;
+    else if(f.t==='avisar')inp=campoAvisar(f.ev,Array.isArray(v)?v:[]);
     else if(f.t==='number'){const money=/R\$/.test(f.l)||f.money;inp=`<input id="${id}" name="${f.k}" type="text" inputmode="decimal" data-numfmt="${money?'money':'num'}" style="text-align:right" value="${esc(fmtInNum(v,money))}" placeholder="${esc(f.ph||(money?'0,00':'0'))}" ${f.req?'required':''}>`}
     else inp=`<input id="${id}" name="${f.k}" type="${f.t||'text'}" value="${esc(v)}" placeholder="${esc(f.ph||'')}" ${f.req?'required':''} ${f.ac?`list="dl_${f.ac}" data-ac="${f.ac}" autocomplete="off"`:f.dl?`list="dl_${f.dl}" autocomplete="off"`:''}>`;
     const sh=f.show?` data-showk="${f.show[0]}" data-showv="${esc(f.show[1])}"`:'';
@@ -751,6 +753,7 @@ document.addEventListener('submit',async e=>{if(e.target.id==='cliform'){e.preve
   const err=validarDocs(fd); if(err){toast(err);return}
   Object.keys(fd).forEach(k=>{if(k.startsWith('_'))delete fd[k]});
   e.target.querySelectorAll('input[type=file][multiple]').forEach(i=>{fd[i.name]=[...i.files]});
+  if(e.target.querySelector('[data-avisar]'))fd.avisar=[...e.target.querySelectorAll('[data-avisar]:checked')].map(i=>i.value);
   document.querySelectorAll('#mform [data-showk]').forEach(el=>{if(el.style.display==='none')el.querySelectorAll('[name]').forEach(i=>{fd[i.name]=''})});
   if(MCB){const cb=MCB;fechar();await cb(fd)}});
 // a janela só fecha por Salvar, Cancelar ou ✕ (clique fora não fecha mais)
@@ -763,11 +766,26 @@ const F_EVENTO=ev=>[
  {k:'responsavelId',l:'Líder do evento',t:'select',o:ev?optsPessoas(ev,p=>p.tipo!=='Cliente'):[['','Cadastre a equipe primeiro']]},
  {k:'backupId',l:'Backup do líder',t:'select',o:ev?optsPessoas(ev,p=>p.tipo!=='Cliente'):[['','Cadastre a equipe primeiro']]},
  ...(souRafael()&&MODE==='db'?[{k:'vendedorId',l:'Vendedor (Comercial): o job aparece no Portfólio dele',t:'select',o:[['','— nenhum —'],...vendedores().map(v=>[v.id,v.nome])]}]:[])];
+/* nome de quem criou (id do login) */
+function nomeCriador(id){if(!id)return '';if(id===ME)return meuNome()||'você';return (S.vinculos.get(id)||{}).nome||(CARTEIRAS.get(id)||{}).nome||''}
+function criadoInfo(o){const n=nomeCriador(o&&o.criadoPor);if(!n&&!(o&&o.criadoEm))return '';
+  return `Criada por ${esc(n||'alguém')}${o.criadoEm?' em '+new Date(o.criadoEm).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):''}`}
+/* "Avisar": equipe interna e freelancers do job, com atalhos por área */
+function equipeAvisavel(ev){const eu=minhasPessoas();return list('pessoas',ev).filter(p=>(p.tipo==='Equipe interna'||p.tipo==='Freelancer'||!p.tipo)&&!eu.has(p.id)).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt-BR'))}
+function campoAvisar(ev,marcados){
+  const P=equipeAvisavel(ev),ja=new Set(marcados||[]);
+  if(!P.length)return '<div class="small muted">Ninguém da equipe interna cadastrado neste job ainda (aba Equipe & Fornecedores).</div>';
+  const areas=[...new Set(P.map(p=>p.area).filter(Boolean))].sort((a,b)=>AREAS.indexOf(a)-AREAS.indexOf(b)),semArea=P.filter(p=>!p.area).length;
+  return `<div class="avisar"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">${areas.map(a=>`<button type="button" class="btn sm" data-act="avArea" data-area="${esc(a)}">${esc(a)} (${P.filter(p=>p.area===a).length})</button>`).join('')}<button type="button" class="btn sm" data-act="avArea" data-area="*">Toda a equipe (${P.length})</button></div>
+   <div class="avchips">${P.map(p=>`<label class="avchip"><input type="checkbox" data-avisar value="${esc(p.id)}" data-area="${esc(p.area||'')}" ${ja.has(p.id)?'checked':''}> ${esc(p.nome)}${p.area?` <span class="muted">· ${esc(p.area)}</span>`:''}</label>`).join('')}</div>
+   ${semArea?`<div class="small muted" style="margin-top:4px">${semArea} pessoa(s) sem área no cadastro: não entram nos botões por área, mas dá para marcar aqui.</div>`:''}
+   <div class="small muted" style="margin-top:4px">Quem for marcado agora recebe um aviso no sino e no e-mail diário.</div></div>`}
 const F_TAREFA=ev=>[
  {k:'titulo',l:'Tarefa',req:true,full:true},{k:'fase',l:'Fase',t:'select',o:FASES.map(f=>[f.id,f.nome])},{k:'area',l:'Área',t:'select',o:['',...AREAS]},
  {k:'responsavelId',l:'Responsável',t:'select',o:optsPessoas(ev,p=>p.tipo!=='Cliente')},{k:'backupId',l:'Backup',t:'select',o:optsPessoas(ev,p=>p.tipo!=='Cliente')},
  {k:'prazo',l:'Prazo',t:'date'},{k:'status',l:'Status',t:'select',o:ST_T},{k:'prioridade',l:'Prioridade',t:'select',o:['Média','Alta','Baixa']},{k:'dependeDe',l:'Depende de'},
- {k:'notas',l:'Notas, links e contexto',t:'textarea'}];
+ {k:'notas',l:'Notas, links e contexto',t:'textarea'},{k:'avisar',l:'Avisar mais pessoas (acompanham a tarefa)',t:'avisar',ev,full:true}];
+const F_REG_EV=ev=>[...F_REG,{k:'avisar',l:'Avisar pessoas sobre este registro',t:'avisar',ev,full:true}];
 const F_REG=[
  {k:'tipo',l:'Tipo',t:'select',o:TIPOS_REG},{k:'data',l:'Data',t:'date'},{k:'titulo',l:'Título / assunto',req:true,full:true},
  {k:'origem',l:'Quem originou',t:'select',o:['Cliente','Equipe interna','Fornecedor']},{k:'participantes',l:'Participantes / remetente'},{k:'conteudo',l:'Conteúdo, resumo ou texto colado',t:'textarea'},
@@ -863,14 +881,15 @@ document.addEventListener('click',async e=>{
     if(FI(f)>FI(E.fase)&&gaps.length){$('#modal').innerHTML=`<h2>Avançar com gaps críticos?</h2><p>Há ${gaps.length} gap(s) crítico(s) em aberto:</p>${gapList(gaps)}<div class="row"><span class="spacer"></span><button class="btn" data-act="fechar">Voltar e resolver</button><button class="btn pri" data-act="forcaFase" data-f="${f}">Avançar mesmo assim</button></div>`;$('#scrim').classList.add('on');break}
     await save('eventos',{...E,fase:f},`Fase alterada para ${FASES[FI(f)].nome}`);break}
   case 'forcaFase': fechar();await save('eventos',{...E,fase:el.dataset.f},`Fase alterada para ${FASES[FI(el.dataset.f)].nome} com gaps críticos em aberto`);break;
+  case 'avArea': {const box=el.closest('.avisar');if(!box)break;const cs=[...box.querySelectorAll('[data-avisar]')].filter(c=>el.dataset.area==='*'||c.dataset.area===el.dataset.area);const todos=cs.every(c=>c.checked);cs.forEach(c=>c.checked=!todos);break}
   case 'novaTarefa': modal('Nova tarefa',F_TAREFA(E.id),{fase:E.fase,status:'A fazer',prioridade:'Média'},v=>save('tarefas',{...v,eventoId:E.id},`Tarefa criada: ${v.titulo}`));break;
-  case 'editTarefa': {const t=S.tarefas.get(id);modal('Tarefa',F_TAREFA(t.eventoId),t,v=>{const mud=v.status!==t.status?` → ${v.status}`:'';return save('tarefas',{...t,...v},`Tarefa atualizada: ${v.titulo}${mud}`)},delBtn('tarefas',id));break}
+  case 'editTarefa': {const t=S.tarefas.get(id);const ci=criadoInfo(t);modal('Tarefa',F_TAREFA(t.eventoId),t,v=>{const mud=v.status!==t.status?` → ${v.status}`:'';return save('tarefas',{...t,...v},`Tarefa atualizada: ${v.titulo}${mud}`)},(ci?`<span class="small muted">${ci}</span>`:'')+delBtn('tarefas',id));break}
   case 'modelo': {const ex=new Set(list('tarefas',E.id).map(t=>t.titulo.toLowerCase()));const novos=(MODELO[E.fase]||[]).filter(([t])=>!ex.has(t.toLowerCase()));
     if(!novos.length){toast('O checklist desta fase já está no hub.');break}
     for(const [t,ar] of novos){await save('tarefas',{titulo:t,area:ar,fase:E.fase,status:'A fazer',prioridade:'Média',eventoId:E.id})}
     log(E.id,`Checklist padrão da fase ${FASES[FI(E.fase)].nome} gerado (${novos.length} tarefas)`);toast(`${novos.length} tarefas criadas. Defina dono, backup e prazo.`);break}
-  case 'novoReg': modal('Novo registro',F_REG,{tipo:el.dataset.tipo||'Reunião',data:isoHoje(),acaoPendente:'Não',parte:'Cliente'},v=>salvarRegistro(null,{...v,eventoId:E.id},`${v.tipo} registrado: ${v.titulo}`));break;
-  case 'editReg': {const r=S.registros.get(id);modal('Registro',F_REG,r,v=>salvarRegistro(r,v,`${v.tipo} atualizado: ${v.titulo}`),delBtn('registros',id));break}
+  case 'novoReg': modal('Novo registro',F_REG_EV(E.id),{tipo:el.dataset.tipo||'Reunião',data:isoHoje(),acaoPendente:'Não',parte:'Cliente'},v=>salvarRegistro(null,{...v,eventoId:E.id},`${v.tipo} registrado: ${v.titulo}`));break;
+  case 'editReg': {const r=S.registros.get(id);modal('Registro',F_REG_EV(r.eventoId),r,v=>salvarRegistro(r,v,`${v.tipo} atualizado: ${v.titulo}`),delBtn('registros',id));break}
   case 'regBaixar': {const r=S.registros.get(id);const an=r&&(r.anexos||[])[+el.dataset.i];if(!an)break;
     if(!DOWNLOADS){toast('Download indisponível neste acesso.');break}
     const txt0=el.textContent;el.disabled=true;el.textContent='Preparando…';
@@ -1050,7 +1069,11 @@ document.addEventListener('click',async e=>{
   case 'resumoSimular': {el.disabled=true;try{const j=await chamarResumo('simular');const ps=(j.pessoas||[]).sort((a,b)=>(b.recebe-a.recebe)||String(a.nome).localeCompare(String(b.nome)));
       bkModal(`<div class="row"><h2 style="flex:1">Resumo de hoje: quem receberia</h2><button class="btn ghost" data-act="fechar" aria-label="Fechar">✕</button></div><p class="small muted">Simulação, nada foi enviado. Quem desligou o resumo não aparece. Quem está com 0 em tudo pode estar com o login solto da equipe: <button class="btn sm" data-act="equipeConf">Conferir ligações da equipe</button></p><table class="tbl"><thead><tr><th>Pessoa</th><th class="n">Atrasadas</th><th class="n">Hoje</th><th class="n">Novidades</th><th>Recebe?</th></tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(p.nome||p.email)}<div class="small muted">${esc(p.email)}</div></td><td class="n">${p.atrasadas}</td><td class="n">${p.hoje}</td><td class="n">${p.novidades}</td><td>${p.recebe?'Sim':'<span class="muted">Não (nada pendente)</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Ninguém cadastrado.</td></tr>'}</tbody></table>`)}
     catch(e){toast('Não foi possível simular: '+e.message,9000)}finally{el.disabled=false}break}
-  case 'abrirAviso': {marcarAvisosLidos(String(el.dataset.av||'').split(',').filter(Boolean));const t=S.tarefas.get(id);if(!t){toast('Esta tarefa não existe mais.');break}
+  case 'abrirAviso': {marcarAvisosLidos(String(el.dataset.av||'').split(',').filter(Boolean));
+    if(el.dataset.reg){const r=S.registros.get(el.dataset.reg);if(!r){toast('Este registro não existe mais.');break}
+      $('#drawer').classList.remove('on');UI.ev=r.eventoId;UI.tab='registros';UI.fReg='todos';location.hash='ev-'+r.eventoId;render();
+      setTimeout(()=>{const c=document.querySelector(`.rec[data-rid="${CSS.escape(r.id)}"]`);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('destaque');setTimeout(()=>c.classList.remove('destaque'),2600)}},60);break}
+    const t=S.tarefas.get(id);if(!t){toast('Esta tarefa não existe mais.');break}
     $('#drawer').classList.remove('on');UI.ev=t.eventoId;UI.tab='tarefas';location.hash='ev-'+t.eventoId;render();setTimeout(()=>{const c=document.querySelector(`.tcard[data-id="${id}"]`);c?.click()},50);break}
   case 'irNotif': {const alvo=document.getElementById(el.dataset.alvo);if(alvo)alvo.scrollIntoView({behavior:'smooth',block:'start'});break}
   case 'abrirTarefa': {const t=S.tarefas.get(id);if(!t)break;$('#drawer').classList.remove('on');UI.ev=t.eventoId;UI.tab='tarefas';location.hash='ev-'+t.eventoId;render();setTimeout(()=>{const c=document.querySelector(`.tcard[data-id="${id}"]`);c?.click()},50);break}
@@ -1964,10 +1987,13 @@ let AVISOS=[], LEIT={lidoAte:0,lidos:[]}, LEIT_OK=false, PREF_EMAIL={resumoDiari
 const AV_DIAS=60;
 function gerarAvisos(c,a,d){
   try{
-    if(c!=='tarefas'||!DB||SIM||!d||d.status==='Concluída'&&a?.status==='Concluída')return;
+    if(!['tarefas','registros'].includes(c)||!DB||SIM||!d)return;
     const e=S.eventos.get(d.eventoId); if(!e||['Perdido','Concluído'].includes(e.status))return;
     const eu=minhasPessoas(), out=[];
     const add=(tipo,pid,extra)=>{if(pid&&!eu.has(pid)&&!out.some(x=>x.para===pid&&x.tipo===tipo))out.push({tipo,para:pid,...(extra||{})})};
+    if(c==='registros'){const antes=new Set(a?.avisar||[]);(d.avisar||[]).filter(p=>!antes.has(p)).forEach(p=>add('marcado',p));
+      const ts=Date.now();out.forEach(x=>{const av={id:uid(),ts,...x,alvo:'registro',registroId:d.id,eventoId:d.eventoId,titulo:d.titulo||'',porId:ME||'',porNome:meuNome()||''};DB.collection('avisos').doc(av.id).set(av).catch(()=>{})});return}
+    if(d.status==='Concluída'&&a?.status==='Concluída')return;
     if(d.status!=='Concluída'){
       if(d.responsavelId&&d.responsavelId!==a?.responsavelId)add('atribuida',d.responsavelId);
       if(d.backupId&&d.backupId!==a?.backupId)add('backup',d.backupId);
@@ -1978,6 +2004,7 @@ function gerarAvisos(c,a,d){
       if(a.status==='Bloqueada'&&!['Bloqueada','Concluída'].includes(d.status))add('desbloqueada',d.responsavelId);
       if(a.status==='Concluída'&&d.status!=='Concluída')add('reaberta',d.responsavelId);
     }
+    if(d.status!=='Concluída'){const antes=new Set(a?.avisar||[]);(d.avisar||[]).filter(p=>!antes.has(p)&&p!==d.responsavelId&&p!==d.backupId).forEach(p=>add('marcado',p))}
     const ts=Date.now();
     out.forEach(x=>{const av={id:uid(),ts,...x,tarefaId:d.id,eventoId:d.eventoId,titulo:d.titulo||'',porId:ME||'',porNome:meuNome()||''};
       DB.collection('avisos').doc(av.id).set(av).catch(()=>{})});
@@ -2080,11 +2107,12 @@ function desenharNotif(g){
       case 'bloqueada': return `${quem} marcou como <b>bloqueada</b>`;
       case 'desbloqueada': return `Tarefa <b>desbloqueada</b> por ${quem}`;
       case 'reaberta': return `${quem} <b>reabriu</b> a tarefa`;
+      case 'marcado': return av.registroId?`${quem} marcou você em <b>Comunicação & Docs</b>`:`${quem} marcou você para <b>acompanhar</b> a tarefa`;
       default: return 'Atualização';}};
   const ico={atribuida:'acc',backup:'acc',prazo:'warn',bloqueada:'crit',desbloqueada:'ok',reaberta:'warn'};
   const avGr=agruparAvisos(g.avisos).slice(0,25);
   const avIt=av=>{const lido=av.itens.every(avisoLido);const ids=av.itens.map(x=>x.id).join(',');const tit=av.itens.length>1?av.itens.slice(0,3).map(x=>esc(x.titulo)).join(' · ')+(av.itens.length>3?` · +${av.itens.length-3}`:''):esc(av.titulo);
-    return `<div class="nav-av ${lido?'lido':''}"><span class="dot ${ico[av.tipo]||'acc'}"></span><div><div class="f">${frase(av)}</div><div class="t" data-act="abrirAviso" data-id="${av.tarefaId}" data-av="${ids}">${tit}</div><div class="s">${esc(evn(av.eventoId))} · ${quandoFoi(av.ts)}</div></div>${lido?'<span></span>':`<button class="btn sm ghost" data-act="lerAviso" data-av="${ids}" title="Marcar como lido" aria-label="Marcar como lido">✓</button>`}</div>`};
+    return `<div class="nav-av ${lido?'lido':''}"><span class="dot ${ico[av.tipo]||'acc'}"></span><div><div class="f">${frase(av)}</div><div class="t" data-act="abrirAviso" data-id="${av.tarefaId||''}" data-reg="${esc(av.registroId||'')}" data-av="${ids}">${tit}</div><div class="s">${esc(evn(av.eventoId))} · ${quandoFoi(av.ts)}</div></div>${lido?'<span></span>':`<button class="btn sm ghost" data-act="lerAviso" data-av="${ids}" title="Marcar como lido" aria-label="Marcar como lido">✓</button>`}</div>`};
   const mudou=`<div class="ngrp" id="n-novas"><h4>O que mudou para você ${g.nNovas?`<span class="pill acc">${g.nNovas} nova(s)</span>`:''}<span class="spacer"></span>${g.nNovas?'<button class="btn sm ghost" data-act="lerTodosAvisos">Marcar tudo como lido</button>':''}</h4>
     ${avGr.length?avGr.map(avIt).join(''):'<p class="small muted" style="margin:4px 0">Nada novo. Quando alguém atribuir uma tarefa a você, mudar um prazo ou bloquear algo seu, aparece aqui.</p>'}</div>`;
   const riscos=g.riscos.length?`<div class="ngrp"><h4>Riscos sob sua responsabilidade <span class="pill warn">${g.riscos.length}</span></h4>${g.riscos.map(k=>`<div class="nit"><span class="bar warn"></span><div><div class="t" data-act="abrirRisco" data-id="${k.id}">${esc(k.descricao)}</div><div class="s">${esc(evn(k.eventoId))} · impacto ${esc(k.impacto||'')}${String(k.mitigacao||'').trim()?'':' · sem plano B'}</div></div><span></span></div>`).join('')}</div>`:'';

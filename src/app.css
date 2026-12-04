@@ -526,3 +526,13 @@ aside .navlist::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,
 .modal.larga{width:min(1240px,96vw)}
 .modal.larga table td,.modal.larga table th{padding:8px 10px;vertical-align:top}
 .modal.larga input[data-acsnome]{min-width:220px;width:100%}
+
+/* quem criou a tarefa e campo "Avisar" */
+.tcard .cria{font-size:11px;color:var(--muted);margin-top:4px}
+.avchips{display:flex;flex-wrap:wrap;gap:6px}
+.avchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer;background:var(--surface)}
+.avchip:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.avchip input{margin:0}
+.rec.destaque{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px;transition:outline-color .4s}
+.form .avchip{flex-direction:row;white-space:nowrap;font-weight:500;color:var(--ink)}
+.form .avchip span{display:inline;margin:0;font-weight:400}
