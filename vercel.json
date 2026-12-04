@@ -23,6 +23,10 @@
     {
       "source": "/leads",
       "destination": "/leads.html"
+    },
+    {
+      "source": "/proposta",
+      "destination": "/proposta.html"
     }
   ],
   "headers": [

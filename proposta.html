@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Proposta · BFrees</title>
+<script src="/config.js"></script>
+<style>
+@font-face{font-family:"Bricolage Grotesque";font-weight:200 800;font-display:swap;src:url(/fonts/bricolage-latin.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:400;font-display:swap;src:url(/fonts/plex-sans-400.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:500;font-display:swap;src:url(/fonts/plex-sans-500.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:600;font-display:swap;src:url(/fonts/plex-sans-600.woff2) format("woff2")}
+*{box-sizing:border-box}body{margin:0;background:#f1f1f6;font:400 15px/1.5 "IBM Plex Sans",system-ui,sans-serif;color:#24204E;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.top{background:#24204E;border-bottom:4px solid #E8810A;color:#fff}.top .in{max-width:980px;margin:0 auto;padding:22px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.top img{height:54px}.top h1{font:700 22px "Bricolage Grotesque",sans-serif;margin:0;text-align:right}.top small{display:block;opacity:.8;text-align:right;font-size:13px}
+.wrap{max-width:980px;margin:0 auto;padding:24px}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(36,32,78,.06),0 8px 24px rgba(36,32,78,.06);padding:24px;margin-bottom:18px}
+.status{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:12px;background:#FFF4E8;border:1px solid #F6C892;margin-bottom:18px;font-size:14px}
+.status .dot{width:10px;height:10px;border-radius:50%;background:#E8810A;flex:none}.status.ok{background:#EAF7EF;border-color:#9AD5AE}.status.ok .dot{background:#1F9254}
+.status.erro{background:#FDECEC;border-color:#F2B8B5}.status.erro .dot{background:#C62828}
+.info{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 24px}.info small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#77787B}.info b{font-weight:500}
+h2{font:700 18px "Bricolage Grotesque",sans-serif;margin:0 0 12px;display:flex;align-items:center;gap:10px}h2:before{content:"";width:12px;height:12px;background:#E8810A;border-radius:3px;flex:none}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#77787B;text-align:left;border-bottom:2px solid #24204E;padding:8px}
+td{padding:9px 8px;border-bottom:1px solid #ececf3;vertical-align:top}.r{text-align:right;white-space:nowrap}tr.cat td{background:#f3f2f9;font-weight:600}tr.opc td{color:#77787B;font-style:italic}
+.det{color:#62637a;font-size:13px;white-space:pre-line}.tag{font:600 10px "IBM Plex Sans",sans-serif;color:#E8810A;border:1px solid #E8810A;border-radius:4px;padding:1px 5px;margin-left:4px;font-style:normal}small{color:#77787B}
+.tot{display:flex;justify-content:space-between;align-items:center;background:#24204E;color:#fff;border-radius:12px;padding:16px 20px;margin-top:14px}.tot span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.8}.tot b{font:700 26px "Bricolage Grotesque",sans-serif}
+.res{width:360px;max-width:100%;margin:14px 0 0 auto;font-size:14px}.res td{padding:6px 8px}.mini{font-size:12px;color:#77787B;text-align:right;margin:8px 0 0}
+ul{margin:0;padding-left:20px}li{margin-bottom:4px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.b{font:600 15px "IBM Plex Sans",sans-serif;border-radius:10px;padding:12px 20px;border:1px solid #d6d5e4;background:#fff;color:#24204E;cursor:pointer}
+.b.pri{background:#E8810A;border-color:#E8810A;color:#fff}.b.dk{background:#24204E;border-color:#24204E;color:#fff}.b:disabled{opacity:.6;cursor:wait}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:14px 0}.form label,.lbl{font-size:13px;font-weight:600;color:#4a4870}
+input,textarea{width:100%;font:15px "IBM Plex Sans",sans-serif;padding:11px 12px;border:1px solid #d6d5e4;border-radius:10px;margin-top:4px;color:#24204E}
+.chk{display:flex;gap:10px;align-items:flex-start;background:#f6f5fb;border-radius:10px;padding:12px 14px;font-size:14px;cursor:pointer}.chk input{width:18px;height:18px;margin-top:2px;flex:none}
+.msg{color:#C62828;font-size:14px;margin-top:10px;min-height:1em}
+.selo{display:flex;gap:16px;align-items:center}.selo .ic{width:52px;height:52px;border-radius:50%;background:#1F9254;color:#fff;display:grid;place-items:center;font-size:26px;flex:none}
+.rec{font-size:13px;color:#62637a;margin-top:10px;font-family:ui-monospace,monospace;word-break:break-all}
+.rod{text-align:center;color:#77787B;font-size:12px;padding:10px 0 30px}
+.carr{padding:80px 20px;text-align:center;color:#77787B}
+@media (max-width:700px){.info{grid-template-columns:1fr 1fr}.form{grid-template-columns:1fr}.top h1,.top small{text-align:left}.wrap{padding:14px}.card{padding:18px}.res{width:100%}}
+@media print{body{background:#fff}.nopr{display:none!important}.card{box-shadow:none;border:1px solid #e3e2ee;break-inside:avoid-page}.wrap{padding:0}tr{break-inside:avoid}}
+</style></head><body>
+<div class="top"><div class="in"><img src="/marca/bfrees-logo.png" alt="BFrees"><div id="topo"><h1>Proposta comercial</h1></div></div></div>
+<div class="wrap" id="app"><div class="carr">Carregando a proposta…</div></div>
+<script>
+(function(){
+const CFG=window.HUB_CONFIG||{},FN=(CFG.supabaseUrl||'')+'/functions/v1/proposta';
+const q=new URLSearchParams(location.search),C=q.get('c')||'',PREVIA=q.get('previa')==='1';
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=v=>'R$ '+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}),qf=v=>(+v||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const dt=x=>{if(typeof x==='number')return new Date(x).toLocaleDateString('pt-BR');const [y,m,d]=String(x||'').split('-');return d?`${d}/${m}/${y}`:''};
+const dth=ts=>new Date(ts).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+let P=null,AC=null,VENC=false,SUB=false,MODO='aceite';
+async function api(metodo,corpo){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
+  try{const r=await fetch(metodo==='GET'?`${FN}?c=${encodeURIComponent(C)}${PREVIA?'&previa=1':''}`:FN,{method:metodo,signal:ctl.signal,headers:{apikey:CFG.supabaseKey||'','Content-Type':'application/json'},body:metodo==='GET'?undefined:JSON.stringify({c:C,...corpo})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'erro '+r.status),{j,status:r.status});return j}
+  catch(e){if(e.name==='AbortError')throw new Error('a conexão demorou demais. Tente de novo.');if(e instanceof TypeError)throw new Error('sem conexão com o servidor. Confira a internet e tente de novo.');throw e}finally{clearTimeout(t)}}
+function status(){
+  if(PREVIA&&!AC)return `<div class="status nopr"><span class="dot"></span><div><b>Prévia da equipe.</b> É assim que o cliente vê. Esta visita não conta, e o aceite fica desligado aqui.</div></div>`;
+  if(AC)return `<div class="status ok"><span class="dot"></span><div><b>Proposta aceita.</b> ${AC.nome?`Obrigado, ${esc(String(AC.nome).split(' ')[0])}! `:''}A equipe da BFrees já foi avisada e entra em contato com os próximos passos.</div></div>`;
+  if(SUB)return `<div class="status erro"><span class="dot"></span><div><b>Esta versão foi substituída</b> por uma proposta mais nova. Peça o link atualizado à equipe da BFrees.</div></div>`;
+  if(VENC)return `<div class="status erro"><span class="dot"></span><div><b>A validade desta proposta terminou</b> em ${dt(P.validaAte)}. Use "Pedir ajustes" no fim da página para pedir uma versão atualizada.</div></div>`;
+  return `<div class="status"><span class="dot"></span><div><b>Aguardando seu aceite.</b> Confira os itens e as condições abaixo. Se estiver tudo certo, aceite no fim da página. Proposta válida até <b>${dt(P.validaAte)}</b>.</div></div>`}
+function blocoFim(){
+  if(AC)return `<div class="card"><div class="selo"><div class="ic">✓</div><div><h2 style="margin:0 0 4px">Aceita por ${esc(AC.nome)}</h2><div style="color:#62637a;font-size:14px">${esc(AC.cargo||'')}${AC.email?' · '+esc(AC.email):''}<br>${dth(AC.em)} (horário de Brasília)</div></div></div>
+    <div class="rec">Comprovante: ${AC.ip?'IP '+esc(AC.ip)+' · ':''}código de verificação ${esc(AC.codigo||'')}</div>
+    <div class="btns nopr" style="margin-top:14px"><button class="b" id="bComp">⬇ Baixar comprovante (PDF)</button></div></div>`;
+  if(SUB)return '';
+  if(MODO==='ajuste'||VENC)return `<div class="card nopr" id="fim"><h2>Pedir ajustes</h2><p style="margin:0;color:#62637a;font-size:14px">Conte o que precisa mudar. A equipe da BFrees recebe na hora e envia uma nova versão.</p>
+    <div class="form"><div><label for="aNome">Nome *</label><input id="aNome" autocomplete="name" value="${esc(P.cliente.contato||'')}"></div><div><label for="aMail">E-mail *</label><input id="aMail" type="email" autocomplete="email" value="${esc(P.cliente.email||'')}"></div></div>
+    <label class="lbl" for="aTxt">O que ajustar *</label><textarea id="aTxt" rows="4" maxlength="3000"></textarea>
+    <div class="btns" style="margin-top:14px"><button class="b dk" id="bAj" ${PREVIA?'disabled':''}>Enviar pedido de ajuste</button>${VENC?'':'<button class="b" id="bVolta">Voltar para o aceite</button>'}</div><div class="msg" id="msg"></div></div>`;
+  return `<div class="card nopr" id="fim"><h2>Aceitar proposta</h2><p style="margin:0;color:#62637a;font-size:14px">Preencha seus dados para registrar o aceite desta proposta. A BFrees recebe a confirmação na hora.</p>
+    <div class="form"><div><label for="fNome">Nome completo *</label><input id="fNome" autocomplete="name" value="${esc(P.cliente.contato||'')}"></div><div><label for="fCargo">Cargo *</label><input id="fCargo" autocomplete="organization-title" value="${esc(P.cliente.cargo||'')}"></div>
+    <div><label for="fMail">E-mail *</label><input id="fMail" type="email" autocomplete="email" value="${esc(P.cliente.email||'')}"></div><div><label for="fCpf">CPF (opcional)</label><input id="fCpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"></div></div>
+    <label class="chk"><input type="checkbox" id="fOk"><span>Li e aceito os itens, valores e condições desta proposta (${P.numero?'Nº '+esc(P.numero)+', ':''}total geral de <b>${R(P.resumo.tot)}</b>).</span></label>
+    <div class="btns" style="margin-top:16px"><button class="b pri" id="bOk" ${PREVIA?'disabled title="Desligado na prévia da equipe"':''}>✓ Aceitar proposta</button><button class="b" id="bAjus">Pedir ajustes</button></div><div class="msg" id="msg"></div>
+    <p style="font-size:12px;color:#77787B;margin:12px 0 0">Ao aceitar, registramos data, hora, endereço IP e uma impressão digital do conteúdo desta proposta, como comprovante do aceite.</p></div>`}
+function desenhar(){
+  const p=P,r=p.resumo,op=p.op||{},c=p.cliente||{},e=p.evento||{},emp=p.empresa||{};
+  document.title=`Proposta ${p.numero||''} · ${e.nome||''} · BFrees`;
+  $('#topo').innerHTML=`<h1>${AC?'Proposta aceita':'Proposta comercial'}</h1><small>${p.numero?'Nº '+esc(p.numero)+' · ':''}versão ${esc(p.versao)} · emitida em ${dt(p.emitidaEm)} · válida até ${dt(p.validaAte)}</small>`;
+  const info=[['Cliente',c.razao],['Contato',[c.contato,c.cargo].filter(Boolean).join(' · ')],['E-mail',c.email],['Evento',e.nome],['Data do evento',e.data],['Local',e.local],['Público estimado',e.publico]].filter(([,v])=>v);
+  const linhas=p.itens.map(x=>x.k==='c'?`<tr class="cat"><td>${esc(x.num)}</td><td colspan="4">${esc(x.nome)}</td><td class="r">${x.valor==null?'<small>opcional</small>':R(x.valor)}</td></tr>`
+    :`<tr class="${x.opc?'opc':''}"><td>${esc(x.num)}</td><td><b>${esc(x.n)}</b>${x.opc?'<span class="tag">Opcional</span>':x.nota?`<span class="tag">${esc(x.nota)}</span>`:''}${x.d?`<div class="det">${esc(x.d)}</div>`:''}</td><td class="r">${qf(x.q)}${x.t?` <small>${esc(x.t)}</small>`:''}</td><td class="r">${qf(x.p)}</td><td class="r">${R(x.u)}</td><td class="r">${x.opc?'<small>não somado</small><br>':''}${R(x.valor)}</td></tr>`).join('');
+  const res=op.enc?`<table class="res"><tr><td>Subtotal dos itens</td><td class="r">${R(r.sub)}</td></tr>${r.fee?`<tr><td>Honorários${r.feePct?` (${qf(r.feePct)}%)`:''}</td><td class="r">${R(r.fee)}</td></tr>`:''}${r.fin?`<tr><td>Custo financeiro${r.finPct?` (${qf(r.finPct)}%)`:''}</td><td class="r">${R(r.fin)}</td></tr>`:''}${r.tax?`<tr><td>Impostos</td><td class="r">${R(r.tax)}</td></tr>`:''}</table>`:'';
+  app.innerHTML=`${status()}
+  <div class="card"><div class="info">${info.map(([k,v])=>`<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
+   <div class="btns nopr" style="margin-top:16px"><button class="b" id="bPdf">⬇ Baixar PDF</button></div></div>
+  ${p.apresentacao?`<div class="card"><p style="margin:0">${esc(p.apresentacao)}</p></div>`:''}
+  <div class="card"><h2>Itens da proposta</h2><div class="tw"><table><thead><tr><th>Nº</th><th>Descrição</th><th class="r">Qtd.</th><th class="r">Per.</th><th class="r">Valor unit.</th><th class="r">${op.enc?'Subtotal':'Total'}</th></tr></thead><tbody>${linhas}</tbody></table></div>
+   ${res}<div class="tot"><span>Total geral</span><b>${R(r.tot)}</b></div>
+   ${r.nf&&r.nd?`<p class="mini">Faturamento: ${R(r.nf)} por nota fiscal (NF) e ${R(r.nd)} por nota de débito (ND).</p>`:''}${r.opcTot?`<p class="mini">Itens opcionais listados (não somados): ${R(r.opcTot)}.</p>`:''}</div>
+  <div class="card">${p.pagamento.length?`<h2>Condições de pagamento</h2><ul>${p.pagamento.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+   <h2 style="margin-top:18px">Validade</h2><p style="margin:0">Esta proposta é válida por ${esc(p.validadeDias)} dias, até ${dt(p.validaAte)}.</p>
+   ${p.observacoes.length?`<h2 style="margin-top:18px">Observações</h2><ul>${p.observacoes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>
+  ${blocoFim()}
+  <div class="rod">${[emp.nome,emp.cnpj&&'CNPJ '+emp.cnpj,emp.endereco,emp.telefone,emp.email,emp.site].filter(Boolean).map(esc).join(' · ')}</div>`;
+  ligar()}
+function msg(t,ok){const m=$('#msg');if(m){m.textContent=t;m.style.color=ok?'#1F9254':'#C62828'}}
+function ligar(){
+  $('#bPdf')&&($('#bPdf').onclick=()=>print());$('#bComp')&&($('#bComp').onclick=()=>print());
+  $('#bAjus')&&($('#bAjus').onclick=()=>{MODO='ajuste';desenhar();$('#fim').scrollIntoView({behavior:'smooth'});$('#aTxt').focus()});
+  $('#bVolta')&&($('#bVolta').onclick=()=>{MODO='aceite';desenhar();$('#fim').scrollIntoView({behavior:'smooth'})});
+  const cpf=$('#fCpf');if(cpf)cpf.oninput=()=>{let d=cpf.value.replace(/\D/g,'').slice(0,11);cpf.value=d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')};
+  const bOk=$('#bOk');if(bOk)bOk.onclick=async()=>{
+    const nome=$('#fNome').value.trim(),cargo=$('#fCargo').value.trim(),email=$('#fMail').value.trim(),cpf=$('#fCpf').value.trim();
+    if(nome.length<3||!cargo||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return msg('Preencha nome completo, cargo e um e-mail válido.');
+    if(!$('#fOk').checked)return msg('Marque a caixa "Li e aceito" para continuar.');
+    bOk.disabled=true;bOk.textContent='Registrando…';msg('');
+    try{const j=await api('POST',{acao:'aceitar',nome,cargo,email,cpf,concordo:true});AC=j.aceite;desenhar();scrollTo({top:0,behavior:'smooth'})}
+    catch(e){if(e.j&&e.j.aceite){AC=e.j.aceite;desenhar();return}msg('Não foi possível registrar: '+e.message);bOk.disabled=false;bOk.textContent='✓ Aceitar proposta'}};
+  const bAj=$('#bAj');if(bAj)bAj.onclick=async()=>{
+    const nome=$('#aNome').value.trim(),email=$('#aMail').value.trim(),texto=$('#aTxt').value.trim();
+    if(nome.length<3||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||texto.length<3)return msg('Preencha nome, e-mail e o que precisa ajustar.');
+    bAj.disabled=true;bAj.textContent='Enviando…';msg('');
+    try{await api('POST',{acao:'ajuste',nome,email,texto});$('#aTxt').value='';msg('Pedido enviado. A equipe da BFrees vai responder com uma nova versão.',true);bAj.textContent='Pedido enviado'}
+    catch(e){msg('Não foi possível enviar: '+e.message);bAj.disabled=false;bAj.textContent='Enviar pedido de ajuste'}};
+}
+(async()=>{
+  if(!/^[A-Za-z0-9_-]{16,64}$/.test(C)){app.innerHTML='<div class="card carr">Link inválido. Confira o endereço enviado pela equipe da BFrees.</div>';return}
+  try{const j=await api('GET');P=j.proposta;AC=j.aceite;VENC=j.vencida;SUB=j.substituida;desenhar()}
+  catch(e){app.innerHTML=`<div class="card carr">${e.status===404?'Proposta não encontrada. Confira o link enviado pela equipe da BFrees.':'Não foi possível abrir a proposta: '+esc(e.message)}</div>`}
+})();
+})();
+</script>
+</body></html>

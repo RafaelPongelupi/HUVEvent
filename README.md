@@ -137,3 +137,10 @@ Teste local: `node tests/teste_resumo.mjs`.
 - Precisa de `sql/14_congelar_usuarios.sql` (coluna `perfis.ativo`, regras de leitura/gravação recusando quem está congelado) e da função `supabase/functions/usuario` publicada com o nome **usuario** e **Verify JWT desligado**.
 - Logout semanal: toda sexta às 11h (Brasília) quem entrou antes disso volta para a tela de login; faixa de aviso a partir das 10h50. Regra no próprio HUB (`src/hub-supabase.js`), valendo a partir de 04/12/2026.
 - Teste: `python3 tests/teste_usuarios.py`.
+
+## Proposta em PDF e aceite eletrônico (BFrees)
+- Orçamento → planilha → **📄 Proposta PDF** ou **🔗 Enviar para aceite**. Padrões (rodapé, validade, textos) em **Padrões da proposta** (administrador).
+- O link (`/proposta?c=…`, página `proposta.html`) mostra uma cópia congelada (`propostas`); o cliente aceita ou pede ajustes sem login.
+- Precisa de `sql/15_propostas_aceite.sql` e da função `supabase/functions/proposta` publicada com o nome **proposta** e **Verify JWT desligado** (usa RESEND_API_KEY e ALERTA_EMAIL já existentes).
+- O aceite (`aceites`) só é gravado pela função: ninguém altera ou apaga pelo HUB. Guarda nome, cargo, e-mail, CPF, data, IP, código e a cópia exata aceita.
+- Testes: `python3 tests/teste_aceite.py`, `python3 tests/teste_proposta.py`, `node tests/teste_proposta_funcao.mjs`.

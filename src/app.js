@@ -49,7 +49,7 @@ const MODELO={
  pos:[['Relatório final ao cliente','Atendimento'],['Pesquisa de satisfação','Atendimento'],['Fechamento financeiro (previsto x realizado)','Financeiro'],['Pagamento de fornecedores','Financeiro'],['Reunião de lições aprendidas','Produção'],['Case e depoimento do cliente','Comercial']]};
 
 /* ============ ESTADO ============ */
-const COLLS=['eventos','tarefas','registros','pessoas','orcamento','riscos','atividade','vinculos','versoes','base','planilhas','lixeira','nps','oportunidades','oppativ'];
+const COLLS=['eventos','tarefas','registros','pessoas','orcamento','riscos','atividade','vinculos','versoes','base','planilhas','lixeira','nps','oportunidades','oppativ','propostas','aceites'];
 const DADOS_EV=['tarefas','registros','pessoas','orcamento','riscos','atividade','versoes','planilhas','nps']; // o que pertence a um job
 const LIXO_DIAS=30;
 let DATAVER=0; // muda a cada alteração de dados: invalida índices e análises em cache
@@ -950,6 +950,14 @@ document.addEventListener('click',async e=>{
   case 'planAbrir': UI.planEdit=id;render();$('main').scrollTop=0;break;
   case 'planFechar': UI.planEdit=null;render();break;
   case 'planPDF': {const pl=S.planilhas.get(id);if(pl)await escolherPDF(pl);break}
+  case 'planLink': {const pl=S.planilhas.get(id);if(!pl)break;const at=propostaAtiva(pl.id);if(at)modalLink(at);else await escolherPDF(pl);break}
+  case 'planLinkGerar': {const pl=S.planilhas.get(id);if(!pl||READONLY)break;const op={enc:$('#ppEnc').checked,opc:$('#ppOpc').checked,det:$('#ppDet').checked,pagamento:$('#ppPag').value};
+    if(String(pl.pagamento||'')!==op.pagamento)save('planilhas',{...pl,pagamento:op.pagamento},null).catch(()=>{});el.disabled=true;el.textContent='Gerando…';await gerarLink(pl,op);break}
+  case 'linkVer': {const p=S.propostas.get(id);if(p)modalLink(p);break}
+  case 'linkNova': {const p=S.propostas.get(id),pl=p&&S.planilhas.get(p.planilhaId);if(pl)await escolherPDF(pl);else toast('A planilha desta proposta não existe mais.');break}
+  case 'copiar': {const t=el.dataset.txt??$(el.dataset.de)?.value??'';try{await navigator.clipboard.writeText(t);toast('Copiado.')}catch(e){const i=$(el.dataset.de);if(i){i.select();document.execCommand('copy');toast('Copiado.')}}break}
+  case 'aceiteComprovante': {const a=S.aceites.get(id);if(!a)break;const w=window.open('','_blank');escreverAba(w,await htmlProposta(a.proposta,{aceite:{...a,ip:a.ipMascarado||a.ip}}));break}
+  case 'aceiteGanha': await moverParaGanhaPeloAceite(id);break;
   case 'planPDFgerar': {const pl=S.planilhas.get(id);const op={enc:$('#ppEnc').checked,opc:$('#ppOpc').checked,det:$('#ppDet').checked,pagamento:$('#ppPag').value};
     if(pl&&!READONLY&&String(pl.pagamento||'')!==op.pagamento)save('planilhas',{...pl,pagamento:op.pagamento},null).catch(()=>{});fechar();const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:30px">Montando a proposta…</p>');if(pl)await gerarPropostaPDF(pl,op,w);break}
   case 'propCfg': await modalPropCfg();break;
@@ -1172,33 +1180,41 @@ async function escolherPDF(pl){
    <label for="ppPag" style="display:block;font-weight:600;margin:14px 0 4px">Condições de pagamento desta proposta <span class="small muted" style="font-weight:400">(uma por linha; fica salva nesta planilha)</span></label>
    <textarea id="ppPag" style="width:100%;min-height:90px">${esc(pag||'')}</textarea>
    <div class="small muted" style="margin-top:4px">${pl.pagamento!=null&&String(pl.pagamento).trim()?'Texto já ajustado para esta planilha.':'Começa com o texto padrão. Ajuste o prazo e a forma combinados com este cliente.'}</div>
-   <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-act="planPDFgerar" data-id="${esc(pl.id)}">Gerar PDF</button></div>`);
+   <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn" data-act="fechar">Cancelar</button><button class="btn" data-act="planPDFgerar" data-id="${esc(pl.id)}">📄 Gerar PDF</button>${READONLY?'':`<button class="btn pri" data-act="planLinkGerar" data-id="${esc(pl.id)}" title="Congela esta proposta e gera um link para o cliente ver e aceitar">🔗 Gerar link para aceite</button>`}</div>`);
 }
 const DATAURL={};
 async function comoDataUrl(cam){if(DATAURL[cam])return DATAURL[cam];try{const r=await fetch(cam);if(!r.ok)throw 0;const b=await r.blob();
   DATAURL[cam]=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)})}catch(e){DATAURL[cam]=new URL(cam,location.href).href}return DATAURL[cam]}
-async function gerarPropostaPDF(pl,op,w){
-  const ev=S.eventos.get(pl.eventoId)||{},cfg=await lerPropCfg(),C=calcPlan(pl),cab={...cabPadrao(ev),...(pl.cab||{})},cd=ev.clienteDados||{};
-  const tx={fee:(+pl.taxas?.fee||0),fin:(+pl.taxas?.fin||0),tax:(+pl.taxas?.tax||0)};
-  const hoje=new Date(),val=new Date(hoje.getTime()+(+cfg.validadeDias||15)*864e5),dt=d=>d.toLocaleDateString('pt-BR');
-  const R=v=>'R$ '+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const qf=v=>(+v||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+/* dados da proposta: a mesma estrutura vai para o PDF e, congelada, para o link de aceite do cliente */
+function montarProposta(pl,op,cfg){
+  const ev=S.eventos.get(pl.eventoId)||{},C=calcPlan(pl),cab={...cabPadrao(ev),...(pl.cab||{})},cd=ev.clienteDados||{};
   const linhasTxt=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
-  const opcV=it=>r2((+it.q||0)*(+it.p||0)*(+it.u||0));
-  let opcTot=0;
-  const cats=C.cats.map(cg=>{const rows=cg.rows.filter(r=>r.inc||op.opc);if(!rows.length)return '';
-    const soOpc=rows.every(r=>!r.inc);
-    return `<tr class="cat"><td>${cg.num}</td><td colspan="4">${esc(cg.cn)}</td><td class="r">${soOpc?'<small>opcional</small>':R(op.enc?cg.sub:cg.tot)}</td></tr>`+rows.map(r=>{const it=r.it;
-      if(!r.inc){const v=opcV(it);opcTot+=v;return `<tr class="opc"><td>${r.num}</td><td><b>${esc(it.n||'')}</b> <span class="tag">Opcional</span>${op.det&&it.d?`<div class="det">${esc(it.d)}</div>`:''}</td><td class="r">${qf(it.q)}${it.t?` <small>${esc(it.t)}</small>`:''}</td><td class="r">${qf(it.p)}</td><td class="r">${R(it.u)}</td><td class="r"><small>não somado</small><br>${R(v)}</td></tr>`}
-      return `<tr><td>${r.num}</td><td><b>${esc(it.n||'')}</b>${it.nota?` <span class="tag">${esc(it.nota)}</span>`:''}${op.det&&it.d?`<div class="det">${esc(it.d)}</div>`:''}</td><td class="r">${qf(it.q)}${it.t?` <small>${esc(it.t)}</small>`:''}</td><td class="r">${qf(it.p)}</td><td class="r">${R(it.u)}</td><td class="r">${R(op.enc?r.sub:r.tot)}</td></tr>`}).join('')}).join('');
-  const res=op.enc?`<tr><td>Subtotal dos itens</td><td class="r">${R(C.sub)}</td></tr>${C.fee?`<tr><td>Honorários${tx.fee?` (${qf(tx.fee)}%)`:''}</td><td class="r">${R(C.fee)}</td></tr>`:''}${C.fin?`<tr><td>Custo financeiro${tx.fin?` (${qf(tx.fin)}%)`:''}</td><td class="r">${R(C.fin)}</td></tr>`:''}${C.tax?`<tr><td>Impostos</td><td class="r">${R(C.tax)}</td></tr>`:''}`:'';
-  const nfnd=C.nf&&C.nd?`<p class="mini">Faturamento: ${R(C.nf)} por nota fiscal (NF) e ${R(C.nd)} por nota de débito (ND).</p>`:'';
+  const hoje=new Date(),val=new Date(hoje.getTime()+(+cfg.validadeDias||15)*864e5),iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const itens=[];let opcTot=0;
+  C.cats.forEach(cg=>{const rows=cg.rows.filter(r=>r.inc||op.opc);if(!rows.length)return;const soOpc=rows.every(r=>!r.inc);
+    itens.push({k:'c',num:cg.num,nome:cg.cn,valor:soOpc?null:(op.enc?cg.sub:cg.tot)});
+    rows.forEach(r=>{const it=r.it,opc=!r.inc,v=opc?r2((+it.q||0)*(+it.p||0)*(+it.u||0)):(op.enc?r.sub:r.tot);if(opc)opcTot+=v;
+      itens.push({k:'i',num:r.num,n:it.n||'',d:op.det?(it.d||''):'',nota:it.nota||'',q:+it.q||0,t:it.t||'',p:+it.p||0,u:+it.u||0,valor:v,opc})})});
+  return {numero:cab.proposta||ev.proposta||'',emitidaEm:Date.now(),validaAte:iso(val),validadeDias:+cfg.validadeDias||15,
+    empresa:{nome:cfg.empresa||'',cnpj:cfg.cnpj||'',site:cfg.site||'',endereco:cfg.endereco||'',email:cfg.email||'',telefone:cfg.telefone||''},
+    cliente:{razao:cd.razaoSocial||cab.cliente||ev.cliente||'',contato:cd.contatoNome||'',cargo:cd.contatoCargo||'',email:cd.contatoEmail||''},
+    evento:{nome:cab.evento||ev.nome||'',data:cab.dataEvento||'',local:cab.local||'',publico:String(cab.publico||'')},
+    apresentacao:cfg.apresentacao||'',op:{enc:!!op.enc,det:!!op.det,opc:!!op.opc},itens,
+    resumo:{sub:C.sub,fee:C.fee,fin:C.fin,tax:C.tax,feePct:+pl.taxas?.fee||0,finPct:+pl.taxas?.fin||0,tot:C.tot,nf:C.nf,nd:C.nd,opcTot},
+    pagamento:linhasTxt(op.pagamento??cfg.pagamento),observacoes:linhasTxt(cfg.observacoes)}}
+async function htmlProposta(D,extra){
+  const R=v=>'R$ '+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}),qf=v=>(+v||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+  const dt=x=>{if(typeof x==='number')return new Date(x).toLocaleDateString('pt-BR');const [y,m,d]=String(x).split('-');return `${d}/${m}/${y}`};
   const F={};for(const f of ['bricolage-latin.woff2','plex-sans-400.woff2','plex-sans-500.woff2','plex-sans-600.woff2'])F[f]=await comoDataUrl('/fonts/'+f);
-  const logo=await comoDataUrl('/marca/bfrees-logo.png'),fonte=p=>F[p];
-  const contato=[cd.contatoNome,cd.contatoCargo].filter(Boolean).join(' · ');
-  const info=[['Cliente',cd.razaoSocial||cab.cliente||ev.cliente],['Contato',contato],['E-mail',cd.contatoEmail],['Evento',cab.evento||ev.nome],['Data do evento',cab.dataEvento],['Local',cab.local],['Público estimado',cab.publico]].filter(([,v])=>v);
-  const rod=[cfg.empresa,cfg.cnpj&&('CNPJ '+cfg.cnpj),cfg.endereco,cfg.telefone,cfg.email,cfg.site].filter(Boolean).map(esc).join('  ·  ');
-  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Proposta ${esc(cab.proposta||'')} · ${esc(cab.evento||ev.nome||'')} · BFrees</title><style>
+  const logo=await comoDataUrl('/marca/bfrees-logo.png'),fonte=p=>F[p],r=D.resumo,op=D.op;
+  const linhas=D.itens.map(x=>x.k==='c'?`<tr class="cat"><td>${esc(x.num)}</td><td colspan="4">${esc(x.nome)}</td><td class="r">${x.valor==null?'<small>opcional</small>':R(x.valor)}</td></tr>`
+    :x.opc?`<tr class="opc"><td>${esc(x.num)}</td><td><b>${esc(x.n)}</b> <span class="tag">Opcional</span>${x.d?`<div class="det">${esc(x.d)}</div>`:''}</td><td class="r">${qf(x.q)}${x.t?` <small>${esc(x.t)}</small>`:''}</td><td class="r">${qf(x.p)}</td><td class="r">${R(x.u)}</td><td class="r"><small>não somado</small><br>${R(x.valor)}</td></tr>`
+    :`<tr><td>${esc(x.num)}</td><td><b>${esc(x.n)}</b>${x.nota?` <span class="tag">${esc(x.nota)}</span>`:''}${x.d?`<div class="det">${esc(x.d)}</div>`:''}</td><td class="r">${qf(x.q)}${x.t?` <small>${esc(x.t)}</small>`:''}</td><td class="r">${qf(x.p)}</td><td class="r">${R(x.u)}</td><td class="r">${R(x.valor)}</td></tr>`).join('');
+  const res=op.enc?`<tr><td>Subtotal dos itens</td><td class="r">${R(r.sub)}</td></tr>${r.fee?`<tr><td>Honorários${r.feePct?` (${qf(r.feePct)}%)`:''}</td><td class="r">${R(r.fee)}</td></tr>`:''}${r.fin?`<tr><td>Custo financeiro${r.finPct?` (${qf(r.finPct)}%)`:''}</td><td class="r">${R(r.fin)}</td></tr>`:''}${r.tax?`<tr><td>Impostos</td><td class="r">${R(r.tax)}</td></tr>`:''}`:'';
+  const c=D.cliente,e=D.evento,emp=D.empresa;
+  const info=[['Cliente',c.razao],['Contato',[c.contato,c.cargo].filter(Boolean).join(' · ')],['E-mail',c.email],['Evento',e.nome],['Data do evento',e.data],['Local',e.local],['Público estimado',e.publico]].filter(([,v])=>v);
+  const rod=[emp.nome,emp.cnpj&&('CNPJ '+emp.cnpj),emp.endereco,emp.telefone,emp.email,emp.site].filter(Boolean).map(esc).join('  ·  ');
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Proposta ${esc(D.numero)}${D.versao?' v'+D.versao:''} · ${esc(e.nome)} · BFrees</title><style>
 @font-face{font-family:"Bricolage Grotesque";font-weight:200 800;src:url(${fonte('bricolage-latin.woff2')}) format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-weight:400;src:url(${fonte('plex-sans-400.woff2')}) format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-weight:500;src:url(${fonte('plex-sans-500.woff2')}) format("woff2")}
@@ -1236,32 +1252,92 @@ ul{margin:0;padding-left:5mm}li{margin:0 0 1.5mm}
 .barra button{font:600 13px "IBM Plex Sans";background:#E8810A;color:#fff;border:0;border-radius:8px;padding:8px 16px;cursor:pointer}
 @media print{.barra{display:none}body{background:#fff}.pg{max-width:none;padding:0}}
 tr,.info,.tot,.res{break-inside:avoid}h2{break-after:avoid}
+.aceite{border:1.5px solid #1F9254;background:#EAF7EF;border-radius:3mm;padding:4mm 5mm;margin-top:6mm;break-inside:avoid}.aceite b{color:#1F9254}
 </style></head><body>
 <div class="barra">Confira a proposta e clique em <b>Salvar em PDF</b> (no destino da impressão, escolha "Salvar como PDF").<button onclick="print()">Salvar em PDF</button></div>
-<div class="pg"><table class="pgw"><tfoot><tr><td><div class="rod">${rod}</div></td></tr></tfoot><tbody><tr><td><div class="cab"><img src="${logo}" alt="BFrees"><div class="t"><h1>PROPOSTA COMERCIAL</h1>${cab.proposta?`<div>Nº <b>${esc(cab.proposta)}</b></div>`:''}<div>Emitida em ${dt(hoje)} · válida até ${dt(val)}</div></div></div>
+<div class="pg"><table class="pgw"><tfoot><tr><td><div class="rod">${rod}</div></td></tr></tfoot><tbody><tr><td><div class="cab"><img src="${logo}" alt="BFrees"><div class="t"><h1>${extra&&extra.aceite?'COMPROVANTE DE ACEITE':'PROPOSTA COMERCIAL'}</h1>${D.numero?`<div>Nº <b>${esc(D.numero)}</b>${D.versao?` · versão ${esc(D.versao)}`:''}</div>`:''}<div>Emitida em ${dt(D.emitidaEm)} · válida até ${dt(D.validaAte)}</div></div></div>
 <div class="cnt">
+${extra&&extra.aceite?`<div class="aceite"><b>✓ Proposta aceita eletronicamente</b><br>Por ${esc(extra.aceite.nome)} (${esc(extra.aceite.cargo)}, ${esc(extra.aceite.email)}${extra.aceite.cpf?`, CPF ${esc(extra.aceite.cpf)}`:''}) em ${new Date(extra.aceite.em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})} (horário de Brasília).<br><small>Código de verificação ${esc(extra.aceite.codigo)} · IP ${esc(extra.aceite.ip||'')} · impressão digital (SHA-256) ${esc(extra.aceite.hash||'')}</small></div>`:''}
 <div class="info">${info.map(([k,v])=>`<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
-${cfg.apresentacao?`<p>${esc(cfg.apresentacao)}</p>`:''}
+${D.apresentacao?`<p>${esc(D.apresentacao)}</p>`:''}
 <h2>Itens da proposta</h2>
-<table><thead><tr><th style="width:9mm">Nº</th><th>Descrição</th><th class="r">Qtd.</th><th class="r">Per.</th><th class="r">Valor unit.</th><th class="r">${op.enc?'Subtotal':'Total'}</th></tr></thead><tbody>${cats}</tbody></table>
+<table><thead><tr><th style="width:9mm">Nº</th><th>Descrição</th><th class="r">Qtd.</th><th class="r">Per.</th><th class="r">Valor unit.</th><th class="r">${op.enc?'Subtotal':'Total'}</th></tr></thead><tbody>${linhas}</tbody></table>
 ${op.enc?`<table class="res"><tbody>${res}</tbody></table>`:''}
-<div class="tot"><span>Total geral</span><b>${R(C.tot)}</b></div>
-${nfnd}${opcTot?`<p class="mini">Itens opcionais listados (não somados): ${R(opcTot)}.</p>`:''}
-${linhasTxt(op.pagamento??cfg.pagamento).length?`<h2>Condições de pagamento</h2><ul>${linhasTxt(op.pagamento??cfg.pagamento).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
-<h2>Validade</h2><p>Esta proposta é válida por ${+cfg.validadeDias||15} dias, até ${dt(val)}.</p>
-${linhasTxt(cfg.observacoes).length?`<h2>Observações</h2><ul>${linhasTxt(cfg.observacoes).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
-<div style="break-inside:avoid"><h2>De acordo</h2><p class="mini" style="text-align:left">Ao assinar, o cliente aprova os itens, valores e condições desta proposta.</p>
-<div class="ass"><div>${esc(cfg.empresa)}</div><div>${esc(cd.razaoSocial||cab.cliente||'Cliente')}<br>Nome, cargo e data</div></div></div>
-</div></td></tr></tbody></table></div></body></html>`;
-  if(!w){toast('O navegador bloqueou a nova aba. Permita pop-ups para o HUB e tente de novo.',8000);return}
-  w.document.open();w.document.write(html);w.document.close();
+<div class="tot"><span>Total geral</span><b>${R(r.tot)}</b></div>
+${r.nf&&r.nd?`<p class="mini">Faturamento: ${R(r.nf)} por nota fiscal (NF) e ${R(r.nd)} por nota de débito (ND).</p>`:''}${r.opcTot?`<p class="mini">Itens opcionais listados (não somados): ${R(r.opcTot)}.</p>`:''}
+${D.pagamento.length?`<h2>Condições de pagamento</h2><ul>${D.pagamento.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+<h2>Validade</h2><p>Esta proposta é válida por ${D.validadeDias} dias, até ${dt(D.validaAte)}.</p>
+${D.observacoes.length?`<h2>Observações</h2><ul>${D.observacoes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+${extra&&extra.aceite?'':`<div style="break-inside:avoid"><h2>De acordo</h2><p class="mini" style="text-align:left">Ao assinar, o cliente aprova os itens, valores e condições desta proposta.</p>
+<div class="ass"><div>${esc(emp.nome)}</div><div>${esc(c.razao||'Cliente')}<br>Nome, cargo e data</div></div></div>`}
+</div></td></tr></tbody></table></div></body></html>`}
+function escreverAba(w,html){if(!w){toast('O navegador bloqueou a nova aba. Permita pop-ups para o HUB e tente de novo.',8000);return}w.document.open();w.document.write(html);w.document.close()}
+async function gerarPropostaPDF(pl,op,w){const cfg=await lerPropCfg();escreverAba(w,await htmlProposta(montarProposta(pl,op,cfg)))}
+/* ===== link de aceite: proposta congelada + página do cliente (proposta.html) ===== */
+const LINK_ST={enviada:['Aguardando aceite','warn'],ajuste:['Ajuste pedido','warn'],aceita:['Aceita','ok'],substituida:['Substituída','']};
+function urlProposta(p,previa){return `${location.origin}/proposta?c=${encodeURIComponent(p.id)}${previa?'&previa=1':''}`}
+function vencidaProp(p){return !!p.validaAte&&isoHoje()>p.validaAte}
+function stProp(p){if(S.aceites.get(p.id))return LINK_ST.aceita;if(p.status==='substituida')return LINK_ST.substituida;if(vencidaProp(p))return ['Vencida','crit'];return LINK_ST[p.status]||LINK_ST.enviada}
+function propostaAtiva(plId){return list('propostas').filter(p=>p.planilhaId===plId&&p.status!=='substituida').sort((a,b)=>(b.versao||0)-(a.versao||0))[0]||null}
+function tokenAleatorio(){const b=new Uint8Array(18);crypto.getRandomValues(b);return btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function gerarLink(pl,op){
+  const ev=S.eventos.get(pl.eventoId);if(!ev)return;const cfg=await lerPropCfg(),D=montarProposta(pl,op,cfg);
+  if(!D.itens.length){toast('A planilha está vazia: inclua itens antes de enviar.');fechar();return}
+  const ant=list('propostas',ev.id),versao=Math.max(0,...ant.map(p=>+p.versao||0))+1;
+  let email='';try{const {data}=await window.HUB_SB.auth.getSession();email=data?.session?.user?.email||''}catch(e){}
+  const p={...D,id:tokenAleatorio(),eventoId:ev.id,planilhaId:pl.id,planilhaNome:pl.nome||'',versao,status:'enviada',visitas:0,ajustes:[],enviadoPor:{id:ME||'',nome:meuNome()||'',email}};
+  const nv=await save('propostas',p,`Proposta ${D.numero||''} versão ${versao} enviada para aceite (${pl.nome||'planilha'})`);
+  if(!nv){toast('Não foi possível gerar o link.');return}
+  for(const a of ant)if(a.status!=='substituida'&&!S.aceites.get(a.id))await save('propostas',{...a,status:'substituida',substituidaPor:p.id},null);
+  modalLink(S.propostas.get(p.id)||p);
+}
+function modalLink(p){
+  const ev=S.eventos.get(p.eventoId)||{},url=urlProposta(p),R=v=>brl(+v||0),[st,cor]=stProp(p);
+  const nomeCli=(p.cliente&&p.cliente.contato||'').split(' ')[0];
+  const msg=`Olá${nomeCli?', '+nomeCli:''}! Segue a proposta ${p.numero||''} para ${p.evento&&p.evento.nome||ev.nome||'o evento'}. Você pode conferir os itens e aceitar pelo link: ${url}\nSe precisar de algum ajuste, é só pedir por lá mesmo. Obrigado!`;
+  const vers=list('propostas',p.eventoId).sort((a,b)=>(b.versao||0)-(a.versao||0));
+  const fdh=ts=>ts?new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+  bkModal(`<h2>Enviar proposta para aceite</h2>
+   <div class="card" style="background:var(--accent-soft);margin:6px 0 12px"><div class="row" style="flex-wrap:wrap;gap:18px"><div><div class="small muted">Proposta</div><b>${esc(p.numero||'sem nº')} · versão ${p.versao}</b></div><div><div class="small muted">Planilha</div><b>${esc(p.planilhaNome||'')}</b></div><div><div class="small muted">Total geral</div><b>${R(p.resumo&&p.resumo.tot)}</b></div><div><div class="small muted">Válida até</div><b>${fd(p.validaAte)}</b></div><div><div class="small muted">Situação</div><span class="pill ${cor}">${st}</span></div></div></div>
+   ${p.status==='substituida'?`<p class="small" style="color:var(--crit)">Esta versão foi substituída. O link dela avisa o cliente que existe uma versão mais nova.</p>`:`<p class="small muted" style="margin:0 0 8px">O link mostra uma cópia congelada desta proposta. Se a planilha mudar, gere uma nova versão: o link anterior passa a avisar que foi substituído.</p>`}
+   <label style="font-weight:600" for="lkUrl">Link para o cliente</label>
+   <div class="cnpjrow" style="margin:4px 0 12px"><input id="lkUrl" readonly value="${esc(url)}"><button class="btn pri" data-act="copiar" data-de="#lkUrl">Copiar link</button></div>
+   <label style="font-weight:600" for="lkMsg">Mensagem pronta (e-mail ou WhatsApp)</label>
+   <textarea id="lkMsg" style="width:100%;min-height:96px;margin-top:4px">${esc(msg)}</textarea>
+   <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn" data-act="copiar" data-de="#lkMsg">Copiar mensagem</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Abrir no WhatsApp</a><a class="btn" href="mailto:${esc(p.cliente&&p.cliente.email||'')}?subject=${encodeURIComponent('Proposta '+(p.numero||'')+' · '+(p.evento&&p.evento.nome||''))}&body=${encodeURIComponent(msg)}">Abrir e-mail</a><span class="spacer"></span><a class="btn ghost" target="_blank" rel="noopener" href="${esc(urlProposta(p,true))}">Ver como o cliente vê ↗</a></div>
+   <h3 style="margin:16px 0 6px;font-size:14px">Versões enviadas</h3>
+   <table style="font-size:13px"><tbody>${vers.map(v=>{const [s2,c2]=stProp(v),a=S.aceites.get(v.id),aj=(v.ajustes||[]).length;return `<tr><td class="nowrap">v${v.versao} · ${fdh(v.criadoEm||v.emitidaEm)}</td><td class="num">${R(v.resumo&&v.resumo.tot)}</td><td><span class="pill ${c2}">${s2}</span></td><td class="small muted">${a?`aceita por ${esc(a.nome)} em ${fdh(a.em)}`:aj?`${aj} pedido(s) de ajuste`:`aberta ${+v.visitas||0}× pelo cliente`}</td><td class="r">${v.id===p.id?'':`<button class="btn sm" data-act="linkVer" data-id="${esc(v.id)}">Ver</button>`}</td></tr>`}).join('')}</tbody></table>
+   <div class="row" style="margin-top:14px">${READONLY||S.aceites.get(p.id)?'':`<button class="btn" data-act="linkNova" data-id="${esc(p.id)}">Gerar nova versão</button>`}<span class="spacer"></span><button class="btn" data-act="fechar">Fechar</button></div>`,true);
+}
+function oppDoJob(evId){return list('oportunidades').find(o=>o.jobId===evId&&!o._legado)||null}
+function seloAceite(ev){
+  const ac=list('aceites',ev.id).sort((a,b)=>(b.em||0)-(a.em||0))[0];
+  const aj=list('propostas',ev.id).filter(p=>p.status==='ajuste'&&!S.aceites.get(p.id)).sort((a,b)=>(b.versao||0)-(a.versao||0));
+  let h='';
+  if(ac){const o=oppDoJob(ev.id),ganha=o?o.etapa==='ganha':stEv(ev)==='Ativo';
+    h+=`<div class="card selo-ok" style="margin-bottom:14px"><div class="row" style="gap:14px;flex-wrap:wrap"><div class="selo-ic">✓</div>
+     <div style="flex:1;min-width:260px"><b style="font-size:16px">Proposta ${esc(ac.numero||'')} aceita pelo cliente</b><div class="small muted">${esc(ac.nome)} · ${esc(ac.cargo)} · ${esc(ac.email)} · ${new Date(ac.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})} · ${brl(+ac.total||0)} (versão ${esc(ac.versao)})</div></div>
+     <button class="btn" data-act="aceiteComprovante" data-id="${esc(ac.id)}">Ver comprovante</button>${ganha?'<span class="pill ok">Ganha</span>':READONLY?'':`<button class="btn pri" data-act="aceiteGanha" data-id="${esc(ac.id)}">Mover para Ganha</button>`}</div>
+     <p class="small muted" style="margin:8px 0 0">O comprovante também ficou salvo em Comunicação &amp; Docs.${ganha?'':' A oportunidade só muda de etapa quando você confirmar.'}</p></div>`}
+  aj.forEach(p=>{const u=(p.ajustes||[])[p.ajustes.length-1]||{};
+    h+=`<div class="card selo-aj" style="margin-bottom:14px"><div class="row" style="gap:14px;flex-wrap:wrap"><div class="selo-ic">✎</div>
+     <div style="flex:1;min-width:260px"><b style="font-size:16px">Cliente pediu ajustes na proposta (versão ${esc(p.versao)})</b><div class="small muted">${esc(u.nome||'')} · ${u.em?new Date(u.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}${p.ajustes.length>1?` · ${p.ajustes.length} pedidos`:''}</div><div style="margin-top:6px;white-space:pre-line">“${esc(u.texto||'')}”</div></div>
+     ${READONLY?'':`<button class="btn" data-act="linkNova" data-id="${esc(p.id)}">Responder com nova versão</button>`}</div></div>`});
+  return h;
+}
+async function moverParaGanhaPeloAceite(acId){
+  const ac=S.aceites.get(acId);if(!ac||READONLY)return;const ev=S.eventos.get(ac.eventoId);if(!ev)return;const o=oppDoJob(ev.id);
+  const ok=await confirmar('Mover para Ganha',`<p>A proposta ${esc(ac.numero||'')} foi aceita por <b>${esc(ac.nome)}</b>.</p><p>${o?`A oportunidade <b>${esc(o.empresa||'')} · ${esc(o.titulo||'')}</b> vai para <b>Ganha</b> e o job fica <b>Ativo</b>.`:'Este job não tem oportunidade no Comercial. O job vai ficar <b>Ativo</b>.'}</p>`,'Mover para Ganha');
+  if(!ok)return;
+  if(o)await moverOpp(o.id,'ganha');else await save('eventos',{...ev,status:'Ativo'},`Proposta ${ac.numero||''} aceita pelo cliente: job ativo`);
+  toast('Pronto: proposta ganha.');render();
 }
 function blocoPlanilhas(ev){
   const P=list('planilhas',ev.id).sort((a,b)=>(b.atualizadoEm||0)-(a.atualizadoEm||0));
-  return `<div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Planilha do cliente (montar no hub)</h3><span class="pill acc">${P.length}</span><span class="spacer"></span>${ISOWNER?'<button class="btn" data-act="propCfg" title="Logo, rodapé, condições de pagamento, validade e observações">Padrões da proposta</button>':''}<button class="btn pri" data-act="planNova" data-ro>+ Nova planilha</button></div>
+  return `${seloAceite(ev)}<div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Planilha do cliente (montar no hub)</h3><span class="pill acc">${P.length}</span><span class="spacer"></span>${ISOWNER?'<button class="btn" data-act="propCfg" title="Logo, rodapé, condições de pagamento, validade e observações">Padrões da proposta</button>':''}<button class="btn pri" data-act="planNova" data-ro>+ Nova planilha</button></div>
    <p class="small muted" style="margin:0 0 10px">Monte o orçamento on-line no mesmo modelo da planilha BFrees (NF/ND, honorários, custo financeiro e impostos) e exporte o Excel para enviar ao cliente.</p>
    ${P.length?`<div class="tblwrap"><table><thead><tr><th>Planilha</th><th class="r">Itens</th><th class="r">Total geral</th><th>Criada por</th><th>Última atualização por</th><th>Atualizada em</th><th></th></tr></thead><tbody>${P.map(pl=>{const c=calcPlan(pl);return `<tr><td><button class="btn sm ghost" style="color:var(--accent);padding:0;font-weight:600" data-act="planAbrir" data-id="${pl.id}">${esc(pl.nome)}</button>${pl.versaoN?`<div class="small muted">gerou a versão v${pl.versaoN}</div>`:''}</td><td class="r num">${c.itens}</td><td class="r num"><b>${brl2(c.tot)}</b></td><td class="small">${pl.criadoPor?`<span data-uid="${esc(pl.criadoPor)}" data-suf=""></span>`:'—'}<div class="muted mono">${pl.criadoEm?fdt(pl.criadoEm):''}</div></td><td class="small">${(pl.atualizadoPor||pl.criadoPor)?`<span data-uid="${esc(pl.atualizadoPor||pl.criadoPor)}" data-suf=""></span>`:'—'}</td><td class="small mono">${fdt(pl.atualizadoEm||Date.now())}</td>
-     <td class="r" style="white-space:nowrap"><button class="btn sm" data-act="planAbrir" data-id="${pl.id}">Abrir</button><button class="btn sm" data-act="planExport" data-id="${pl.id}">⬇ Excel</button><button class="btn sm" data-act="planPDF" data-id="${pl.id}">📄 Proposta PDF</button><button class="btn sm" data-act="planDup" data-id="${pl.id}" data-ro>Duplicar</button><button class="btn sm ghost" style="color:var(--crit)" data-act="del" data-c="planilhas" data-id="${pl.id}" data-ro>Excluir</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted small" style="margin:0">Nenhuma planilha montada ainda.</p>'}
+     <td class="r" style="white-space:nowrap"><button class="btn sm" data-act="planAbrir" data-id="${pl.id}">Abrir</button><button class="btn sm" data-act="planExport" data-id="${pl.id}">⬇ Excel</button><button class="btn sm" data-act="planPDF" data-id="${pl.id}">📄 Proposta PDF</button><button class="btn sm" data-act="planLink" data-id="${pl.id}">🔗 ${propostaAtiva(pl.id)?'Link de aceite':'Enviar para aceite'}</button>${(a=>a?(([t,c])=>`<span class="pill ${c}" style="margin:0 4px">${t}</span>`)(stProp(a)):'')(propostaAtiva(pl.id))}<button class="btn sm" data-act="planDup" data-id="${pl.id}" data-ro>Duplicar</button><button class="btn sm ghost" style="color:var(--crit)" data-act="del" data-c="planilhas" data-id="${pl.id}" data-ro>Excluir</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted small" style="margin:0">Nenhuma planilha montada ainda.</p>'}
   </div>`;
 }
 function catalogoItens(){ // itens já usados em outras planilhas: autopreenchimento
