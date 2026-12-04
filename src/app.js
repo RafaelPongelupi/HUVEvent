@@ -267,8 +267,8 @@ function analisarCalc(ev){
   // 6. Orçamento e custos
   const vendaE=vendaJob(ev).v, custoE=O.reduce((t,x)=>t+custoItem(x),0);
   if(fi>=1&&!list('versoes',ev.id).length) add('alto','Financeiro','Nenhuma versão da proposta (Excel) enviada ao cliente','Suba o Excel da proposta em Orçamento.','orcamento');
-  if(fi>=3&&!O.length) add('alto','Financeiro','Nenhum custo de fornecedor lançado','Lance os valores fechados com cada fornecedor na aba Financeiro.','financeirto');
-  if(vendaE&&custoE){const mg=(vendaE-custoE)/vendaE*100; if(ev.margemMeta&&mg<+ev.margemMeta) add('alto','Financeiro',`Margem de ${mg.toFixed(1)}% abaixo da meta de ${ev.margemMeta}%`,'Renegocie fornecedores ou o escopo.','financeiro')}
+  if(fi>=3&&!O.length) add('alto','Financeiro','Nenhum custo de fornecedor lançado','Lance os valores fechados com cada fornecedor na aba Financeiro.','financeiro');
+  if(vendaE&&custoE){const mg=margemJob(ev); if(mg!==null&&ev.margemMeta&&mg<+ev.margemMeta) add('alto','Financeiro',`Margem projetada de ${mg.toFixed(1).replace('.',',')}% abaixo da meta de ${ev.margemMeta}%`,'Renegocie fornecedores ou o escopo.','financeiro')}
   O.filter(x=>x.pagamento!=='Pago'&&x.dataPagamento&&diasAte(x.dataPagamento)<0).forEach(x=>add('alto','Financeiro',`Pagamento vencido: ${x.item} (${brl(custoItem(x))}, ${fd(x.dataPagamento)})`,'Pague ou renegocie a data com o fornecedor.','financeiro'));
   O.filter(x=>bvAtivo(x)&&x.bvStatus!=='Recebido'&&x.bvData&&diasAte(x.bvData)<0).forEach(x=>add('medio','Financeiro',`BV a receber atrasado: ${x.item} (${brl(bvItem(x))}, previsto ${fd(x.bvData)})`,'Cobre o fornecedor ou atualize o status do BV.','financeiro'));
   const semData=O.filter(x=>x.pagamento!=='Pago'&&!x.dataPagamento); if(semData.length) add('medio','Financeiro',`${semData.length} custo(s) sem data de pagamento`,'Registre a data combinada com o fornecedor.','financeiro');
@@ -378,7 +378,14 @@ document.addEventListener('change',async e=>{if(e.target.id!=='baseVenda'||READO
 function custosJob(e){return list('orcamento',e.id).reduce((s,x)=>s+custoItem(x),0)}
 function valorJob(e){const bs=baseVendaJob(e);if(bs)return {v:bs.v,f:bs.f};const vs=list('versoes',e.id).sort((a,b)=>a.n-b.n);const uv=vs[vs.length-1];if(uv&&uv.total)return {v:uv.total,f:`Excel ${uv.label}`};
   const vv=list('orcamento',e.id).reduce((s,x)=>s+(+x.valorVenda||0),0);return {v:vv,f:vv?'planilha de orçamento':'sem valor'}}
-function margemJob(e){const vv=vendaJob(e).v;const c=custosJob(e);if(!vv||!c)return null;return (vv-c)/vv*100}
+/* margens do job (a mesma conta em todo o HUB): prevista = proposta no papel; projetada = fechado nos itens com fornecedor + previsto nos demais + custos sem vínculo */
+const MGCACHE=new Map();
+function margensJob(e){const k=e.id+'|'+DATAVER;if(MGCACHE.has(k))return MGCACHE.get(k);if(MGCACHE.size>400)MGCACHE.clear();
+  const V=vendaJob(e).v,O=list('orcamento',e.id),its=V?itensPrevistos(e):[];const porItem=new Map();O.forEach(x=>{if(x.itemProposta)porItem.set(x.itemProposta,(porItem.get(x.itemProposta)||0)+custoItem(x))});
+  const chaves=new Set(its.map(l=>l.k)),semVinc=O.filter(x=>!x.itemProposta||!chaves.has(x.itemProposta)).reduce((t,x)=>t+custoItem(x),0);
+  const prev=its.reduce((t,l)=>t+l.v,0),fech=O.reduce((t,x)=>t+custoItem(x),0),proj=its.reduce((t,l)=>t+(porItem.has(l.k)?porItem.get(l.k):l.v),0)+semVinc;
+  const r={V,its,porItem,semVinc,prev,fech,proj,mPrev:V&&prev?(V-prev)/V*100:null,mProj:V&&(its.length||O.length)?(V-proj)/V*100:null};MGCACHE.set(k,r);return r}
+function margemJob(e){return margensJob(e).mProj}
 const brlS=v=>{v=+v||0;const a=Math.abs(v);return a>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mi':a>=1e3?Math.round(v/1e3)+' mil':String(Math.round(v))};
 const brlK=v=>{v=+v||0;const a=Math.abs(v);return a>=1e6?'R$ '+(v/1e6).toFixed(1).replace('.',',')+' mi':a>=1e3?'R$ '+Math.round(v/1e3)+' mil':brl(v)};
 const tipAttr=t=>`data-tip="${esc(t)}"`;
@@ -471,7 +478,7 @@ function renderPortfolio(){
   const cCli=hbars([...cli.entries()].sort((a,b)=>b[1].v-a[1].v).slice(0,8).map(([k,o])=>({l:k,v:o.v,tip:`${k}\n${o.n} job(s)\nValor: ${brl(o.v)}${total?`\n${(o.v/total*100).toFixed(1).replace('.',',')}% da carteira`:''}`})));
   // 6 margem vs meta
   const mx=Math.max(40,...mgs.map(x=>x.mg),...mgs.map(x=>+x.e.margemMeta||0));
-  const cMg=mgs.length?`<div class="lg"><span><i style="background:var(--s1)"></i>Margem prevista</span><span><i style="background:var(--ink);opacity:.55;width:2px"></i>Meta do job</span></div><div style="display:flex;flex-direction:column;gap:8px">${mgs.sort((a,b)=>a.mg-b.mg).map(x=>{const meta=+x.e.margemMeta||null;const ab=meta!==null&&x.mg<meta;
+  const cMg=mgs.length?`<div class="lg"><span><i style="background:var(--s1)"></i>Margem projetada</span><span><i style="background:var(--ink);opacity:.55;width:2px"></i>Meta do job</span></div><div style="display:flex;flex-direction:column;gap:8px">${mgs.sort((a,b)=>a.mg-b.mg).map(x=>{const meta=+x.e.margemMeta||null;const ab=meta!==null&&x.mg<meta;
      return hbars([{l:x.e.nome,v:Math.max(0,x.mg),act:'abrir',id:x.e.id,extra:`${x.mg.toFixed(1).replace('.',',')}%${ab?' <small style="color:var(--crit)">▼ abaixo</small>':''}`,tip:`${x.e.nome}\nMargem prevista: ${x.mg.toFixed(1)}%\nMeta: ${meta??'—'}%`}],{max:mx,meta})}).join('')}</div>`:'<p class="muted small">Nenhum job com venda e custo lançados na planilha de orçamento.</p>';
   // 7 saúde
   const cSau=hbars(all.slice().sort((a,b)=>saude(a.g)-saude(b.g)).map(x=>{const sv=saude(x.g),c=sclass(sv);const lab={ok:'No trilho',warn:'Atenção',crit:'Em risco'}[c];
@@ -507,7 +514,7 @@ function renderPortfolio(){
   <div class="grid g6">
    <div class="card kpi"><span class="v">${brl(total)}</span><span class="l">Valor total em carteira (${comValor.length} de ${evs.length} jobs com valor)</span></div>
    <div class="card kpi"><span class="v">${comValor.length?brl(total/comValor.length):'—'}</span><span class="l">Ticket médio por job</span></div>
-   <div class="card kpi ${mgMed===null?'':mgMed<30?'warn':'ok'}"><span class="v">${mgMed===null?'—':mgMed.toFixed(1).replace('.',',')+'%'}</span><span class="l">Margem média prevista</span></div>
+   <div class="card kpi ${mgMed===null?'':mgMed<30?'warn':'ok'}"><span class="v">${mgMed===null?'—':mgMed.toFixed(1).replace('.',',')+'%'}</span><span class="l">Margem média projetada</span></div>
    <div class="card kpi ${sclass(saudeMed)}"><span class="v">${saudeMed}</span><span class="l">Saúde média dos jobs</span></div>
    <div class="card kpi ${crit?'crit':'ok'}"><span class="v">${crit}</span><span class="l">Gaps críticos</span></div>
    <div class="card kpi ${atras?'warn':'ok'}"><span class="v">${atras}</span><span class="l">Tarefas atrasadas · ${semBk} job(s) sem backup</span></div>
@@ -520,7 +527,7 @@ function renderPortfolio(){
    ${card('Carga de tarefas abertas por pessoa','Tarefas em que a pessoa é responsável.',cCarga,'<div class="lg"><span><i style="background:var(--s1)"></i>No prazo</span><span><i style="background:var(--crit)"></i>Atrasadas</span></div>')}
    ${card('Jobs por fase','Quantidade de jobs em cada etapa. Passe o mouse para ver valor e nomes.',cFase)}
    ${card('Valor por cliente','Concentração da carteira por cliente.',cCli)}
-   ${card('Margem prevista vs. meta','Margem da planilha de orçamento interna, comparada à meta de cada job.',cMg)}
+   ${card('Margem projetada vs. meta','Mesma conta da aba Financeiro de cada job: custo fechado nos itens com fornecedor + previsto nos demais, comparada à meta.',cMg)}
    ${card('Saúde dos jobs','Do mais crítico ao mais saudável.',cSau,'<div class="lg"><span><i style="background:var(--crit)"></i>Em risco (&lt;45)</span><span><i style="background:var(--warn)"></i>Atenção (45–74)</span><span><i style="background:var(--ok)"></i>No trilho (75+)</span></div>')}
   </div>
   ${card('Onde estão os gaps','Gaps críticos e altos somados por categoria, em todos os jobs filtrados.',cGap,'<div class="lg"><span><i style="background:var(--crit)"></i>Críticos</span><span><i style="background:var(--warn)"></i>Altos</span></div>')}
@@ -598,7 +605,7 @@ function tabVisao(ev,gaps){
    <div class="card kpi"><span class="v">${T.filter(t=>t.status==='Concluída').length}/${T.length}</span><span class="l">Tarefas concluídas</span></div>
    <div class="card kpi ${ab.filter(t=>t.prazo&&diasAte(t.prazo)<0).length?'warn':'ok'}"><span class="v">${ab.filter(t=>t.prazo&&diasAte(t.prazo)<0).length}</span><span class="l">Atrasadas</span></div>
    <div class="card kpi"><span class="v">${brl(vv)}</span><span class="l">Venda ao cliente</span></div>
-   <div class="card kpi ${mg===null?'':mg<(+ev.margemMeta||0)?'crit':'ok'}"><span class="v">${mg===null?'—':mg.toFixed(1)+'%'}</span><span class="l">Margem${ev.margemMeta?` (meta ${ev.margemMeta}%)`:''}</span></div>
+   <div class="card kpi ${mg===null?'':mg<(+ev.margemMeta||0)?'crit':'ok'}"><span class="v">${mg===null?'—':mg.toFixed(1).replace('.',',')+'%'}</span><span class="l">Margem projetada${(m=>m!==null?` · prevista ${m.toFixed(1).replace('.',',')}%`:'')(margensJob(ev).mPrev)}${ev.margemMeta?` · meta ${ev.margemMeta}%`:''}</span></div>
   </div>
   ${cardNps(ev)}
   <div class="grid g2">
@@ -700,13 +707,9 @@ function analisarAprov(x){const ev=S.eventos.get(x.eventoId);if(!ev)return null;
   const pct=(tot-l.v)/l.v;return {previsto:l.v,total:tot,pct,precisa:pct>LIMITE_APROV,item:l}}
 function stAprov(x){const a=x.aprovacao||{};return a.status==='pendente'?['Aguardando aprovação','warn']:a.status==='recusado'?['Recusado','crit']:a.status==='aprovado'&&!a.auto?['Aprovado','ok']:null}
 function blocoMargem(ev){
-  const V=vendaJob(ev).v,O=list('orcamento',ev.id),its=itensPrevistos(ev);
+  const M=margensJob(ev),V=M.V,O=list('orcamento',ev.id),its=M.its;
   if(!V)return `<div class="card small muted">${selBaseVenda(ev)}Para comparar a margem prevista com a realizada, monte a planilha ou suba o Excel da proposta na aba Orçamento.</div>`;
-  const porItem=new Map();O.forEach(x=>{if(x.itemProposta){porItem.set(x.itemProposta,(porItem.get(x.itemProposta)||0)+custoItem(x))}});
-  const chaves=new Set(its.map(l=>l.k)),semVinc=O.filter(x=>!x.itemProposta||!chaves.has(x.itemProposta)).reduce((t,x)=>t+custoItem(x),0);
-  const prev=its.reduce((t,l)=>t+l.v,0),fech=O.reduce((t,x)=>t+custoItem(x),0);
-  const proj=its.reduce((t,l)=>t+(porItem.has(l.k)?porItem.get(l.k):l.v),0)+semVinc;
-  const mPrev=prev?(V-prev)/V*100:null,mProj=(V-proj)/V*100,meta=+ev.margemMeta||0,f1=x=>x===null?'—':x.toFixed(1).replace('.',',')+'%';
+  const {porItem,semVinc,prev,fech,proj,mPrev}=M,mProj=M.mProj??100,meta=+ev.margemMeta||0,f1=x=>x===null?'—':x.toFixed(1).replace('.',',')+'%';
   const linhas=its.map(l=>{const c=porItem.get(l.k),d=c==null?null:c-l.v,p=d==null?null:d/l.v;
     const st=c==null?'<span class="pill warn">Sem fornecedor</span>':p>LIMITE_APROV?`<span class="pill crit">Acima ${Math.round(p*100)}%</span>`:d<0?'<span class="pill ok">Economia</span>':'<span class="pill">No previsto</span>';
     const forn=O.filter(x=>x.itemProposta===l.k).map(x=>pnome(x.fornecedorId)||x.fornecedorNome).filter(Boolean).join(', ');
@@ -855,7 +858,7 @@ document.addEventListener('change',e=>{if(e.target.id==='finJob'){UI.finF={...(U
 function tabFinanceiro(ev){
   const O=list('orcamento',ev.id).sort((a,b)=>(a.dataPagamento||'9').localeCompare(b.dataPagamento||'9'));
   const V=vendaJob(ev), custo=O.reduce((t,x)=>t+custoItem(x),0), mg=V.v&&custo?(V.v-custo)/V.v*100:null;
-  const bvT=O.filter(bvAtivo).reduce((t,x)=>t+bvItem(x),0), bvRec=O.filter(x=>bvAtivo(x)&&x.bvStatus==='Recebido').reduce((t,x)=>t+bvItem(x),0), mgBV=V.v&&custo?(V.v-custo+bvT)/V.v*100:null;
+  const bvT=O.filter(bvAtivo).reduce((t,x)=>t+bvItem(x),0), bvRec=O.filter(x=>bvAtivo(x)&&x.bvStatus==='Recebido').reduce((t,x)=>t+bvItem(x),0), mgBV=(m=>m!==null&&V.v?m+bvT/V.v*100:null)(margemJob(ev));
   const pago=O.filter(x=>x.pagamento==='Pago').reduce((t,x)=>t+custoItem(x),0), aPagar=custo-pago;
   const venc=O.filter(x=>x.pagamento!=='Pago'&&x.dataPagamento&&diasAte(x.dataPagamento)<0);
   const prox30=O.filter(x=>x.pagamento!=='Pago'&&x.dataPagamento&&diasAte(x.dataPagamento)>=0&&diasAte(x.dataPagamento)<=30).reduce((t,x)=>t+custoItem(x),0);
@@ -868,7 +871,7 @@ function tabFinanceiro(ev){
   <div class="row" style="margin-top:8px"><h2 style="margin:0">Custos com fornecedores</h2><span class="spacer"></span><button class="btn pri" data-act="novoOrc" data-ro>+ Custo de fornecedor</button></div>
   <p class="small muted" style="margin:0">Lance aqui o valor fechado com cada fornecedor, a data de pagamento combinada, o responsável no financeiro e o contrato ou proposta recebida.</p>
   <div class="grid g2">
-   <div class="card kpi"><span class="v">${brl(bvT)}</span><span class="l">BV de fornecedores · recebido ${brl(bvRec)} · a receber ${brl(bvT-bvRec)}${mgBV!==null&&bvT?` · margem com BV ${mgBV.toFixed(1).replace('.',',')}%`:''}</span></div>
+   <div class="card kpi"><span class="v">${brl(bvT)}</span><span class="l">BV de fornecedores · recebido ${brl(bvRec)} · a receber ${brl(bvT-bvRec)}${mgBV!==null&&bvT?` · margem projetada com BV ${mgBV.toFixed(1).replace('.',',')}%`:''}</span></div>
    <div class="card kpi ${venc.length?'crit':''}"><span class="v">${brl(aPagar)}</span><span class="l">A pagar · ${brl(prox30)} nos próximos 30 dias${venc.length?` · <b style="color:var(--crit)">${venc.length} vencido(s)</b>`:''} · pago ${brl(pago)}</span></div>
   </div>
   <div class="card">${O.length?`<div class="tblwrap"><table><thead><tr><th>Item / serviço</th><th>Fornecedor</th><th class="r">Valor fechado</th><th class="r">BV</th><th>Pagamento</th><th>Status</th><th>Responsável (fin.)</th><th>Contrato / proposta</th></tr></thead><tbody>
