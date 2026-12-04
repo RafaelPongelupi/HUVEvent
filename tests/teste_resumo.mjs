@@ -26,7 +26,7 @@ const DOCS = [
 ];
 const PERFIS = [{user_id:'uid-ju',legacy_id:'u_JU',nome:'Juliane',email:'ju@x.com',is_admin:false},{user_id:'uid-br',legacy_id:'u_BR',nome:'Bruno',email:'br@x.com',is_admin:false},
  {user_id:'uid-rafa',legacy_id:'u_RAFA',nome:'Rafael',email:'rafa@x.com',is_admin:true},{user_id:'uid-sem',legacy_id:'u_SEM',nome:'Sem Nada',email:'sem@x.com',is_admin:false}];
-const ENVIADOS = []; let MARCA = null;
+const ENVIADOS = [], HIST = []; let MARCA = null;
 globalThis.fetch = async (url, init={}) => {
   const u = new URL(url), h = new Headers(init.headers||{});
   const json = (o,s=200) => new Response(JSON.stringify(o),{status:s});
@@ -34,7 +34,7 @@ globalThis.fetch = async (url, init={}) => {
   if (u.pathname==='/auth/v1/user') { const t=h.get('authorization'); return t==='Bearer tok-rafa'?json({id:'uid-rafa',email:'rafa@x.com'}):t==='Bearer tok-ju'?json({id:'uid-ju'}):json({},401); }
   if (u.pathname==='/rest/v1/perfis') { const id=u.searchParams.get('user_id'); return json(id?PERFIS.filter(p=>'eq.'+p.user_id===id):PERFIS); }
   if (u.pathname==='/rest/v1/docs') {
-    if (init.method==='POST') { MARCA=JSON.parse(init.body)[0]; return json([]); }
+    if (init.method==='POST') { const b=JSON.parse(init.body)[0]; if(b.col==='resumos')HIST.push(b); else MARCA=b; return json([]); }
     const col=u.searchParams.get('col');
     if (col==='eq.config') return json(MARCA?[{data:MARCA.data}]:[]);
     let rows=DOCS.map(([c,i,d])=>({col:c,id:i,data:d}));
@@ -64,6 +64,7 @@ ok(st===200 && sim.enviados===1 && ENVIADOS.length===1 && ENVIADOS[0].to[0]==='j
 const m = ENVIADOS[0]||{};
 ok(/2 atrasada\(s\), 2 para hoje, 1 novidade/.test(m.subject||''), 'assunto objetivo: '+m.subject);
 ok((m.html||'').includes('Enviar layout') && (m.html||'').includes('Pagamento: LED') && (m.html||'').includes('R$') && (m.html||'').includes('Comercial: Pixeon') && !(m.html||'').includes('De job perdido') && !(m.html||'').includes('Feita'), 'conteúdo certo (sem job perdido nem concluída)');
+ok(HIST.length===1 && HIST[0].id===hoje && HIST[0].data.enviados.length===1 && HIST[0].data.enviados[0].email==='ju@x.com' && HIST[0].data.enviados[0].atrasadas===2 && HIST[0].data.enviados[0].ok===true && HIST[0].data.semPendencias.includes('Sem Nada'), 'histórico do dia gravado (quem recebeu, contagens e quem ficou sem pendências)');
 ok((m.html||'').includes('hubevent.com.br/Bfrees') && (m.text||'').includes('ATRASADAS'), 'link do HUB e versão em texto');
 ENVIADOS.length=0;
 [st,sim] = await call({},{'x-hub-segredo':'seg123'});

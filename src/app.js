@@ -744,7 +744,7 @@ function modal(title,fields,vals,onSave,extra,opts){
     if(f.k==='cnpj'&&!READONLY)inp=`<div class="cnpjrow">${inp}<button type="button" class="btn sm cnpjbtn" data-act="buscarCNPJ" title="Preenche os campos vazios com os dados públicos da Receita Federal">🔎 Buscar na Receita</button></div><div class="small cnpjmsg" aria-live="polite"></div>`;
     const sh=f.show?` data-showk="${f.show[0]}" data-showv="${esc(f.show[1])}"`:'';
     if(f.t==='sep')return `<div class="full" style="font-weight:700;margin-top:4px;border-top:1px solid var(--line);padding-top:10px"${sh}>${esc(f.l)}${f.ph?` <span class="small muted" style="font-weight:400">${esc(f.ph)}</span>`:''}</div>`;
-    return `<div class="fld ${f.full||f.t==='textarea'?'full':''} ${f.w2?'w2':''}"${sh}><label for="${id}">${esc(f.l)}${f.req?' *':''}</label>${inp}${f.hint!==undefined?`<div class="small muted" id="${id}_h">${f.hint}</div>`:''}</div>`}).join('')}
+    return `<div class="fld ${f.full||(f.t==='textarea'&&!(opts.larga&&f.w2))?'full':''} ${f.w2?'w2':''}"${sh}><label for="${id}">${esc(f.l)}${f.req?' *':''}</label>${inp}${f.hint!==undefined?`<div class="small muted" id="${id}_h">${f.hint}</div>`:''}</div>`}).join('')}
   ${datalists(fields.filter(f=>f.ac||f.dl).map(f=>f.ac||f.dl))}<div class="full row" style="margin-top:4px">${extra||''}<span class="spacer"></span><button type="button" class="btn" data-act="fechar">Cancelar</button><button type="submit" class="btn pri" ${READONLY?'disabled':''}>Salvar</button></div></form>`;
   MCB=onSave; $('#scrim').classList.add('on'); aplicarShow(); setTimeout(()=>$('#mform [name]')?.focus(),30);
 }
@@ -785,15 +785,15 @@ function campoAvisar(ev,marcados){
    ${semArea?`<div class="small muted" style="margin-top:4px">${semArea} pessoa(s) sem área no cadastro: não entram nos botões por área, mas dá para marcar aqui.</div>`:''}
    <div class="small muted" style="margin-top:4px">Quem for marcado agora recebe um aviso no sino e no e-mail diário.</div></div>`}
 const F_TAREFA=ev=>[
- {k:'titulo',l:'Tarefa',req:true,full:true},{k:'fase',l:'Fase',t:'select',o:FASES.map(f=>[f.id,f.nome])},{k:'area',l:'Área',t:'select',o:['',...AREAS]},
+ {k:'titulo',l:'Tarefa',req:true,w2:true,larga:true},{k:'fase',l:'Fase',t:'select',o:FASES.map(f=>[f.id,f.nome])},{k:'area',l:'Área',t:'select',o:['',...AREAS]},
  {k:'responsavelId',l:'Responsável',t:'select',o:optsPessoas(ev,p=>p.tipo!=='Cliente')},{k:'backupId',l:'Backup',t:'select',o:optsPessoas(ev,p=>p.tipo!=='Cliente')},
- {k:'prazo',l:'Prazo',t:'date'},{k:'status',l:'Status',t:'select',o:ST_T},{k:'prioridade',l:'Prioridade',t:'select',o:['Média','Alta','Baixa']},{k:'dependeDe',l:'Depende de'},
+ {k:'prazo',l:'Prazo',t:'date'},{k:'status',l:'Status',t:'select',o:ST_T},{k:'prioridade',l:'Prioridade',t:'select',o:['Média','Alta','Baixa']},{k:'dependeDe',l:'Depende de',w2:true},
  {k:'notas',l:'Notas, links e contexto',t:'textarea'},{k:'avisar',l:'Avisar mais pessoas (acompanham a tarefa)',t:'avisar',ev,full:true}];
 const F_REG_EV=ev=>[...F_REG,{k:'avisar',l:'Avisar pessoas sobre este registro',t:'avisar',ev,full:true}];
 const F_REG=[
- {k:'tipo',l:'Tipo',t:'select',o:TIPOS_REG},{k:'data',l:'Data',t:'date'},{k:'titulo',l:'Título / assunto',req:true,full:true},
- {k:'origem',l:'Quem originou',t:'select',o:['Cliente','Equipe interna','Fornecedor']},{k:'participantes',l:'Participantes / remetente'},{k:'conteudo',l:'Conteúdo, resumo ou texto colado',t:'textarea'},
- {k:'decisoes',l:'Decisões tomadas',t:'textarea'},{k:'proximosPassos',l:'Próximos passos (quem, o quê, quando)',t:'textarea'},
+ {k:'tipo',l:'Tipo',t:'select',o:TIPOS_REG,larga:true},{k:'data',l:'Data',t:'date'},{k:'titulo',l:'Título / assunto',req:true,w2:true},
+ {k:'origem',l:'Quem originou',t:'select',o:['Cliente','Equipe interna','Fornecedor']},{k:'participantes',l:'Participantes / remetente',w2:true},{k:'conteudo',l:'Conteúdo, resumo ou texto colado',t:'textarea'},
+ {k:'decisoes',l:'Decisões tomadas',t:'textarea',w2:true},{k:'proximosPassos',l:'Próximos passos (quem, o quê, quando)',t:'textarea',w2:true},
  {k:'link',l:'Link do documento (Drive, contrato, planilha)',t:'url',full:true},
  {k:'anexo',l:'Arquivos (PDF, imagem, Word, Excel, PowerPoint…)',t:'file',multiple:true,full:true,accept:'.pdf,image/*,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.zip,.eml,.msg'},
  {k:'acaoPendente',l:'Ação pendente?',t:'select',o:['Não','Sim']},{k:'statusContrato',l:'Status do contrato',t:'select',o:['','Rascunho','Enviado','Em revisão','Assinado']},
@@ -826,9 +826,9 @@ function itensPropostaJob(evId){const out=[];
   return out}
 const F_ORC=ev=>{const its=itensPropostaJob(ev);
  return [
- {k:'item',l:'Item / serviço contratado',req:true,full:true,ph:'Ex.: Painel de LED 39 m² + operação'},
+ {k:'item',l:'Item / serviço contratado',req:true,w2:true,larga:true,ph:'Ex.: Painel de LED 39 m² + operação'},
  {k:'categoria',l:'Categoria',t:'select',o:CATS},
- {k:'itemProposta',l:'Item correspondente na proposta (planilha do sistema ou Excel)',t:'select',o:[['',its.length?'— não vincular —':'— nenhuma planilha ou proposta no job ainda —'],...its.map(l=>[l.k,l.label+(l.v?` · ${l.semSub?'total':'subtotal'} `+brl(l.v):'')])]},
+ {k:'itemProposta',l:'Item correspondente na proposta (planilha do sistema ou Excel)',w2:true,t:'select',o:[['',its.length?'— não vincular —':'— nenhuma planilha ou proposta no job ainda —'],...its.map(l=>[l.k,l.label+(l.v?` · ${l.semSub?'total':'subtotal'} `+brl(l.v):'')])]},
  {k:'fornecedorId',l:'Fornecedor (cadastrado em Equipe)',t:'select',o:optsPessoas(ev,p=>p.tipo==='Fornecedor'||p.tipo==='Freelancer')},
  {k:'fornecedorNome',l:'Ou nome do fornecedor',ph:'Digite para buscar na base',ac:'fornecedor'},
  {k:'regimeTributario',l:'Regime tributário do fornecedor',t:'select',o:['','Simples Nacional - Tradicional','Simples Nacional - Híbrido','MEI - Microempreendedor Individual','Lucro Presumido','Lucro Real','Lucro Arbitrado','Pessoa Física','Imune/Isento','Exterior','Não informado']},
@@ -1082,6 +1082,8 @@ document.addEventListener('click',async e=>{
   case 'eqLigarSel': {const nm=document.querySelector(`[data-eqsel="${id}"]`)?.value;if(!nm){toast('Escolha o nome na equipe.');break}el.disabled=true;if(await ligarEquipe(id,nm))toast(`Login ligado a ${nm} e travado.`);desenharEquipe();break}
   case 'eqTravar': {const c=analisarEquipe(EQ_PERFIS||[]).contas.find(c=>c.pf.legacy_id===id);if(!c)break;el.disabled=true;if(await ligarEquipe(id,c.nomeEq))toast(`${c.nomeEq}: travado.`);desenharEquipe();break}
   case 'eqTravarTodos': {el.disabled=true;const ps=analisarEquipe(EQ_PERFIS||[]).contas.filter(c=>c.status==='parcial');let k=0;for(const c of ps){if(await ligarEquipe(c.pf.legacy_id,c.nomeEq))k++}toast(`${k} login(s) travado(s).`);desenharEquipe();break}
+  case 'resumoHist': await modalHistResumo();break;
+  case 'versaoAtualizar': location.reload();break;
   case 'resumoTeste': {el.disabled=true;toast('Enviando o teste…',8000);try{const j=await chamarResumo('teste');toast(`Teste enviado para ${j.enviadoPara}. Confira a caixa de entrada (e o spam).`,8000)}catch(e){toast('Não foi possível enviar: '+e.message,9000)}finally{el.disabled=false}break}
   case 'resumoSimular': {el.disabled=true;try{const j=await chamarResumo('simular');const ps=(j.pessoas||[]).sort((a,b)=>(b.recebe-a.recebe)||String(a.nome).localeCompare(String(b.nome)));
       bkModal(`<div class="row"><h2 style="flex:1">Resumo de hoje: quem receberia</h2><button class="btn ghost" data-act="fechar" aria-label="Fechar">✕</button></div><p class="small muted">Simulação, nada foi enviado. Quem desligou o resumo não aparece. Quem está com 0 em tudo pode estar com o login solto da equipe: <button class="btn sm" data-act="equipeConf">Conferir ligações da equipe</button></p><table class="tbl"><thead><tr><th>Pessoa</th><th class="n">Atrasadas</th><th class="n">Hoje</th><th class="n">Novidades</th><th>Recebe?</th></tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(p.nome||p.email)}<div class="small muted">${esc(p.email)}</div></td><td class="n">${p.atrasadas}</td><td class="n">${p.hoje}</td><td class="n">${p.novidades}</td><td>${p.recebe?'Sim':'<span class="muted">Não (nada pendente)</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Ninguém cadastrado.</td></tr>'}</tbody></table>`)}
@@ -2265,6 +2267,33 @@ async function chamarFuncao(nome,corpo){
   let j={};try{j=await r.json()}catch(e){}
   if(!r.ok)throw new Error(j.error||('erro '+r.status));return j}
 /* chama a função "resumo" do Supabase (só administrador): teste para si mesmo ou simulação de quem receberia */
+/* histórico do e-mail diário: quem recebeu em cada dia (gravado pela função "resumo"; só o administrador lê) */
+async function modalHistResumo(){
+  if(!ISOWNER)return;let ds=[];
+  try{const q=await DB.collection('resumos').get();ds=q.docs.map(d=>d.data()).filter(d=>d&&d.dia).sort((a,b)=>b.dia.localeCompare(a.dia)).slice(0,30)}catch(e){toast('Não foi possível ler o histórico agora.');return}
+  const dia=d=>{const [y,m,dd]=d.split('-');const w=new Date(+y,+m-1,+dd).toLocaleDateString('pt-BR',{weekday:'short'});return `${dd}/${m}/${y} <span class="muted">${w}</span>`};
+  bkModal(`<h2>Histórico do e-mail diário</h2><p class="small muted" style="margin-top:0">Quem recebeu o resumo de pendências em cada dia (últimos 30 envios). O resumo sai nos dias úteis às 8h, só para quem tem algo pendente.</p>
+   ${ds.length?ds.map((d,i)=>{const E=d.enviados||[],falhas=E.filter(x=>!x.ok).length;return `<details class="hist" ${i===0?'open':''}><summary><b>${dia(d.dia)}</b><span class="pill ok">${E.length-falhas} enviado(s)</span>${falhas?`<span class="pill crit">${falhas} falha(s)</span>`:''}<span class="small muted">${(d.semPendencias||[]).length} sem pendências</span></summary>
+     ${E.length?`<table style="font-size:13px;margin:6px 0"><thead><tr><th>Pessoa</th><th>E-mail</th><th class="r">Atrasadas</th><th class="r">Para hoje</th><th class="r">Novidades</th><th></th></tr></thead><tbody>${E.map(x=>`<tr><td>${esc(x.nome||'')}</td><td class="small">${esc(x.email)}</td><td class="r num">${x.atrasadas}</td><td class="r num">${x.hoje}</td><td class="r num">${x.novidades}</td><td>${x.ok?'<span class="pill ok">Enviado</span>':`<span class="pill crit" title="${esc(x.erro||'')}">Falhou</span>`}</td></tr>`).join('')}</tbody></table>`:'<p class="small muted">Ninguém tinha pendências neste dia.</p>'}
+     ${(d.semPendencias||[]).length?`<p class="small muted" style="margin:4px 0 8px">Sem pendências (não receberam): ${d.semPendencias.map(esc).join(', ')}</p>`:''}</details>`}).join('')
+   :'<p class="muted">Ainda não há histórico. Ele começa a ser gravado no próximo envio automático (dias úteis às 8h), depois que a função "resumo" for republicada.</p>'}
+   <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" data-act="fechar">Fechar</button></div>`,true);
+}
+/* versão nova publicada: avisa e atualiza sozinho quando ninguém está mexendo */
+const VERSAO_ATUAL=(document.querySelector('script[src*="/assets/app."]')?.getAttribute('src')||'').match(/app\.([\w]+)\.js/)?.[1]||'';
+let VERSAO_NOVA=false,ULTIMO_TOQUE=Date.now();
+['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{ULTIMO_TOQUE=Date.now()},{passive:true,capture:true}));
+function podeRecarregarSozinho(){const ocupado=$('#scrim')?.classList.contains('on')||document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&document.activeElement.closest('#main');
+  return !ocupado&&(document.hidden||Date.now()-ULTIMO_TOQUE>3*60e3)}
+async function conferirVersao(){
+  if(!VERSAO_ATUAL||!DB)return;
+  if(!VERSAO_NOVA){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=(await r.text()).match(/\/assets\/app\.([\w]+)\.js/)?.[1];if(h&&h!==VERSAO_ATUAL)VERSAO_NOVA=true}catch(e){return}}
+  if(!VERSAO_NOVA)return;
+  if(podeRecarregarSozinho()){location.reload();return}
+  if(!$('#faixaVersao'))document.body.insertAdjacentHTML('beforeend',`<div id="faixaVersao" role="status"><span>✨ Há uma versão nova do HUB.</span><button class="btn sm pri" data-act="versaoAtualizar">Atualizar agora</button><span class="small">ou ela entra sozinha quando você parar de mexer</span></div>`);
+}
+setInterval(conferirVersao,2*60e3);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)conferirVersao();else setTimeout(conferirVersao,1500)});
 async function chamarResumo(modo){
   const cfg=window.HUB_CONFIG||{};const {data}=await window.HUB_SB.auth.getSession();const tk=data?.session?.access_token;
   let r;try{r=await fetch(`${cfg.supabaseUrl}/functions/v1/resumo`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk,apikey:cfg.supabaseKey},body:JSON.stringify({modo})})}
@@ -2364,7 +2393,7 @@ function desenharNotif(g){
   const tudoEmDia=!g.nAtr&&!g.nHoje?'<p class="small" style="margin:6px 0 2px;color:var(--ok)">✓ Nada atrasado e nada para hoje.</p>':'';
   dr.innerHTML=head+`<div class="bd">${resumo}${tudoEmDia}${fazer}${mudou}${acompanhar?`<div class="nsep">Acompanhar</div>${acompanhar}`:''}${demais}
     <div class="nfoot"><label class="nchk"><input type="checkbox" data-chg2="prefEmail" ${PREF_EMAIL.resumoDiario?'checked':''} ${READONLY||SIM?'disabled':''}> <span><b>Resumo diário por e-mail</b><br><span class="small muted">Dias úteis, às 8h, só quando houver algo atrasado, para hoje ou novo${MYEMAIL?` · ${esc(MYEMAIL)}`:''}</span></span></label>
-    ${ISOWNER?`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="resumoTeste">Enviar um teste para mim</button><button class="btn sm ghost" data-act="resumoSimular">Quem receberia hoje?</button><button class="btn sm ghost" data-act="equipeConf">Conferência da equipe</button></div>`:''}
+    ${ISOWNER?`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="resumoTeste">Enviar um teste para mim</button><button class="btn sm ghost" data-act="resumoSimular">Quem receberia hoje?</button><button class="btn sm ghost" data-act="equipeConf">Conferência da equipe</button><button class="btn sm ghost" data-act="resumoHist">Histórico de envios</button></div>`:''}
     <div class="small muted" style="margin-top:10px">${esc(meuNome())} · ${g.minhas.length} tarefa(s) aberta(s) como responsável</div></div></div>`;
 }
 

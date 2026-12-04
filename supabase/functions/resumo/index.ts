@@ -8,7 +8,7 @@
 //   • o agendamento do banco (pg_cron), em dias úteis às 8h, com o cabeçalho x-hub-segredo
 //   • o administrador, pelo HUB: { "modo": "teste" } envia só para ele mesmo;
 //     { "modo": "simular" } devolve quem receberia, sem enviar nada.
-// Envia no máximo uma rodada por dia (marca em docs: config/resumo-envio).
+// Envia no máximo uma rodada por dia (marca em docs: config/resumo-envio). Histórico de cada dia em docs: resumos/<dia>.
 //
 // Segredos (Edge Functions → Secrets):
 //   RESEND_API_KEY     chave do Resend (o domínio hubevent.com.br precisa estar verificado lá)
@@ -185,12 +185,19 @@ Deno.serve(async (req) => {
     await rest("docs?on_conflict=col,id", { method: "POST", headers: { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
       body: JSON.stringify([{ col: "config", id: "resumo-envio", data: { id: "resumo-envio", dia: hoje, inicio: Date.now() } }]) });
     let enviados = 0, sem = 0; const erros: string[] = [];
+    const hist: { nome: string; email: string; atrasadas: number; hoje: number; novidades: number; ok: boolean; erro?: string }[] = [], semLista: string[] = [];
     for (const r of todos) {
-      if (!(r.atr.length + r.hoje.length + r.novas.length)) { sem++; continue; }
-      try { await enviar(r.email, email(r)); enviados++; } catch (err) { erros.push(`${r.email}: ${(err as Error).message}`); }
+      if (!(r.atr.length + r.hoje.length + r.novas.length)) { sem++; semLista.push(r.nome || r.email); continue; }
+      const linha = { nome: r.nome, email: r.email, atrasadas: r.atr.length, hoje: r.hoje.length, novidades: r.novas.length, ok: true } as typeof hist[number];
+      try { await enviar(r.email, email(r)); enviados++; } catch (err) { erros.push(`${r.email}: ${(err as Error).message}`); linha.ok = false; linha.erro = (err as Error).message.slice(0, 200); }
+      hist.push(linha);
       await new Promise((ok) => setTimeout(ok, 600)); // respeita o limite de envios por segundo do Resend
     }
     if (erros.length) console.error("resumo: falhas", erros);
+    // histórico do dia (só o administrador vê no HUB: sino › Histórico de envios)
+    try { await rest("docs?on_conflict=col,id", { method: "POST", headers: { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify([{ col: "resumos", id: hoje, data: { id: hoje, dia: hoje, em: Date.now(), enviados: hist, semPendencias: semLista, falhas: erros.length } }]) }); }
+    catch (err) { console.warn("resumo: histórico", err); }
     return resp({ ok: true, dia: hoje, enviados, semPendencias: sem, erros });
   } catch (err) {
     console.error("resumo", err);
