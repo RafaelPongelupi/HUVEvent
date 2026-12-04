@@ -536,3 +536,29 @@ aside .navlist::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,
 .rec.destaque{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px;transition:outline-color .4s}
 .form .avchip{flex-direction:row;white-space:nowrap;font-weight:500;color:var(--ink)}
 .form .avchip span{display:inline;margin:0;font-weight:400}
+
+/* previsão de vendas × meta */
+.prevb{height:220px}
+.prevb .c{position:relative;cursor:default}
+.prevb .c.atual{background:color-mix(in srgb,var(--s1) 6%,transparent);border-radius:8px 8px 0 0}
+.prevb .pilha{display:flex;flex-direction:column;gap:2px;width:min(46px,64%);min-height:0}
+.prevb .pilha i{display:block;width:100%;min-height:2px}
+.prevb .pilha i:first-child{border-radius:4px 4px 0 0}
+.prevb .gn,.prev .leg i.gn{background:var(--s1)}
+.prevb .pd,.prev .leg i.pd{background:color-mix(in srgb,var(--s1) 38%,var(--surface))}
+.prevb .mt{position:absolute;left:12%;right:12%;border-top:2px dashed var(--ink);opacity:.7;margin-bottom:-1px}
+.prev .leg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-left:12px}
+.prev .leg i{display:inline-block;width:12px;height:10px;border-radius:2px}
+.prev .leg i.mt{height:0;border-top:2px dashed var(--ink);opacity:.7}
+
+/* busca de CNPJ */
+.cnpjrow{display:flex;gap:6px;align-items:stretch}
+.cnpjrow input{flex:1;min-width:0}
+.cnpjrow .cnpjbtn{white-space:nowrap;flex:none}
+.cnpjmsg{margin-top:4px;line-height:1.35}
+.vb.prevb .c .pilha i{width:100%;border-radius:0;animation:none}
+.vb.prevb .c .pilha i:first-child{border-radius:6px 6px 0 0}
+.vb.prevb .c .pilha i.gn{background:linear-gradient(180deg,var(--accent2,var(--s1)),var(--s1))}
+.vb.prevb .c .pilha i.pd{background:color-mix(in srgb,var(--s1) 30%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--s1) 45%,transparent)}
+.prev .leg i.pd{background:color-mix(in srgb,var(--s1) 30%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--s1) 45%,transparent)}
+main.entra .vb.prevb .pilha{animation:cresceY .9s cubic-bezier(.2,.8,.2,1) both;transform-origin:bottom}

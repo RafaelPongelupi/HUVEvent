@@ -613,7 +613,7 @@ function tabBriefing(ev){
   const cliCard=`<div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Dados do cliente</h3><span class="pill ${fcli?'crit':'ok'}">${fcli?fcli+' obrigatório(s) faltando':'Completo'}</span><span class="spacer"></span><span class="small muted">A IA usa estes dados para reconhecer pedidos do cliente em e-mails, mensagens e atas.</span></div>
    <form id="cliform" class="cliform">
     <div class="fld ${String(ev.cliente||'').trim()?'':'miss'}" style="grid-column:1/-1"><label for="cl_cliente">Nome do cliente (como a equipe e a IA vão se referir) *</label><input id="cl_cliente" name="cliente" value="${esc(ev.cliente||'')}" placeholder="Digite para buscar clientes já cadastrados" list="dl_cliente" data-ac="cliente" autocomplete="off" ${READONLY?'readonly':''}></div>
-    ${CLI.map(f=>`<div class="fld ${f.req&&!String(cd[f.k]||'').trim()?'miss':''}"><label for="cl_${f.k}">${f.l}${f.req?' *':''}</label><input id="cl_${f.k}" name="${f.k}" type="${f.t||'text'}" value="${esc(cd[f.k]||'')}" placeholder="${esc(f.ph||'')}" ${f.k==='contatoNome'?'list="dl_contato" data-ac="contato" autocomplete="off"':''} ${READONLY?'readonly':''}></div>`).join('')}${datalists(['cliente','contato'])}
+    ${CLI.map(f=>`<div class="fld ${f.req&&!String(cd[f.k]||'').trim()?'miss':''}"><label for="cl_${f.k}">${f.l}${f.req?' *':''}</label>${f.k==='cnpj'&&!READONLY?'<div class="cnpjrow">':''}<input id="cl_${f.k}" name="${f.k}" type="${f.t||'text'}" value="${esc(cd[f.k]||'')}" placeholder="${esc(f.ph||'')}" ${f.k==='contatoNome'?'list="dl_contato" data-ac="contato" autocomplete="off"':''} ${READONLY?'readonly':''}>${f.k==='cnpj'&&!READONLY?'<button type="button" class="btn sm cnpjbtn" data-act="buscarCNPJ" title="Preenche os campos vazios com os dados públicos da Receita Federal">🔎 Buscar na Receita</button></div><div class="small cnpjmsg" aria-live="polite"></div>':''}</div>`).join('')}${datalists(['cliente','contato'])}
     <div class="row" style="grid-column:1/-1"><button type="submit" class="btn pri" data-ro>Salvar dados do cliente</button><span class="small muted">O contato principal também entra automaticamente em Equipe & Fornecedores como Cliente.</span></div>
    </form></div>`;
   return `${cliCard}${blocoBriefDocs(ev)}<div class="card"><div class="row"><h3 style="margin:0">Briefing estruturado</h3><span class="pill ${falt?'warn':'ok'}">${BRIEF.length-falt}/${BRIEF.length} campos preenchidos</span><span class="spacer"></span><span class="small muted">Salva ao sair de cada campo</span></div></div>
@@ -738,6 +738,7 @@ function modal(title,fields,vals,onSave,extra){
     else if(f.t==='avisar')inp=campoAvisar(f.ev,Array.isArray(v)?v:[]);
     else if(f.t==='number'){const money=/R\$/.test(f.l)||f.money;inp=`<input id="${id}" name="${f.k}" type="text" inputmode="decimal" data-numfmt="${money?'money':'num'}" style="text-align:right" value="${esc(fmtInNum(v,money))}" placeholder="${esc(f.ph||(money?'0,00':'0'))}" ${f.req?'required':''}>`}
     else inp=`<input id="${id}" name="${f.k}" type="${f.t||'text'}" value="${esc(v)}" placeholder="${esc(f.ph||'')}" ${f.req?'required':''} ${f.ac?`list="dl_${f.ac}" data-ac="${f.ac}" autocomplete="off"`:f.dl?`list="dl_${f.dl}" autocomplete="off"`:''}>`;
+    if(f.k==='cnpj'&&!READONLY)inp=`<div class="cnpjrow">${inp}<button type="button" class="btn sm cnpjbtn" data-act="buscarCNPJ" title="Preenche os campos vazios com os dados públicos da Receita Federal">🔎 Buscar na Receita</button></div><div class="small cnpjmsg" aria-live="polite"></div>`;
     const sh=f.show?` data-showk="${f.show[0]}" data-showv="${esc(f.show[1])}"`:'';
     if(f.t==='sep')return `<div class="full" style="font-weight:700;margin-top:4px;border-top:1px solid var(--line);padding-top:10px"${sh}>${esc(f.l)}${f.ph?` <span class="small muted" style="font-weight:400">${esc(f.ph)}</span>`:''}</div>`;
     return `<div class="fld ${f.full||f.t==='textarea'?'full':''}"${sh}><label for="${id}">${esc(f.l)}${f.req?' *':''}</label>${inp}${f.hint!==undefined?`<div class="small muted" id="${id}_h">${f.hint}</div>`:''}</div>`}).join('')}
@@ -881,6 +882,7 @@ document.addEventListener('click',async e=>{
     if(FI(f)>FI(E.fase)&&gaps.length){$('#modal').innerHTML=`<h2>Avançar com gaps críticos?</h2><p>Há ${gaps.length} gap(s) crítico(s) em aberto:</p>${gapList(gaps)}<div class="row"><span class="spacer"></span><button class="btn" data-act="fechar">Voltar e resolver</button><button class="btn pri" data-act="forcaFase" data-f="${f}">Avançar mesmo assim</button></div>`;$('#scrim').classList.add('on');break}
     await save('eventos',{...E,fase:f},`Fase alterada para ${FASES[FI(f)].nome}`);break}
   case 'forcaFase': fechar();await save('eventos',{...E,fase:el.dataset.f},`Fase alterada para ${FASES[FI(el.dataset.f)].nome} com gaps críticos em aberto`);break;
+  case 'buscarCNPJ': await buscarCNPJ(el);break;
   case 'avArea': {const box=el.closest('.avisar');if(!box)break;const cs=[...box.querySelectorAll('[data-avisar]')].filter(c=>el.dataset.area==='*'||c.dataset.area===el.dataset.area);const todos=cs.every(c=>c.checked);cs.forEach(c=>c.checked=!todos);break}
   case 'novaTarefa': modal('Nova tarefa',F_TAREFA(E.id),{fase:E.fase,status:'A fazer',prioridade:'Média'},v=>save('tarefas',{...v,eventoId:E.id},`Tarefa criada: ${v.titulo}`));break;
   case 'editTarefa': {const t=S.tarefas.get(id);const ci=criadoInfo(t);modal('Tarefa',F_TAREFA(t.eventoId),t,v=>{const mud=v.status!==t.status?` → ${v.status}`:'';return save('tarefas',{...t,...v},`Tarefa atualizada: ${v.titulo}${mud}`)},(ci?`<span class="small muted">${ci}</span>`:'')+delBtn('tarefas',id));break}
@@ -1687,6 +1689,40 @@ document.addEventListener('change',async e=>{
   if(ok){const n=$('#bdNota');if(n)n.value='';toast(`${novos.length} arquivo(s) de briefing salvo(s).`)}
 });
 
+/* ============ consulta de CNPJ (dados públicos da Receita: BrasilAPI; reserva: CNPJ.ws) ============ */
+async function consultarCNPJ(c){
+  const tenta=async u=>{const r=await fetch(u,{headers:{Accept:'application/json'}});if(r.status===404)return {naoExiste:true};if(!r.ok)throw new Error('http '+r.status);return r.json()};
+  try{const j=await tenta(`https://brasilapi.com.br/api/cnpj/v1/${c}`);if(j.naoExiste)return j;
+    return {razao:j.razao_social,fantasia:j.nome_fantasia,situacao:j.descricao_situacao_cadastral,logradouro:[j.descricao_tipo_de_logradouro,j.logradouro].filter(Boolean).join(' '),numero:j.numero,complemento:j.complemento,bairro:j.bairro,cidade:j.municipio,uf:j.uf,cep:j.cep,cnae:j.cnae_fiscal_descricao,porte:j.porte||j.descricao_porte,email:j.email,telefone:j.ddd_telefone_1}}
+  catch(e){const j=await tenta(`https://publica.cnpj.ws/cnpj/${c}`);if(j.naoExiste)return j;const e2=j.estabelecimento||{};
+    return {razao:j.razao_social,fantasia:e2.nome_fantasia,situacao:e2.situacao_cadastral,logradouro:[e2.tipo_logradouro,e2.logradouro].filter(Boolean).join(' '),numero:e2.numero,complemento:e2.complemento,bairro:e2.bairro,cidade:e2.cidade?.nome,uf:e2.estado?.sigla,cep:e2.cep,cnae:e2.atividade_principal?.descricao,porte:j.porte?.descricao,email:e2.email,telefone:e2.ddd1&&e2.telefone1?e2.ddd1+e2.telefone1:''}}
+}
+const tituloCaso=t=>String(t||'').toLowerCase().replace(/(^|[\s\-\/(])([a-zà-ú])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E|Em)\b/g,w=>w.toLowerCase()).replace(/\b(Ltda|S\.?a|Me|Epp|Eireli)\b\.?/gi,w=>w.toUpperCase());
+async function buscarCNPJ(btn){
+  const box=btn.closest('.fld')||btn.parentElement,inp=box.querySelector('input'),msg=box.querySelector('.cnpjmsg'),form=btn.closest('form');
+  const c=dig(inp.value);const diz=(t,cor)=>{if(msg){msg.innerHTML=t;msg.style.color=cor||''}else toast(t.replace(/<[^>]+>/g,''))};
+  if(c.length!==14||!cnpjOk(c)){diz('Digite um CNPJ válido (14 números) antes de buscar.','var(--crit)');inp.focus();return}
+  btn.disabled=true;const txt=btn.textContent;btn.textContent='Buscando…';
+  try{const d=await consultarCNPJ(c);
+    if(d.naoExiste){diz('CNPJ não encontrado na Receita.','var(--crit)');return}
+    inp.value=fmtCNPJ(c);
+    const end=[[d.logradouro,d.numero].filter(Boolean).join(', '),d.complemento,d.bairro,[d.cidade,d.uf].filter(Boolean).join(' / '),d.cep?'CEP '+String(d.cep).replace(/^(\d{5})(\d{3})$/,'$1-$2'):''].filter(Boolean).map(x=>tituloCaso(x).replace(/\/ ([a-z]{2})$/i,(m,u)=>'/ '+u.toUpperCase()).replace(/Cep /,'CEP ')).join(' · ');
+    const nome=tituloCaso(d.fantasia||d.razao),pequena=/micro|pequeno|^me$|^epp$/i.test(d.porte||'');
+    const tel=String(d.telefone||'').replace(/\D/g,''),telF=tel.length>=10?`(${tel.slice(0,2)}) ${tel.slice(2,-4)}-${tel.slice(-4)}`:'';
+    const V={razaoSocial:d.razao,nomeFantasia:tituloCaso(d.fantasia),empresa:nome,nome:nome,cliente:nome,endereco:end,cidade:tituloCaso(d.cidade),uf:d.uf,segmento:d.cnae?tituloCaso(d.cnae):'',porte:pequena?'Pequena':'',
+      comCep:d.cep?String(d.cep).replace(/^(\d{5})(\d{3})$/,'$1-$2'):'',comLogradouro:tituloCaso(d.logradouro),comNumero:d.numero,comComplemento:tituloCaso(d.complemento),comBairro:tituloCaso(d.bairro),comCidade:tituloCaso(d.cidade),comUf:d.uf,
+      email:String(d.email||'').toLowerCase(),telefone:telF};
+    const feitos=[];
+    Object.entries(V).forEach(([k,v])=>{if(!v)return;const el=form&&form.querySelector(`[name="${k}"]`);if(!el||el===inp||String(el.value||'').trim())return;
+      const blk=el.closest('[data-showk]');if(blk&&blk.style.display==='none')return;
+      if(el.tagName==='SELECT'){const op=[...el.options].find(o=>norm(o.value)===norm(v));if(!op)return;el.value=op.value}else el.value=v;
+      el.dispatchEvent(new Event('input',{bubbles:true}));feitos.push((el.closest('.fld')?.querySelector('label')?.textContent||k).replace(/\s*\*$/,'').replace(/\s*\(.*\)$/,''))});
+    const ativa=/ativa/i.test(d.situacao||'');
+    diz(`<b>${esc(d.razao||'')}</b>${d.situacao?` · situação: <b style="color:${ativa?'var(--ok)':'var(--crit)'}">${esc(d.situacao)}</b>`:''}<br>${feitos.length?`Preenchido: ${esc(feitos.join(', '))}.`:'Nenhum campo vazio para preencher (o que já estava escrito foi mantido).'}`);
+    if(!ativa&&d.situacao)toast(`Atenção: CNPJ com situação "${d.situacao}" na Receita.`,7000);
+  }catch(e){diz('Não foi possível consultar a Receita agora. Tente de novo em alguns segundos.','var(--crit)')}
+  finally{btn.disabled=false;btn.textContent=txt}
+}
 /* ============ CPF / CNPJ / CEP ============ */
 const dig=v=>String(v||'').replace(/\D/g,'');
 function cpfOk(v){const d=dig(v);if(d.length!==11||/^(\d)\1+$/.test(d))return false;const c=n=>{let s=0;for(let i=0;i<n;i++)s+=+d[i]*(n+1-i);const r=s*10%11;return r===10?0:r};return c(9)===+d[9]&&c(10)===+d[10]}
@@ -2223,7 +2259,7 @@ const ETAPAS_COM_JOB=['briefing','proposta','negociacao'];
 const ORIGENS=['Indicação','Prospecção ativa','YOULEAD','Site / inbound','Cliente recorrente','Evento / feira','Parceiro','Outro'];
 const MOTIVOS=['Preço','Prazo','Concorrente','Escopo não atendido','Cliente desistiu ou cancelou o evento','Sem retorno do cliente','Verba do cliente reduzida','Outro'];
 const F_OPP=()=>[
- {k:'empresa',l:'Empresa / cliente',req:true,ac:'cliente',ph:'Digite para buscar na base'},{k:'titulo',l:'Oportunidade',req:true,ph:'Ex.: Convenção de vendas 2027'},
+ {k:'empresa',l:'Empresa / cliente',req:true,ac:'cliente',ph:'Digite para buscar na base'},{k:'cnpj',l:'CNPJ (opcional: busca os dados na Receita)',ph:'00.000.000/0000-00',hint:''},{k:'razaoSocial',l:'Razão social',ph:'Preenchida pela busca do CNPJ'},{k:'titulo',l:'Oportunidade',req:true,ph:'Ex.: Convenção de vendas 2027'},
  {k:'etapa',l:'Etapa',t:'select',o:ABERTAS.map(e=>[e,ETAPA[e].nome]),def:'lead'},{k:'tipoEvento',l:'Tipo de evento',t:'select',o:[['','— escolha —'],...tiposEvento()]},
  {k:'valor',l:'Valor estimado (R$)',t:'number'},{k:'prob',l:'Probabilidade (%)',t:'number',ph:'Vazio = automática pela etapa'},
  {k:'dataEvento',l:'Data prevista do evento',t:'date'},{k:'fechamento',l:'Previsão de fechamento',t:'date'},
@@ -2257,6 +2293,30 @@ function conv(os){const g=os.filter(o=>o.etapa==='ganha'),p=os.filter(o=>o.etapa
 function tabelaConv(titulo,chave,os){const m=new Map();os.forEach(o=>{const k=chave(o)||'(não informado)';if(!m.has(k))m.set(k,[]);m.get(k).push(o)});
   const rows=[...m.entries()].map(([k,x])=>({k,...conv(x),ab:x.filter(o=>ABERTAS.includes(o.etapa)).length})).sort((a,b)=>(b.g+b.p+b.ab)-(a.g+a.p+a.ab)).slice(0,12);
   return `<div class="card" style="min-width:0"><h3>${titulo}</h3>${rows.length?`<div style="overflow-x:auto"><table style="font-size:13px"><thead><tr><th></th><th class="r">Abertas</th><th class="r">Ganhas</th><th class="r">Perdidas</th><th class="r">Conversão</th><th class="r">Valor ganho</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.k)}</td><td class="r num">${r.ab}</td><td class="r num">${r.g}</td><td class="r num">${r.p}</td><td class="r num">${r.tx===null?'—':r.tx+'%'}</td><td class="r num">${r.vg?brl(r.vg):'—'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted small">Sem dados ainda.</p>'}</div>`}
+/* previsão de vendas: por mês, ganho + previsão ponderada contra a meta (2 meses atrás até 5 à frente) */
+function blocoPrevisao(os){
+  const M=(COMCFG&&COMCFG.metas)||{},f=UI.comF||{},d=new Date();
+  const ms=[...Array(8)].map((_,i)=>{const x=new Date(d.getFullYear(),d.getMonth()-2+i,1);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`});
+  const atual=ms[2],priv=comPrivado()&&!souRafael();
+  const resp=f.resp||(f.minhas||priv?meuNome():'');
+  const metaDe=ym=>{const m=M[ym]||{};if(resp){const r=m.resp||{};const k=Object.keys(r).find(n=>norm(n)===norm(resp));return k?+r[k]||0:0}return +m.equipe||0};
+  const ab=os.filter(o=>ABERTAS.includes(o.etapa));
+  const L=ms.map(ym=>{const g=os.filter(o=>o.etapa==='ganha'&&o.ganhaEm&&ymDe(o.ganhaEm)===ym).reduce((s,o)=>s+valorDe(o),0);
+    const pd=ym<atual?0:ab.filter(o=>o.fechamento&&(o.fechamento.slice(0,7)===ym||(ym===atual&&o.fechamento.slice(0,7)<atual))).reduce((s,o)=>s+valorDe(o)*probDe(o)/100,0);
+    const n=ab.filter(o=>o.fechamento&&(o.fechamento.slice(0,7)===ym||(ym===atual&&o.fechamento.slice(0,7)<atual))).length;
+    return {ym,g,pd,n,meta:metaDe(ym)}});
+  const semData=ab.filter(o=>!o.fechamento),vSem=semData.reduce((s,o)=>s+valorDe(o)*probDe(o)/100,0),venc=ab.filter(o=>o.fechamento&&o.fechamento.slice(0,7)<atual).length;
+  const mx=Math.max(1,...L.map(x=>Math.max(x.g+x.pd,x.meta)));
+  const curto=ym=>{const [y,m]=ym.split('-');return NOMES_MES[+m-1].slice(0,3)+'/'+y.slice(2)};
+  const pct=x=>x.meta?Math.round((x.g+x.pd)/x.meta*100):null;
+  const cols=L.map(x=>{const p=pct(x),tip=`${nomeYm(x.ym)}${x.ym===atual?' (mês atual)':''} · Meta: ${x.meta?brl(x.meta):'sem meta'} · Ganho: ${brl(x.g)}${x.ym>=atual?` · Previsão ponderada: ${brl(x.pd)} (${x.n} oportunidade(s))`:''}${p!==null?` · Projeção: ${p}% da meta`:''}`;
+    return `<div class="c ${x.ym===atual?'atual':''}" ${tipAttr(tip)}>${x.g+x.pd?`<b>${brlS(x.g+x.pd)}</b>`:''}<div class="pilha" style="height:${(x.g+x.pd)/mx*82}%">${x.pd?`<i class="pd" style="flex:${x.pd}"></i>`:''}${x.g?`<i class="gn" style="flex:${x.g}"></i>`:''}</div>${x.meta?`<span class="mt" style="bottom:${x.meta/mx*82}%"></span>`:''}</div>`}).join('');
+  const linhas=L.map(x=>{const p=pct(x);return `<tr ${x.ym===atual?'style="font-weight:600"':''}><td class="nowrap">${nomeYm(x.ym)}${x.ym===atual?' <span class="pill acc">atual</span>':''}</td><td class="r num">${x.meta?brl(x.meta):'—'}</td><td class="r num">${brl(x.g)}</td><td class="r num">${x.ym<atual?'—':brl(x.pd)}</td><td class="r num">${x.ym<atual?'—':x.n}</td><td class="r num" style="${p===null?'':p>=100?'color:var(--ok)':p<70?'color:var(--crit)':'color:var(--warn)'}">${p===null?'—':p+'%'}</td></tr>`}).join('');
+  return `<div class="card prev" style="min-width:0"><div class="row" style="flex-wrap:wrap"><h3 style="margin:0">Previsão de vendas × meta${resp?` · ${esc(resp)}`:' · equipe'}</h3><span class="spacer"></span>
+    <span class="leg"><i class="gn"></i>Ganho</span><span class="leg"><i class="pd"></i>Previsão ponderada</span><span class="leg"><i class="mt"></i>Meta</span></div>
+   <div class="vb prevb">${cols}</div><div class="vbx">${L.map(x=>`<span>${curto(x.ym)}</span>`).join('')}</div>
+   <div style="overflow-x:auto;margin-top:12px"><table style="font-size:13px"><thead><tr><th>Mês</th><th class="r">Meta</th><th class="r">Ganho</th><th class="r">Previsão ponderada</th><th class="r">Oportunidades</th><th class="r">Projeção</th></tr></thead><tbody>${linhas}</tbody></table></div>
+   <p class="small muted" style="margin:6px 0 0">Previsão ponderada = valor × probabilidade das oportunidades abertas, pelo mês de fechamento previsto. Projeção = (ganho + previsão) ÷ meta.${venc?` ${venc} oportunidade(s) com fechamento já vencido entram no mês atual: vale atualizar a data.`:''}${semData.length?` <b>${semData.length} oportunidade(s) sem data de fechamento</b> (${brl(vSem)} ponderado) ficam fora do gráfico.`:''}${resp?'':' Para ver por vendedor, use o filtro de responsável.'}</p></div>`}
 function renderComercial(){
   const os=oppsFiltradas(),ab=os.filter(o=>ABERTAS.includes(o.etapa)),view=UI.comView||'funil',f=UI.comF||{};
   const pipe=ab.reduce((s,o)=>s+valorDe(o),0),pond=ab.reduce((s,o)=>s+valorDe(o)*probDe(o)/100,0),c=conv(os);
@@ -2278,9 +2338,9 @@ function renderComercial(){
   else{
     const mot={};os.filter(o=>o.etapa==='perdida').forEach(o=>{const k=o.motivoPerda||'(sem motivo)';mot[k]=(mot[k]||0)+1});
     const mes={};ab.forEach(o=>{const k=(o.fechamento||'').slice(0,7)||'sem data';mes[k]=(mes[k]||0)+valorDe(o)*probDe(o)/100});
-    corpo=`<div class="grid g2">${tabelaConv('Conversão por faixa de ICP',o=>NOME_ICP[icpDe(o).classe],os)}${tabelaConv('Conversão por tipo de evento',o=>o.tipoEvento,os)}${tabelaConv('Conversão por origem',o=>o.origem,os)}${tabelaConv('Conversão por cliente',o=>o.empresa,os)}
+    corpo=`${blocoPrevisao(os)}<div class="grid g2" style="margin-top:14px">${tabelaConv('Conversão por faixa de ICP',o=>NOME_ICP[icpDe(o).classe],os)}${tabelaConv('Conversão por tipo de evento',o=>o.tipoEvento,os)}${tabelaConv('Conversão por origem',o=>o.origem,os)}${tabelaConv('Conversão por cliente',o=>o.empresa,os)}
      <div class="card"><h3>Motivos de perda</h3>${Object.keys(mot).length?`<table><tbody>${Object.entries(mot).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(k)}</td><td class="r num">${n}</td></tr>`).join('')}</tbody></table>`:'<p class="muted small">Nenhuma perda registrada.</p>'}
-     <h3 style="margin-top:14px">Previsão ponderada por mês de fechamento</h3>${Object.keys(mes).length?`<table><tbody>${Object.entries(mes).sort().map(([k,v])=>`<tr><td>${k==='sem data'?'Sem previsão de fechamento':k.split('-').reverse().join('/')}</td><td class="r num">${brl(v)}</td></tr>`).join('')}</tbody></table>`:'<p class="muted small">Sem oportunidades abertas.</p>'}</div></div>`}
+     </div></div>`}
   return `<div class="row"><button class="btn ghost menu" data-act="menu">☰ Eventos${menuBadge()}</button><h1>Comercial${comPrivado()&&!souRafael()?' <span class="muted" style="font-weight:400;font-size:.6em">· minha carteira</span>':''}</h1><span class="spacer"></span><div class="tbar" role="toolbar" aria-label="Ações do Comercial"><button class="btn pri" data-act="novaOpp" data-ro>+ Oportunidade</button>${SAMPLE&&!READONLY?'<button class="btn ai" data-act="colarLead">📋 Colar lead</button>':''}${READONLY?'':'<button class="btn" data-act="importarLeads">⇪ Importar planilha</button>'}${souRafael()?'<button class="btn" data-act="comCfg">⚙ Configurar</button>':''}<button class="btn" data-act="goPort">Portfólio de eventos →</button></div></div>${blocoCarteiras()}
   ${semOpp.length?`<div class="banner">Há ${semOpp.length} job(s) com status "Em proposta" sem oportunidade no funil. <button class="btn sm" data-act="migrarOpps">Trazer para o funil</button></div>`:''}
   <div class="grid g6">
@@ -2299,7 +2359,7 @@ function renderComercial(){
 function abrirJobDaOpp(o,ganho){
   const prefill={proposta:o.proposta||'',nome:o.titulo||'',cliente:o.empresa||'',tipoEvento:o.tipoEvento||'',data:o.dataEvento||'',status:ganho?'Ativo':'Em proposta',fase:ganho?'contrato':'briefing',margemMeta:30};
   modal(ganho?'Oportunidade ganha: abrir o job':'Abrir o job desta oportunidade',F_EVENTO(null),prefill,async v=>{
-    const ev=await save('eventos',{...v,briefing:{},oportunidadeId:o.id,vendedorId:o._dono||ME||'',vendedorNome:o.responsavel||meuNome()||'',clienteDados:{contatoNome:o.contatoNome||'',contatoCargo:o.contatoCargo||'',contatoEmail:o.contatoEmail||'',contatoTel:o.contatoTel||''}},null);
+    const ev=await save('eventos',{...v,briefing:{},oportunidadeId:o.id,vendedorId:o._dono||ME||'',vendedorNome:o.responsavel||meuNome()||'',clienteDados:{contatoNome:o.contatoNome||'',contatoCargo:o.contatoCargo||'',contatoEmail:o.contatoEmail||'',contatoTel:o.contatoTel||'',...(o.cnpj?{cnpj:o.cnpj}:{}),...(o.razaoSocial?{razaoSocial:o.razaoSocial}:{})}},null);
     if(!ev)return;log(ev.id,`Job aberto a partir da oportunidade "${o.titulo}" (Comercial)`);
     const cur=S.oportunidades.get(o.id)||o;await save('oportunidades',{...cur,jobId:ev.id,proposta:cur.proposta||ev.proposta});
     await depoisDeSalvarEvento(ev,null);toast(ganho?'Job aberto como Ativo, com as tarefas do modelo.':'Job aberto como "Em proposta", com as tarefas de briefing e proposta.')},
