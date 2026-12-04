@@ -1101,8 +1101,8 @@ document.addEventListener('click',async e=>{
   case 'aprovSim': case 'aprovNao': {const x=S.orcamento.get(id);if(!x||!ISOWNER)break;const ok=a==='aprovSim',com=$('#aprovCom')?.value.trim()||'';
     if(!ok&&!com){$('#aprovMsg').textContent='Escreva o motivo da recusa para a equipe.';break}
     fechar();await save('orcamento',{...x,aprovacao:{...(x.aprovacao||{}),status:ok?'aprovado':'recusado',valor:custoItem(x),por:meuNome()||'',porId:ME||'',em:Date.now(),comentario:com}},`Custo ${ok?'aprovado':'recusado'}: ${x.item} (${brl(custoItem(x))})${com?' · '+com:''}`);toast(ok?'Custo aprovado.':'Custo recusado.');break}
-  case 'novoOrc': modal('Novo custo de fornecedor',F_ORC(E.id),{pagamento:'Pendente'},v=>salvarCusto(null,v));break;
-  case 'editOrc': {const o=S.orcamento.get(id);modal('Custo de fornecedor',F_ORC(o.eventoId),{...o,valorFechado:o.valorFechado??(o.custoRealizado||o.custoPrevisto||'')},v=>salvarCusto(o,v),delBtn('orcamento',id));break}
+  case 'novoOrc': abrirCusto(null,{pagamento:'Pendente'});break;
+  case 'editOrc': {const o=S.orcamento.get(id);if(o)abrirCusto(o,{...o,valorFechado:o.valorFechado??(o.custoRealizado||o.custoPrevisto||'')});break}
   case 'abrirArq': abrirArquivo(id);break;
   case 'abrirAsset': {const o=S.orcamento.get(id);const an=o&&(o.anexos||[])[+el.dataset.i];if(an)abrirAsset(an);break}
   case 'arqBaixar': baixarAtual();break;
@@ -2049,11 +2049,28 @@ async function abrirAsset(an){
     $('#modal').style.width='min(1000px,100%)';$('#scrim').classList.add('on')}
 }
 
+/* formulário de custo: mostra na hora se passa 5% do previsto (justificativa obrigatória + aprovação) */
+let CUSTO_FORM=null;
+function abrirCusto(o,vals,aviso){const evId=(o&&o.eventoId)||UI.ev;CUSTO_FORM={id:o?o.id:'__novo',eventoId:evId};
+  modal(o?'Custo de fornecedor':'Novo custo de fornecedor',F_ORC(evId),vals,v=>salvarCusto(o,v),o?delBtn('orcamento',o.id):'');
+  const j=$('#m_justificativa');if(j&&!$('#custoRegra'))j.closest('.fld').insertAdjacentHTML('beforebegin','<div id="custoRegra" class="full small" role="status"></div>');
+  conferirRegraCusto();if(aviso){const r=$('#custoRegra');if(r)r.scrollIntoView({block:'center'});$('#m_justificativa')?.focus()}}
+function conferirRegraCusto(){const box=$('#custoRegra');if(!box||!CUSTO_FORM)return;
+  const k=$("#m_itemProposta")?.value,val=+lerNumPl($("#m_valorFechado")?.value)||0;
+  const r=k?analisarAprov({id:CUSTO_FORM.id,eventoId:CUSTO_FORM.eventoId,itemProposta:k,valorFechado:val}):null;
+  const lbl=$('#m_justificativa')?.closest('.fld')?.querySelector('label');
+  if(r&&r.precisa){box.innerHTML=`<div class="regra-aviso">⚠ Este item fica <b>${Math.round(r.pct*100)}% acima do previsto</b> (${brl(r.total)} contra ${brl(r.previsto)}). A <b>justificativa é obrigatória</b> e o custo ${ISOWNER?'fica registrado como aprovado por você':'vai para aprovação de um administrador'}.</div>`;if(lbl)lbl.innerHTML='Justificativa <b style="color:var(--crit)">*</b> (obrigatória: o item passa 5% do previsto)'}
+  else{box.innerHTML=r?`<span class="muted">${r.pct>0?`${(r.pct*100).toFixed(1).replace('.',',')}% acima`:'Dentro'} do previsto para o item (${brl(r.previsto)}).</span>`:'';if(lbl)lbl.textContent='Justificativa (obrigatória se o custo passar 5% do item previsto: vai para aprovação)'}}
+document.addEventListener('input',e=>{if(e.target.id==='m_valorFechado'&&$('#custoRegra'))conferirRegraCusto()});
+document.addEventListener('change',e=>{if((e.target.id==='m_itemProposta'||e.target.id==='m_valorFechado')&&$('#custoRegra'))conferirRegraCusto()});
 async function salvarCusto(o,v){
   const E=ev(); const f=v.anexo; delete v.anexo; let anexos=[...((o&&o.anexos)||[])];
   if(f&&f.size){ const an=await enviarArquivo(f,(o&&o.eventoId)||E.id); if(an)anexos.push(an); }
   const dados={...(o||{}),...v,valorFechado:v.valorFechado===''?'':+v.valorFechado||0,anexos,eventoId:(o&&o.eventoId)||E.id};
   const r=analisarAprov({...dados,id:dados.id||'__novo'}),a=dados.aprovacao||{};
+  if(r&&r.precisa&&!String(dados.justificativa||'').trim()&&!(a.status==='aprovado'&&custoItem(dados)<=+a.valor+0.009)){
+    toast(`Este item fica ${Math.round(r.pct*100)}% acima do previsto: escreva a justificativa para salvar.`,8000);
+    const vals={...dados};if(o)vals.anexos=o.anexos;abrirCusto(o,vals,true);return null}
   if(r&&r.precisa){const jaAprov=a.status==='aprovado'&&custoItem(dados)<=+a.valor+0.009;
     if(!jaAprov){if(ISOWNER)dados.aprovacao={status:'aprovado',auto:true,valor:custoItem(dados),por:meuNome()||'',porId:ME||'',em:Date.now()};
       else{dados.aprovacao={status:'pendente',valor:custoItem(dados),pedidoPor:meuNome()||'',pedidoPorId:ME||'',pedidoEm:Date.now()};

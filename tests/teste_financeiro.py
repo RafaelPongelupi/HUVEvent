@@ -51,8 +51,11 @@ with sync_playwright() as p:
     ok(not (c2.get('aprovacao') or {}).get('status'), 'custo 4% acima do previsto: não precisa de aprovação')
     # Som 20% acima: vai para aprovação, não pode ser pago
     pg.click('[data-act=novoOrc] >> nth=0'); pg.wait_for_selector('#m_item')
-    pg.fill('#m_item', 'Som'); pg.select_option('#m_itemProposta', 'p:pl1:i3'); pg.fill('#m_valorFechado', '22800'); pg.select_option('#m_pagamento', 'Pago'); pg.fill('#m_justificativa', 'Cliente pediu line array maior')
-    pg.click('#mform button[type=submit]'); pg.wait_for_timeout(800)
+    pg.fill('#m_item', 'Som'); pg.select_option('#m_itemProposta', 'p:pl1:i3'); pg.fill('#m_valorFechado', '22800'); pg.dispatch_event('#m_valorFechado', 'input'); pg.select_option('#m_pagamento', 'Pago')
+    ok('20% acima do previsto' in pg.inner_text('#custoRegra') and 'obrigatória' in pg.inner_text('#custoRegra'), 'formulário avisa na hora: 20% acima, justificativa obrigatória')
+    pg.click('#mform button[type=submit]'); pg.wait_for_selector('#custoRegra', timeout=5000); pg.wait_for_timeout(300)
+    ok(pg.evaluate("list('orcamento','e1').filter(x=>x.item==='Som').length") == 0 and pg.input_value('#m_item') == 'Som', 'sem justificativa não salva: o formulário volta com os dados')
+    pg.fill('#m_justificativa', 'Cliente pediu line array maior'); pg.click('#mform button[type=submit]'); pg.wait_for_timeout(800)
     c3 = pg.evaluate("list('orcamento','e1').find(x=>x.item==='Som')")
     ok(c3['aprovacao']['status'] == 'pendente' and c3['aprovacao']['pedidoPor'] == 'Ana', 'custo 20% acima: fica aguardando aprovação, com quem pediu')
     ok(c3['pagamento'] != 'Pago', 'custo aguardando aprovação não pode ser marcado como pago')
@@ -77,7 +80,7 @@ with sync_playwright() as p:
     ok('aguardando aprovação' not in pg.inner_text('main').lower() or 'Aprovado' in pg.inner_text('main'), 'pendência some e o custo fica Aprovado')
     # admin lançando custo acima: já entra aprovado
     pg.click('[data-act=novoOrc] >> nth=0'); pg.wait_for_selector('#m_item')
-    pg.fill('#m_item', 'Extra LED'); pg.select_option('#m_itemProposta', 'p:pl1:i2'); pg.fill('#m_valorFechado', '31000'); pg.click('#mform button[type=submit]'); pg.wait_for_timeout(700)
+    pg.fill('#m_item', 'Extra LED'); pg.select_option('#m_itemProposta', 'p:pl1:i2'); pg.fill('#m_valorFechado', '31000'); pg.fill('#m_justificativa', 'Troca para outdoor'); pg.click('#mform button[type=submit]'); pg.wait_for_timeout(700)
     x = pg.evaluate("list('orcamento','e1').find(x=>x.item==='Extra LED')")
     ok(x['aprovacao']['status'] == 'aprovado' and x['aprovacao'].get('auto'), 'administrador lança acima do previsto: já entra aprovado')
     t = pg.inner_text('main')
