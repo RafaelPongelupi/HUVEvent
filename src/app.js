@@ -2059,8 +2059,10 @@ function conferirRegraCusto(){const box=$('#custoRegra');if(!box||!CUSTO_FORM)re
   const k=$("#m_itemProposta")?.value,val=+lerNumPl($("#m_valorFechado")?.value)||0;
   const r=k?analisarAprov({id:CUSTO_FORM.id,eventoId:CUSTO_FORM.eventoId,itemProposta:k,valorFechado:val}):null;
   const lbl=$('#m_justificativa')?.closest('.fld')?.querySelector('label');
-  if(r&&r.precisa){box.innerHTML=`<div class="regra-aviso">⚠ Este item fica <b>${Math.round(r.pct*100)}% acima do previsto</b> (${brl(r.total)} contra ${brl(r.previsto)}). A <b>justificativa é obrigatória</b> e o custo ${ISOWNER?'fica registrado como aprovado por você':'vai para aprovação de um administrador'}.</div>`;if(lbl)lbl.innerHTML='Justificativa <b style="color:var(--crit)">*</b> (obrigatória: o item passa 5% do previsto)'}
-  else{box.innerHTML=r?`<span class="muted">${r.pct>0?`${(r.pct*100).toFixed(1).replace('.',',')}% acima`:'Dentro'} do previsto para o item (${brl(r.previsto)}).</span>`:'';if(lbl)lbl.textContent='Justificativa (obrigatória se o custo passar 5% do item previsto: vai para aprovação)'}}
+  const outros=r?r2(r.total-val):0,lim=r?r2(r.previsto*(1+LIMITE_APROV)):0;
+  const conta=r?(outros>0?`este custo ${brl(val)} + outros já lançados neste item ${brl(outros)} = <b>${brl(r.total)}</b>`:`este custo <b>${brl(val)}</b>`)+` · previsto na proposta ${brl(r.previsto)} · limite sem aprovação ${brl(lim)}`:'';
+  if(r&&r.precisa){box.innerHTML=`<div class="regra-aviso">⚠ <b>${(r.pct*100).toFixed(1).replace('.',',').replace(',0','')}% acima do previsto</b>: ${conta}.<br>A <b>justificativa é obrigatória</b> e o custo ${ISOWNER?'fica registrado como aprovado por você':'vai para aprovação de um administrador'}.${outros>0?` <span class="muted">Se este custo substitui um anterior, edite ou exclua o anterior.</span>`:''}</div>`;if(lbl)lbl.innerHTML='Justificativa <b style="color:var(--crit)">*</b> (obrigatória: o item passa 5% do previsto)'}
+  else{box.innerHTML=r?`<span class="muted">${r.pct>0?`${(r.pct*100).toFixed(1).replace('.',',')}% acima do previsto`:'Dentro do previsto'}: ${conta}.</span>`:'';if(lbl)lbl.textContent='Justificativa (obrigatória se o custo passar 5% do item previsto: vai para aprovação)'}}
 document.addEventListener('input',e=>{if(e.target.id==='m_valorFechado'&&$('#custoRegra'))conferirRegraCusto()});
 document.addEventListener('change',e=>{if((e.target.id==='m_itemProposta'||e.target.id==='m_valorFechado')&&$('#custoRegra'))conferirRegraCusto()});
 async function salvarCusto(o,v){
