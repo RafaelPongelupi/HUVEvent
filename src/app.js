@@ -1038,6 +1038,10 @@ document.addEventListener('click',async e=>{
   case 'tema': {const t=el.dataset.t;try{if(t==='auto')localStorage.removeItem('hub-tema');else localStorage.setItem('hub-tema',t)}catch(e){}
     if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;marcarTema();break}
   case 'equipeConf': await modalEquipe();break;
+  case 'usrCongelar': if(ISOWNER)modalUsuario('congelar',id,el.dataset.n);break;
+  case 'usrExcluir': if(ISOWNER)modalUsuario('excluir',id,el.dataset.n);break;
+  case 'usrConfirmar': if(ISOWNER)await executarUsuario(el.dataset.a,id,el.dataset.n,el);break;
+  case 'usrReativar': {if(!ISOWNER)break;el.disabled=true;try{await chamarFuncao('usuario',{acao:'reativar',legacy_id:id});toast(`${el.dataset.n}: acesso reativado.`,5000);await modalAcessos()}catch(e){toast('Não foi possível reativar: '+e.message,8000);el.disabled=false}break}
   case 'eqLigar': {el.disabled=true;if(await ligarEquipe(id,el.dataset.n))toast(`Login ligado a ${el.dataset.n} e travado.`);desenharEquipe();break}
   case 'eqLigarSel': {const nm=document.querySelector(`[data-eqsel="${id}"]`)?.value;if(!nm){toast('Escolha o nome na equipe.');break}el.disabled=true;if(await ligarEquipe(id,nm))toast(`Login ligado a ${nm} e travado.`);desenharEquipe();break}
   case 'eqTravar': {const c=analisarEquipe(EQ_PERFIS||[]).contas.find(c=>c.pf.legacy_id===id);if(!c)break;el.disabled=true;if(await ligarEquipe(id,c.nomeEq))toast(`${c.nomeEq}: travado.`);desenharEquipe();break}
@@ -1992,6 +1996,13 @@ async function gravarLeitura(novo){
 }
 async function gravarPrefEmail(on){PREF_EMAIL={resumoDiario:!!on};if(!DB||!ME||SIM)return;
   try{await DB.collection(`carteiras/${ME}/leituras`).doc('email').set({id:'email',resumoDiario:!!on,atualizadoEm:Date.now()});toast(on?'Resumo diário por e-mail ligado.':'Resumo diário por e-mail desligado.')}catch(e){toast('Não foi possível salvar a preferência.')}}
+/* chama uma função do Supabase com o login de quem está usando */
+async function chamarFuncao(nome,corpo){
+  const cfg=window.HUB_CONFIG||{};const {data}=await window.HUB_SB.auth.getSession();const tk=data?.session?.access_token;
+  let r;try{r=await fetch(`${cfg.supabaseUrl}/functions/v1/${nome}`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk,apikey:cfg.supabaseKey},body:JSON.stringify(corpo||{})})}
+  catch(e){throw new Error(`a função "${nome}" não respondeu. Confira no Supabase se ela foi publicada com esse nome e com "Verify JWT" desligado.`)}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.error||('erro '+r.status));return j}
 /* chama a função "resumo" do Supabase (só administrador): teste para si mesmo ou simulação de quem receberia */
 async function chamarResumo(modo){
   const cfg=window.HUB_CONFIG||{};const {data}=await window.HUB_SB.auth.getSession();const tk=data?.session?.access_token;
@@ -2101,7 +2112,8 @@ function desenharNotif(g){
    (pelo e-mail do cadastro ou pelo nome confirmado). Esta tela mostra quem está ligado, quem não está e
    os nomes com tarefas que não têm login, e deixa o administrador corrigir e travar as ligações. */
 let EQ_PERFIS=null;
-async function lerPerfisEquipe(){const {data,error}=await window.HUB_SB.from('perfis').select('legacy_id,nome,email,is_admin').order('nome');if(error)throw error;return (data||[]).filter(p=>p.legacy_id)}
+async function lerPerfisEquipe(){let {data,error}=await window.HUB_SB.from('perfis').select('legacy_id,nome,email,is_admin,ativo').order('nome');
+  if(error&&/ativo/.test(error.message||''))({data,error}=await window.HUB_SB.from('perfis').select('legacy_id,nome,email,is_admin').order('nome'));if(error)throw error;return (data||[]).filter(p=>p.legacy_id)}
 function tokensNome(x){return norm(x).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(t=>t.length>1)}
 function pareceMesmaPessoa(nomeEquipe,perfil){
   const a=tokensNome(nomeEquipe); if(!a.length)return false;
@@ -2753,16 +2765,18 @@ async function modalAcessos(){
   bkModal(`<h2>Acessos e papéis</h2><p class="muted">Carregando quem já acessou o HUB…</p>`);
   let pres=[];try{const sn=await DB.collection('presenca').get();pres=(sn.docs||[]).map(d=>({...d.data(),id:d.id}))}catch(e){}
   const ids=[...new Set([...pres.map(x=>x.id),...[...S.vinculos.values()].map(v=>v.id),...(PAPEIS.restritosIds||[])])].filter(Boolean);
+  let perfisLogin=[];try{perfisLogin=await lerPerfisEquipe()}catch(e){}
+  const PF=new Map(perfisLogin.map(p=>[p.legacy_id,p]));perfisLogin.forEach(p=>{if(!ids.includes(p.legacy_id))ids.push(p.legacy_id)});
   let prof={};try{if(USER&&USER.profiles)prof=await USER.profiles(ids)}catch(e){}
   const linhas=ids.map(id=>{const p=prof[id]||{},v=S.vinculos.get(id),pr=pres.find(x=>x.id===id)||{};const dono=pr.dono||id===ME&&ISOWNER;
     const pp=(PAPEIS.restritosIds||[]).includes(id)?'parceiro':(PAPEIS.papeis||{})[id]||'completo';const conta=p.name||pr.email||'';const ua=[...S.atividade.values()].filter(a=>a.autor===id).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];const uev=ua&&S.eventos.get(ua.eventoId);
-    const pista=ua?`${ua.texto||''}${uev?' · '+(uev.nome||''):''}`:'';return {id,pista,nome:v?.nome||conta||'Pessoa sem nome visível',conta,vinc:v?.nome||'',guest:!!p.guest,email:p.email||pr.email||'',visto:pr.visto||0,dono,pp,on:pp!=='completo'}}).sort((a,b)=>(!!a.vinc-!!b.vinc)||(a.vinc?a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'}):(b.visto||0)-(a.visto||0)));
+    const pista=ua?`${ua.texto||''}${uev?' · '+(uev.nome||''):''}`:'';const pf=PF.get(id);return {id,pista,nome:v?.nome||conta||pf?.nome||'Pessoa sem nome visível',conta:conta||pf?.nome||'',vinc:v?.nome||'',guest:!!p.guest,email:p.email||pr.email||pf?.email||'',visto:pr.visto||0,dono,pp,on:pp!=='completo',login:!!pf,congelado:pf?.ativo===false}}).sort((a,b)=>(!!a.vinc-!!b.vinc)||(a.vinc?a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'}):(b.visto||0)-(a.visto||0)));
   const semNome=linhas.filter(l=>!l.vinc&&!l.dono).length;
   bkModal(`<div class="row"><h2 style="flex:1">Acessos e papéis</h2><button class="btn sm" data-act="equipeConf">Conferência da equipe (login ↔ nome)</button></div>
   <p class="small muted">Escolha o papel de cada pessoa. <b>Completo</b>: tudo. <b>Comercial</b>: só a própria carteira do funil e os jobs que vieram dela. <b>Operação</b>: só eventos (não vê o funil). <b>Parceiro</b> (externo de planejamento e briefing): só <b>Briefing / RFP</b>, <b>Tarefas</b> e <b>Comunicação & Docs</b>, sem valores, CPF ou fornecedores.</p>
   ${semNome?`<p class="banner" style="margin:0 0 8px">${semNome} pessoa(s) abriram o HUB mas ainda não têm nome vinculado. Elas estão no topo da lista, destacadas, da mais recente para a mais antiga. Para descobrir quem é, veja o "Último registro" de cada conta ou peça para a pessoa recarregar o HUB: agora ela mesma informa o nome no primeiro acesso.</p>`:''}
-  ${linhas.length?`<div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r)"><table><thead><tr><th style="width:140px">Papel</th><th>Nome no HUB</th><th>Conta</th><th>Último acesso</th></tr></thead><tbody>
-  ${datalists(['equipe'])}${linhas.map(l=>`<tr ${!l.vinc&&!l.dono?'style="background:color-mix(in srgb,var(--warn) 12%,transparent)"':''}><td>${l.dono?'<span class="small muted">Administrador</span>':`<select data-acsid="${esc(l.id)}" aria-label="Papel de ${esc(l.nome)}">${[['completo','Completo'],['comercial','Comercial'],['operacao','Operação'],['parceiro','Parceiro']].map(([k,n])=>`<option value="${k}" ${l.pp===k?'selected':''}>${n}</option>`).join('')}</select>`}</td><td><input data-acsnome="${esc(l.id)}" data-orig="${esc(l.vinc)}" value="${esc(l.vinc)}" list="dl_equipe" placeholder="${l.vinc?'':'Sem nome: digite aqui'}" style="min-width:170px" aria-label="Nome no HUB de ${esc(l.nome)}">${!l.vinc&&!l.dono?' <span class="pill warn">sem nome</span>':''}${l.id===ME?' <span class="small muted">(você)</span>':''}</td><td class="small">${esc(l.conta||'—')}${l.guest?' <span class="pill">convidado externo</span>':''}${l.email?`<div class="muted">${esc(l.email)}</div>`:''}${l.pista?`<div class="muted" title="Última ação registrada desta conta">Último registro: ${esc(l.pista.slice(0,90))}</div>`:!l.vinc&&!l.dono?'<div class="muted">Nenhuma ação registrada ainda</div>':''}</td><td class="small">${l.visto?new Date(l.visto).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—'}</td></tr>`).join('')}
+  ${linhas.length?`<div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r)"><table><thead><tr><th style="width:140px">Papel</th><th>Nome no HUB</th><th>Conta</th><th>Último acesso</th><th>Acesso</th></tr></thead><tbody>
+  ${datalists(['equipe'])}${linhas.map(l=>`<tr ${!l.vinc&&!l.dono?'style="background:color-mix(in srgb,var(--warn) 12%,transparent)"':''}><td>${l.dono?'<span class="small muted">Administrador</span>':`<select data-acsid="${esc(l.id)}" aria-label="Papel de ${esc(l.nome)}">${[['completo','Completo'],['comercial','Comercial'],['operacao','Operação'],['parceiro','Parceiro']].map(([k,n])=>`<option value="${k}" ${l.pp===k?'selected':''}>${n}</option>`).join('')}</select>`}</td><td><input data-acsnome="${esc(l.id)}" data-orig="${esc(l.vinc)}" value="${esc(l.vinc)}" list="dl_equipe" placeholder="${l.vinc?'':'Sem nome: digite aqui'}" style="min-width:170px" aria-label="Nome no HUB de ${esc(l.nome)}">${!l.vinc&&!l.dono?' <span class="pill warn">sem nome</span>':''}${l.id===ME?' <span class="small muted">(você)</span>':''}</td><td class="small">${esc(l.conta||'—')}${l.guest?' <span class="pill">convidado externo</span>':''}${l.email?`<div class="muted">${esc(l.email)}</div>`:''}${l.pista?`<div class="muted" title="Última ação registrada desta conta">Último registro: ${esc(l.pista.slice(0,90))}</div>`:!l.vinc&&!l.dono?'<div class="muted">Nenhuma ação registrada ainda</div>':''}</td><td class="small">${l.visto?new Date(l.visto).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—'}</td><td class="small nowrap">${celAcesso(l)}</td></tr>`).join('')}
   </tbody></table></div>`:'<div class="empty">Ninguém registrado ainda.</div>'}
   <div class="card" style="margin:10px 0"><h3 style="margin:0 0 4px">Cadastrar pessoa da equipe</h3><p class="small muted" style="margin:0 0 8px">Para quem ainda não está na equipe de nenhum job, como um vendedor novo. No primeiro acesso, a pessoa escolhe este nome para vincular a conta.</p>
    <div class="row" style="flex-wrap:wrap;gap:8px"><input id="novaPessoaNome" placeholder="Nome (como vai aparecer no HUB)" style="flex:1;min-width:200px"><input id="novaPessoaEmail" type="email" placeholder="E-mail (opcional)" style="flex:1;min-width:180px"><button class="btn" data-act="addPessoaEquipe">Adicionar</button></div>
@@ -2771,6 +2785,41 @@ async function modalAcessos(){
   <p class="small muted" style="margin:8px 0 0">A lista mostra <b>todas as pessoas que já abriram o HUB</b>. Quem ainda não abriu aparece aqui depois do primeiro acesso. A mudança vale em até 1 minuto, ou na hora em que a pessoa recarregar a página.</p>
   <p class="small muted" style="margin:4px 0 0">Isso esconde as áreas na tela. Para proteção total de CPF, BV e valores, o ideal é que só a equipe interna tenha acesso ao HUB.</p>
   <div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-act="salvarAcessos">Salvar</button></div><p class="small" id="acsMsg" style="margin:0;color:var(--crit)"></p>`)}
+/* coluna "Acesso": congelar, reativar e excluir login (só administrador; nunca o próprio login) */
+function celAcesso(l){
+  if(l.id===ME)return '<span class="muted">Você</span>';
+  if(!ISOWNER)return l.congelado?'<span class="pill crit">Congelado</span>':'';
+  if(!l.login)return '<span class="muted" title="Esta conta não tem login no HUB novo">Sem login</span>';
+  if(l.congelado)return `<span class="pill crit">Congelado</span><div class="row" style="gap:4px;margin-top:4px"><button class="btn sm" data-act="usrReativar" data-id="${esc(l.id)}" data-n="${esc(l.nome)}">Reativar</button><button class="btn sm ghost" style="color:var(--crit)" data-act="usrExcluir" data-id="${esc(l.id)}" data-n="${esc(l.nome)}">Excluir login</button></div>`;
+  return `<button class="btn sm" data-act="usrCongelar" data-id="${esc(l.id)}" data-n="${esc(l.nome)}" title="Corta o acesso na hora. O histórico continua.">Congelar acesso</button>`;
+}
+function oppsDe(id){return list('oportunidades').filter(o=>o._dono===id&&!o._legado)}
+/* confirmação de congelar/excluir, com transferência da carteira do Comercial quando houver */
+function modalUsuario(acao,id,nome){
+  const ops=oppsDe(id), destinos=vendedores().filter(v=>v.id!==id);
+  const transf=ops.length?`<div class="card" style="margin:10px 0;background:var(--accent-soft)"><b>${nome} tem ${ops.length} oportunidade(s) no Comercial.</b>
+    <p class="small muted" style="margin:4px 0 8px">Para não ficarem sem dono, escolha para quem transferir (as atividades de cada oportunidade vão junto).</p>
+    <label class="small" for="usrDest">Transferir as oportunidades para</label><select id="usrDest">${destinos.map(v=>`<option value="${esc(v.id)}" ${v.id===ME?'selected':''}>${esc(v.nome)}${v.id===ME?' (você)':''}</option>`).join('')}${acao==='congelar'?'<option value="">Não transferir agora (ficam guardadas)</option>':''}</select></div>`:'';
+  const txt=acao==='congelar'
+    ?`<p><b>${esc(nome)}</b> perde o acesso na hora, em todos os aparelhos, inclusive se estiver com o HUB aberto.</p><p class="small muted">Tarefas, custos, registros, atividades e o nome nos jobs continuam como estão. Dá para reativar a qualquer momento.</p>`
+    :`<p>O login de <b>${esc(nome)}</b> será <b>excluído de vez</b>. Para voltar, só com um convite novo.</p><p class="small muted">O histórico continua no HUB: tarefas, custos, registros, atividades e o nome nos jobs.</p>
+      <label class="small" for="usrConf">Para confirmar, digite o nome: <b>${esc(nome)}</b></label><input id="usrConf" autocomplete="off" style="width:100%">`;
+  bkModal(`<h2>${acao==='congelar'?'Congelar acesso':'Excluir login'}</h2>${txt}${transf}
+    <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" data-act="acessos">Voltar</button><button class="btn ${acao==='congelar'?'pri':''}" style="${acao==='excluir'?'background:var(--crit);color:#fff;border-color:var(--crit)':''}" data-act="usrConfirmar" data-a="${acao}" data-id="${esc(id)}" data-n="${esc(nome)}">${acao==='congelar'?'Congelar acesso':'Excluir login'}</button></div><p class="small" id="usrMsg" style="margin:6px 0 0;color:var(--crit)"></p>`);
+}
+async function executarUsuario(acao,id,nome,el){
+  const msg=t=>{const m=$('#usrMsg');if(m)m.textContent=t};
+  if(acao==='excluir'&&norm($('#usrConf')?.value)!==norm(nome)){msg('Digite o nome exatamente como aparece para confirmar.');return}
+  el.disabled=true;el.textContent='Aguarde…';
+  try{
+    const dest=$('#usrDest')?.value, ops=oppsDe(id);
+    if(ops.length&&acao==='excluir'&&!dest)throw new Error('escolha para quem transferir as oportunidades antes de excluir o login');
+    await chamarFuncao('usuario',{acao,legacy_id:id});
+    if(ops.length&&dest){let k=0;for(const o of ops){if(await moverParaCarteira(o,dest))k++}if(k<ops.length)toast(`${acao==='congelar'?'Acesso congelado':'Login excluído'}, mas só ${k} de ${ops.length} oportunidade(s) foram transferidas. As outras continuam na carteira de ${nome}.`,9000)}
+    toast(acao==='congelar'?`${nome}: acesso congelado.`:`${nome}: login excluído. O histórico continua no HUB.`,6000);
+    await modalAcessos();
+  }catch(e){msg('Não foi possível concluir: '+e.message);el.disabled=false;el.textContent=acao==='congelar'?'Congelar acesso':'Excluir login'}
+}
 async function salvarAcessos(){
   const sel=[...document.querySelectorAll('[data-acsid]')].filter(c=>c.dataset.acsid!==ME),ids=sel.filter(c=>c.value==='parceiro').map(c=>c.dataset.acsid),papeis={};
   sel.forEach(c=>{if(['comercial','operacao'].includes(c.value))papeis[c.dataset.acsid]=c.value});

@@ -131,3 +131,9 @@ Cada pessoa liga/desliga no sino do HUB; o administrador tem os botões "Enviar 
 3. No HUB, sino → "Enviar um teste para mim" para conferir o e-mail.
 4. Rode `sql/13_permissao_resumo.sql` (libera a tabela docs para a função) e `sql/12_resumo_diario.sql` trocando `COLE_AQUI_O_MESMO_RESUMO_SEGREDO` pelo mesmo texto do passo 2.
 Teste local: `node tests/teste_resumo.mjs`.
+
+## Congelar / reativar / excluir login e logout de sexta
+- Tela **Acessos e papéis** (administrador): coluna "Acesso" com Congelar, Reativar e Excluir login (excluir só depois de congelar, confirmando o nome). Se a pessoa tem oportunidades no Comercial, o HUB pergunta para quem transferir.
+- Precisa de `sql/14_congelar_usuarios.sql` (coluna `perfis.ativo`, regras de leitura/gravação recusando quem está congelado) e da função `supabase/functions/usuario` publicada com o nome **usuario** e **Verify JWT desligado**.
+- Logout semanal: toda sexta às 11h (Brasília) quem entrou antes disso volta para a tela de login; faixa de aviso a partir das 10h50. Regra no próprio HUB (`src/hub-supabase.js`), valendo a partir de 04/12/2026.
+- Teste: `python3 tests/teste_usuarios.py`.

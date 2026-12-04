@@ -663,6 +663,55 @@
     return data;
   }
 
+  // ===== saída automática: acesso congelado e logout semanal (sexta 11h, horário de Brasília) =====
+  const SEXTA_H = 11, AVISO_MIN = 10;               // aviso 10 min antes (10h50)
+  function ultimaSextaCorte(agora = Date.now()) {    // Brasília = UTC-3 (sem horário de verão)
+    const br = new Date(agora - 3 * 3600e3);         // "relógio" de Brasília em campos UTC
+    const d = new Date(Date.UTC(br.getUTCFullYear(), br.getUTCMonth(), br.getUTCDate(), SEXTA_H + 3));
+    d.setUTCDate(d.getUTCDate() - ((br.getUTCDay() - 5 + 7) % 7));
+    if (d.getTime() > agora) d.setUTCDate(d.getUTCDate() - 7);
+    return d.getTime();
+  }
+  function proximaSextaCorte(agora = Date.now()) { return ultimaSextaCorte(agora) + 7 * 864e5; }
+  const INICIO_SEXTA = Date.parse('2026-12-04T14:00:00Z'); // primeira sexta valendo: 04/12/2026 11h (ninguém cai antes disso)
+  const loginEm = (ses) => Date.parse(ses?.user?.last_sign_in_at || '') || 0;
+  const loginVencido = (ses, agora = Date.now()) => { const c = ultimaSextaCorte(agora); return c >= INICIO_SEXTA && loginEm(ses) > 0 && loginEm(ses) < c; };
+  async function sairPor(motivo) {
+    try { sessionStorage.setItem('hub-saida', motivo); } catch (e) { }
+    PERFIL = null; try { await cacheApagar(); } catch (e) { } await sb.auth.signOut(); location.reload();
+  }
+  function avisoSaida() {
+    let m = ''; try { m = sessionStorage.getItem('hub-saida') || ''; sessionStorage.removeItem('hub-saida'); } catch (e) { }
+    if (m === 'sexta') return { t: 'Por segurança, todos saem do HUB toda sexta às 11h. É só entrar de novo.' };
+    if (m === 'congelado') return { t: 'Seu acesso ao HUB foi desativado. Fale com o administrador.' };
+    return null;
+  }
+  function faixaSexta(min) {
+    let f = document.getElementById('hubFaixaSexta');
+    if (!f) {
+      f = document.createElement('div'); f.id = 'hubFaixaSexta'; f.setAttribute('role', 'alert');
+      f.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99999;background:#B45309;color:#fff;padding:10px 16px;border-radius:10px;font:600 14px/1.35 inherit;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:92vw;text-align:center';
+      document.body.appendChild(f);
+    }
+    f.textContent = `Às 11h o HUB vai pedir login de novo (faltam ${min} min). Salve o que estiver editando.`;
+  }
+  function vigiarSaida(session) {
+    const conferir = async () => {
+      if (!PERFIL) return;
+      const agora = Date.now(), prox = proximaSextaCorte(agora);
+      if (loginVencido(session, agora)) return sairPor('sexta');
+      const falta = prox - agora;
+      if (falta <= AVISO_MIN * 60e3 && falta > 0) faixaSexta(Math.max(1, Math.ceil(falta / 60e3)));
+    };
+    const ativo = async () => {
+      if (!PERFIL) return;
+      try { const { data, error } = await sb.from('perfis').select('ativo').eq('user_id', PERFIL.user_id || session.user.id).maybeSingle();
+        if (!error && (!data || data.ativo === false)) sairPor('congelado'); } catch (e) { }
+    };
+    conferir(); setInterval(conferir, 20e3); setInterval(ativo, 60e3);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { conferir(); ativo(); } });
+  }
+
   let RECUPERANDO = false;
   sb.auth.onAuthStateChange((ev) => {
     if (ev === 'PASSWORD_RECOVERY') RECUPERANDO = true;
@@ -680,11 +729,13 @@
     }
     if (session && (TIPO_LINK === 'invite' || TIPO_LINK === 'recovery' || RECUPERANDO)) { await definirSenha(TIPO_LINK === 'invite' ? 'invite' : 'recovery'); }
     if (TIPO_LINK && location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
-    let aviso = ERRO_LINK ? { t: 'O link expirou ou já foi usado. Peça um novo convite ou use "Esqueci minha senha".' } : null;
+    let aviso = ERRO_LINK ? { t: 'O link expirou ou já foi usado. Peça um novo convite ou use "Esqueci minha senha".' } : avisoSaida();
     for (;;) {
+      if (session && loginVencido(session)) { aviso = aviso || { t: 'Por segurança, todos saem do HUB toda sexta às 11h. É só entrar de novo.' }; await sb.auth.signOut(); session = null; }
       if (!session) session = await pedirLogin(aviso);
       try {
         PERFIL = await carregarPerfil(session);
+        if (PERFIL && PERFIL.ativo === false) { PERFIL = null; aviso = { t: 'Seu acesso ao HUB foi desativado. Fale com o administrador.' }; await sb.auth.signOut(); session = null; continue; }
         if (PERFIL) break;
         aviso = { t: 'Seu login existe, mas o acesso ao HUB ainda não foi liberado. Fale com o administrador.' };
       } catch (e) { aviso = { t: 'Não foi possível carregar o seu acesso. Verifique a conexão e tente de novo.' }; }
@@ -696,10 +747,12 @@
     const bt = document.getElementById('hubSair');
     if (bt) { bt.hidden = false; bt.title = 'Conectado como ' + (PERFIL.email || ''); bt.addEventListener('click', async () => { PERFIL = null; await cacheApagar(); await sb.auth.signOut(); location.reload(); }); }
     ligarTempoReal();
+    vigiarSaida(session);
     return true;
   })();
 
   const CAPS = { db, user, sample, assets, downloads };
+  window.HUB_SEXTA = { ultimaSextaCorte, proximaSextaCorte, loginVencido };
   window.claude = Object.freeze({
     async use(nome) { await pronto; return CAPS[nome] || null; }
   });
