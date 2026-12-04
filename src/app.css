@@ -521,3 +521,8 @@ aside .navlist::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(6
 aside .navlist::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#4361ee,#18b6e6);background-clip:padding-box}
 
 .tbar>.btn.ai{color:var(--accent)}
+
+/* janelas largas (Acessos e papéis) */
+.modal.larga{width:min(1240px,96vw)}
+.modal.larga table td,.modal.larga table th{padding:8px 10px;vertical-align:top}
+.modal.larga input[data-acsnome]{min-width:220px;width:100%}
