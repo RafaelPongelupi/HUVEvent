@@ -41,7 +41,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("document.querySelector('#modal').classList.contains('larga')"), 'novo registro: janela larga')
     ok(pg.evaluate("document.querySelector('#m_decisoes').closest('.fld').classList.contains('w2')&&!document.querySelector('#m_decisoes').closest('.fld').classList.contains('full')"), 'registro: decisões e próximos passos lado a lado')
     pg.click('#modal [data-act=fechar] >> nth=0')
-    pg.evaluate("UI.tab='orcamento';render()"); pg.click('[data-act=novoOrc] >> nth=0'); pg.wait_for_selector('#mform')
+    pg.evaluate("UI.tab='financeiro';render()"); pg.click('[data-act=novoOrc] >> nth=0'); pg.wait_for_selector('#mform')
     ok(pg.evaluate("document.querySelector('#modal').classList.contains('larga')"), 'novo custo de fornecedor: janela larga')
     pg.click('#modal [data-act=fechar] >> nth=0')
     pg.evaluate("UI.tab='tarefas';render()"); pg.click('[data-act=novaTarefa] >> nth=0'); pg.wait_for_selector('#mform')

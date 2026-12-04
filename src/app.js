@@ -267,13 +267,13 @@ function analisarCalc(ev){
   // 6. Orçamento e custos
   const vendaE=vendaJob(ev).v, custoE=O.reduce((t,x)=>t+custoItem(x),0);
   if(fi>=1&&!list('versoes',ev.id).length) add('alto','Financeiro','Nenhuma versão da proposta (Excel) enviada ao cliente','Suba o Excel da proposta em Orçamento.','orcamento');
-  if(fi>=3&&!O.length) add('alto','Financeiro','Nenhum custo de fornecedor lançado','Lance os valores fechados com cada fornecedor em Orçamento.','orcamento');
-  if(vendaE&&custoE){const mg=(vendaE-custoE)/vendaE*100; if(ev.margemMeta&&mg<+ev.margemMeta) add('alto','Financeiro',`Margem de ${mg.toFixed(1)}% abaixo da meta de ${ev.margemMeta}%`,'Renegocie fornecedores ou o escopo.','orcamento')}
-  O.filter(x=>x.pagamento!=='Pago'&&x.dataPagamento&&diasAte(x.dataPagamento)<0).forEach(x=>add('alto','Financeiro',`Pagamento vencido: ${x.item} (${brl(custoItem(x))}, ${fd(x.dataPagamento)})`,'Pague ou renegocie a data com o fornecedor.','orcamento'));
-  O.filter(x=>bvAtivo(x)&&x.bvStatus!=='Recebido'&&x.bvData&&diasAte(x.bvData)<0).forEach(x=>add('medio','Financeiro',`BV a receber atrasado: ${x.item} (${brl(bvItem(x))}, previsto ${fd(x.bvData)})`,'Cobre o fornecedor ou atualize o status do BV.','orcamento'));
-  const semData=O.filter(x=>x.pagamento!=='Pago'&&!x.dataPagamento); if(semData.length) add('medio','Financeiro',`${semData.length} custo(s) sem data de pagamento`,'Registre a data combinada com o fornecedor.','orcamento');
-  const semFin=O.filter(x=>x.pagamento!=='Pago'&&!x.responsavelFinId); if(semFin.length) add('medio','Financeiro',`${semFin.length} custo(s) sem responsável financeiro`,'Defina quem do financeiro cuida de cada pagamento.','orcamento');
-  if(fi>=3){const semDoc=O.filter(x=>!(x.anexos||[]).length&&!x.link); if(semDoc.length) add('medio','Contratos',`${semDoc.length} custo(s) sem contrato ou proposta do fornecedor anexada`,'Anexe o documento combinado com o fornecedor.','orcamento')}
+  if(fi>=3&&!O.length) add('alto','Financeiro','Nenhum custo de fornecedor lançado','Lance os valores fechados com cada fornecedor na aba Financeiro.','financeirto');
+  if(vendaE&&custoE){const mg=(vendaE-custoE)/vendaE*100; if(ev.margemMeta&&mg<+ev.margemMeta) add('alto','Financeiro',`Margem de ${mg.toFixed(1)}% abaixo da meta de ${ev.margemMeta}%`,'Renegocie fornecedores ou o escopo.','financeiro')}
+  O.filter(x=>x.pagamento!=='Pago'&&x.dataPagamento&&diasAte(x.dataPagamento)<0).forEach(x=>add('alto','Financeiro',`Pagamento vencido: ${x.item} (${brl(custoItem(x))}, ${fd(x.dataPagamento)})`,'Pague ou renegocie a data com o fornecedor.','financeiro'));
+  O.filter(x=>bvAtivo(x)&&x.bvStatus!=='Recebido'&&x.bvData&&diasAte(x.bvData)<0).forEach(x=>add('medio','Financeiro',`BV a receber atrasado: ${x.item} (${brl(bvItem(x))}, previsto ${fd(x.bvData)})`,'Cobre o fornecedor ou atualize o status do BV.','financeiro'));
+  const semData=O.filter(x=>x.pagamento!=='Pago'&&!x.dataPagamento); if(semData.length) add('medio','Financeiro',`${semData.length} custo(s) sem data de pagamento`,'Registre a data combinada com o fornecedor.','financeiro');
+  const semFin=O.filter(x=>x.pagamento!=='Pago'&&!x.responsavelFinId); if(semFin.length) add('medio','Financeiro',`${semFin.length} custo(s) sem responsável financeiro`,'Defina quem do financeiro cuida de cada pagamento.','financeiro');
+  if(fi>=3){const semDoc=O.filter(x=>!(x.anexos||[]).length&&!x.link); if(semDoc.length) add('medio','Contratos',`${semDoc.length} custo(s) sem contrato ou proposta do fornecedor anexada`,'Anexe o documento combinado com o fornecedor.','financeiro')}
   // 7. Riscos
   const riscos=K.filter(k=>k.tipo!=='Decisão');
   if(fi>=3&&!riscos.length) add('medio','Riscos','Nenhum risco mapeado','Liste clima, fornecedor crítico, energia, internet, atrasos de aprovação.','riscos');
@@ -543,9 +543,9 @@ function renderEvento(ev){
   const gaps=analisar(ev), s=saude(gaps), fi=FI(ev.fase), d=diasAte(ev.data);
   const T=list('tarefas',ev.id);
   const cntTab=t=>gaps.filter(g=>g.tab===t&&g.sev!=='medio').length;
-  const tabs=[['visao','Visão geral'],['briefing','Briefing / RFP'],['tarefas','Tarefas'],['registros','Comunicação & Docs'],['pessoas','Equipe & Fornecedores'],['orcamento','Orçamento'],['riscos','Riscos & Decisões'],['ia','Assistente IA']].filter(([k])=>!restrito()||TABS_EXT.includes(k));
+  const tabs=[['visao','Visão geral'],['briefing','Briefing / RFP'],['tarefas','Tarefas'],['registros','Comunicação & Docs'],['pessoas','Equipe & Fornecedores'],['orcamento','Orçamento'],['financeiro','Financeiro'],['riscos','Riscos & Decisões'],['ia','Assistente IA']].filter(([k])=>!restrito()||TABS_EXT.includes(k));
   if(restrito()&&!TABS_EXT.includes(UI.tab))UI.tab='briefing';
-  const body={visao:tabVisao,briefing:tabBriefing,tarefas:tabTarefas,registros:tabRegistros,pessoas:tabPessoas,orcamento:tabOrcamento,riscos:tabRiscos,ia:tabIA}[UI.tab]||tabVisao;
+  const body={visao:tabVisao,briefing:tabBriefing,tarefas:tabTarefas,registros:tabRegistros,pessoas:tabPessoas,orcamento:tabOrcamento,financeiro:tabFinanceiro,riscos:tabRiscos,ia:tabIA}[UI.tab]||tabVisao;
   const pr=String(ev.proposta||'').trim();
   const propbar=`<div class="propbar"><span class="pl">PROPOSTA</span>${pr?`<span class="pn">Nº ${esc(pr)}</span>`:`<span class="pn miss">sem número</span>`}${restrito()?'':`<button data-act="editProposta" data-ro>${pr?'Alterar':'Informar nº'}</button>`}<span class="sep">|</span><span><b>${esc(ev.nome)}</b></span><span class="sep">·</span><span>${esc(ev.cliente||'cliente não definido')}</span><span class="sep">·</span><span class="mono">${fd(ev.data)}${isSB(ev)?' · STAND BY':d!==null?(d>=0?` · D-${d}`:` · realizado`):''}</span><span class="sep">·</span><span>${FASES[fi].nome}</span>${dbBtn()}</div>`;
   return `${propbar}${READONLY?ROBANNER:''}<div class="evhead"><div style="flex:1;min-width:260px"><div class="row"><button class="btn ghost menu" data-act="menu">☰${menuBadge()}</button><h1>${esc(ev.nome)}</h1>${ev.exemplo?'<span class="pill acc">exemplo</span>':''}<span class="pill">${esc(ev.status||'Ativo')}</span></div>
@@ -681,6 +681,58 @@ function tabPessoas(ev){
 
 function tabOrcamento(ev){
   if(UI.planEdit){const pl=S.planilhas.get(UI.planEdit);if(pl&&pl.eventoId===ev.id)return editorPlanilha(ev,pl);UI.planEdit=null}
+  const n=list('orcamento',ev.id).length;
+  return `${blocoPlanilhas(ev)}${blocoVersoes(ev)}<div class="card small muted" style="margin-top:8px">Custos com fornecedores, margem e pagamentos ficam na aba <button class="btn sm" data-act="irTab" data-id="financeiro">Financeiro${n?` (${n})`:''}</button>.</div>`;
+}
+/* ===== Financeiro do job: margem prevista × projetada, item a item, e aprovação de custos ===== */
+const LIMITE_APROV=0.05; // custo mais de 5% acima do item previsto precisa de um administrador
+function itensPrevistos(ev){
+  const todos=itensPropostaJob(ev.id),bs=baseVendaJob(ev);
+  let its=bs&&bs.tipo==='p'?todos.filter(l=>l.k.startsWith(`p:${bs.pl.id}:`)):todos.filter(l=>!l.k.startsWith('p:'));
+  if(!its.length&&!(bs&&bs.tipo==='v')){const pl=list('planilhas',ev.id).sort((a,b)=>(b.atualizadoEm||0)-(a.atualizadoEm||0))[0];if(pl)its=todos.filter(l=>l.k.startsWith(`p:${pl.id}:`))}
+  return its.filter(l=>(+l.v||0)>0&&!l.semSub);
+}
+function previstoDoItem(ev,k){if(!k)return null;const l=itensPropostaJob(ev.id).find(x=>x.k===k);return l&&!l.semSub&&+l.v>0?l:null}
+/* o custo precisa de aprovação? (soma dos custos do mesmo item passa 5% do previsto) */
+function analisarAprov(x){const ev=S.eventos.get(x.eventoId);if(!ev)return null;const l=previstoDoItem(ev,x.itemProposta);if(!l)return null;
+  const tot=list('orcamento',ev.id).filter(o=>o.itemProposta===x.itemProposta&&o.id!==x.id).reduce((t,o)=>t+custoItem(o),0)+custoItem(x);
+  const pct=(tot-l.v)/l.v;return {previsto:l.v,total:tot,pct,precisa:pct>LIMITE_APROV,item:l}}
+function stAprov(x){const a=x.aprovacao||{};return a.status==='pendente'?['Aguardando aprovação','warn']:a.status==='recusado'?['Recusado','crit']:a.status==='aprovado'&&!a.auto?['Aprovado','ok']:null}
+function blocoMargem(ev){
+  const V=vendaJob(ev).v,O=list('orcamento',ev.id),its=itensPrevistos(ev);
+  if(!V)return `<div class="card small muted">${selBaseVenda(ev)}Para comparar a margem prevista com a realizada, monte a planilha ou suba o Excel da proposta na aba Orçamento.</div>`;
+  const porItem=new Map();O.forEach(x=>{if(x.itemProposta){porItem.set(x.itemProposta,(porItem.get(x.itemProposta)||0)+custoItem(x))}});
+  const chaves=new Set(its.map(l=>l.k)),semVinc=O.filter(x=>!x.itemProposta||!chaves.has(x.itemProposta)).reduce((t,x)=>t+custoItem(x),0);
+  const prev=its.reduce((t,l)=>t+l.v,0),fech=O.reduce((t,x)=>t+custoItem(x),0);
+  const proj=its.reduce((t,l)=>t+(porItem.has(l.k)?porItem.get(l.k):l.v),0)+semVinc;
+  const mPrev=prev?(V-prev)/V*100:null,mProj=(V-proj)/V*100,meta=+ev.margemMeta||0,f1=x=>x===null?'—':x.toFixed(1).replace('.',',')+'%';
+  const linhas=its.map(l=>{const c=porItem.get(l.k),d=c==null?null:c-l.v,p=d==null?null:d/l.v;
+    const st=c==null?'<span class="pill warn">Sem fornecedor</span>':p>LIMITE_APROV?`<span class="pill crit">Acima ${Math.round(p*100)}%</span>`:d<0?'<span class="pill ok">Economia</span>':'<span class="pill">No previsto</span>';
+    const forn=O.filter(x=>x.itemProposta===l.k).map(x=>pnome(x.fornecedorId)||x.fornecedorNome).filter(Boolean).join(', ');
+    return `<tr><td>${esc(l.curto)}</td><td>${esc(forn)||'<span class="muted">—</span>'}</td><td class="r num">${brl(l.v)}</td><td class="r num">${c==null?'<span class="muted">—</span>':brl(c)}</td><td class="r num" style="color:${d==null?'':d>0?'var(--crit)':'var(--ok)'}">${d==null?'':(d>0?'+ ':'− ')+brl(Math.abs(d))}</td><td>${st}</td></tr>`}).join('');
+  const acima=its.filter(l=>porItem.has(l.k)&&(porItem.get(l.k)-l.v)/l.v>LIMITE_APROV),abaixoMeta=meta&&mProj<meta;
+  const alerta=acima.length||abaixoMeta?`<div class="card selo-aj" style="margin-bottom:14px"><div class="row" style="gap:12px"><div class="selo-ic">!</div><div style="flex:1"><b>${abaixoMeta?`Margem projetada ${f1(mProj)}, abaixo da meta de ${meta}%`:'Custos acima do previsto'}</b><div class="small muted">${acima.length?acima.map(l=>`${esc(l.curto)}: +${brl(porItem.get(l.k)-l.v)}`).join(' · '):''}${mPrev!==null?` · margem prevista ${f1(mPrev)}`:''}</div></div></div></div>`:'';
+  const pend=O.filter(x=>(x.aprovacao||{}).status==='pendente');
+  const ap=pend.length?`<div class="card" style="margin-bottom:14px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)"><b>${pend.length} custo(s) aguardando aprovação</b> <span class="small muted">(mais de 5% acima do item previsto; só administradores aprovam)</span>
+    <div style="margin-top:8px">${pend.map(x=>{const r=analisarAprov(x);return `<div class="row" style="gap:10px;padding:6px 0;border-top:1px solid var(--line)"><div style="flex:1"><b>${esc(x.item)}</b> · ${esc(pnome(x.fornecedorId)||x.fornecedorNome||'')} · ${brl(custoItem(x))}${r?` <span style="color:var(--crit)">(+${Math.round(r.pct*100)}% sobre ${brl(r.previsto)})</span>`:''}<div class="small muted">Pedido por ${esc(x.aprovacao.pedidoPor||'')}${x.justificativa?` · “${esc(x.justificativa)}”`:''}</div></div>${ISOWNER?`<button class="btn sm pri" data-act="custoAprovar" data-id="${x.id}">Analisar</button>`:'<span class="pill warn">Aguardando administrador</span>'}</div>`}).join('')}</div></div>`:'';
+  return `${alerta}${ap}<div class="grid g4" style="margin-bottom:14px">
+   <div class="card kpi"><span class="v">${brl(V)}</span><span class="l">Venda ao cliente</span>${selBaseVenda(ev)}</div>
+   <div class="card kpi"><span class="v">${prev?brl(prev):'—'}</span><span class="l">Custo previsto · subtotal dos itens da proposta</span></div>
+   <div class="card kpi ${proj>prev*1.0001&&prev?'crit':''}"><span class="v">${brl(fech)}</span><span class="l">Custo fechado até agora · ${porItem.size} de ${its.length} itens com fornecedor${prev&&proj-prev?` · projeção ${proj>prev?'+':'−'}${brl(Math.abs(proj-prev))}`:''}</span></div>
+   <div class="card kpi ${abaixoMeta?'crit':meta?'ok':''}"><span class="v">${f1(mProj)}</span><span class="l">Margem projetada · prevista ${f1(mPrev)}${meta?` · meta ${meta}%`:''}</span>${meta?`<div class="mgbar"><i style="width:${Math.max(0,Math.min(100,mProj/Math.max(meta*1.5,1)*100))}%;background:${abaixoMeta?'var(--crit)':'var(--ok)'}"></i><b style="left:${Math.min(100,meta/Math.max(meta*1.5,1)*100)}%"></b></div>`:''}</div></div>
+  ${its.length?`<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 8px">Previsto × fechado, item a item</h3><div class="tblwrap"><table><thead><tr><th>Item da proposta</th><th>Fornecedor</th><th class="r">Previsto</th><th class="r">Fechado</th><th class="r">Diferença</th><th>Situação</th></tr></thead><tbody>${linhas}
+   ${semVinc?`<tr><td colspan="3" class="muted">Custos sem vínculo com um item da proposta</td><td class="r num">${brl(semVinc)}</td><td></td><td><span class="pill">Vincule ao item</span></td></tr>`:''}</tbody></table></div>
+   <p class="small muted" style="margin:8px 0 0">Margem projetada = venda − (custo fechado nos itens que já têm fornecedor + previsto nos demais + custos sem vínculo). Custo mais de 5% acima do item previsto vai para aprovação de um administrador.</p></div>`:'<div class="card small muted" style="margin-bottom:14px">A proposta base não tem subtotais por item (Excel sem coluna de subtotal). A comparação item a item aparece quando a venda vem da planilha do sistema ou de um Excel com subtotal.</div>'}`;
+}
+function modalAprovacao(x){
+  const r=analisarAprov(x)||{},a=x.aprovacao||{};
+  bkModal(`<h2>Custo aguardando aprovação</h2><div class="card" style="background:var(--accent-soft);margin:6px 0 12px"><div class="row" style="flex-wrap:wrap;gap:18px"><div><div class="small muted">Item</div><b>${esc(x.item)}</b></div><div><div class="small muted">Fornecedor</div><b>${esc(pnome(x.fornecedorId)||x.fornecedorNome||'—')}</b></div><div><div class="small muted">Valor</div><b>${brl(custoItem(x))}</b></div>${r.previsto?`<div><div class="small muted">Previsto na proposta</div><b>${brl(r.previsto)} <span style="color:var(--crit)">(+${Math.round(r.pct*100)}%${r.total!==custoItem(x)?`, ${brl(r.total)} somando o item`:''})</span></b></div>`:''}<div><div class="small muted">Pedido por</div><b>${esc(a.pedidoPor||'—')}${a.pedidoEm?' · '+new Date(a.pedidoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}</b></div></div></div>
+   <p class="small muted" style="margin:0 0 8px">Regra: custo mais de <b>5% acima</b> do item da proposta precisa da aprovação de um administrador. Até lá, não pode ser marcado como pago.</p>
+   ${x.justificativa?`<label style="font-weight:600">Justificativa da equipe</label><div class="card" style="margin:4px 0 12px">“${esc(x.justificativa)}”</div>`:''}
+   ${ISOWNER?`<label style="font-weight:600" for="aprovCom">Seu comentário (obrigatório para recusar)</label><textarea id="aprovCom" style="width:100%;min-height:60px;margin-top:4px">${esc(a.comentario||'')}</textarea><p class="small" id="aprovMsg" style="color:var(--crit);margin:4px 0 0"></p>
+   <div class="row" style="margin-top:12px"><button class="btn ghost" style="color:var(--crit)" data-act="aprovNao" data-id="${x.id}">Recusar</button><span class="spacer"></span><button class="btn" data-act="fechar">Depois</button><button class="btn pri" data-act="aprovSim" data-id="${x.id}">Aprovar custo</button></div>`:'<div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" data-act="fechar">Fechar</button></div>'}`,true);
+}
+function tabFinanceiro(ev){
   const O=list('orcamento',ev.id).sort((a,b)=>(a.dataPagamento||'9').localeCompare(b.dataPagamento||'9'));
   const V=vendaJob(ev), custo=O.reduce((t,x)=>t+custoItem(x),0), mg=V.v&&custo?(V.v-custo)/V.v*100:null;
   const bvT=O.filter(bvAtivo).reduce((t,x)=>t+bvItem(x),0), bvRec=O.filter(x=>bvAtivo(x)&&x.bvStatus==='Recebido').reduce((t,x)=>t+bvItem(x),0), mgBV=V.v&&custo?(V.v-custo+bvT)/V.v*100:null;
@@ -690,21 +742,19 @@ function tabOrcamento(ev){
   const itsP=new Map(itensPropostaJob(ev.id).map(l=>[l.k,l]));
   const fornNome=x=>pnome(x.fornecedorId)||x.fornecedorNome||'';
   const docs=x=>[...(x.anexos||[]).map((a,i)=>`<span class="row" style="gap:2px;display:inline-flex">${a.fid?`<button class="btn sm ghost" style="color:var(--accent);padding:0" data-act="abrirArq" data-id="${esc(a.fid)}" title="${esc(a.nome)}">📎 ${esc(a.nome.length>22?a.nome.slice(0,20)+'…':a.nome)}</button>`:`<button class="btn sm ghost" style="color:var(--accent);padding:0" data-act="abrirAsset" data-id="${esc(x.id)}" data-i="${i}" title="${esc(a.nome)}">📎 ${esc(a.nome.length>22?a.nome.slice(0,20)+'…':a.nome)}</button>`}<button class="btn sm" style="padding:2px 7px;margin-left:4px" data-act="baixarAnexo" data-id="${x.id}" data-i="${i}" title="Baixar ${esc(a.nome)}" aria-label="Baixar ${esc(a.nome)}">⬇ Baixar</button>${READONLY?'':`<button class="btn sm ghost" data-act="delAnexo" data-id="${x.id}" data-i="${i}" title="Remover anexo" aria-label="Remover anexo">✕</button>`}</span>`),...(x.link?[`<a href="${esc(x.link)}" target="_blank" rel="noopener">🔗 link</a>`]:[])].join('<br>')||'<span style="color:var(--warn)">sem documento</span>';
-  const st=x=>{if(x.pagamento==='Pago')return '<span class="pill ok">Pago</span>';const d=x.dataPagamento?diasAte(x.dataPagamento):null;if(d!==null&&d<0)return `<span class="pill crit">Vencido há ${-d}d</span>`;if(d!==null&&d<=7)return `<span class="pill warn">${d===0?'Vence hoje':'Vence em '+d+'d'}</span>`;return `<span class="pill">${esc(x.pagamento||'Pendente')}</span>`};
-  return `${blocoPlanilhas(ev)}${blocoVersoes(ev)}
+  const st=x=>{const ap=stAprov(x);if(ap)return `<span class="pill ${ap[1]}" ${ap[0]!=='Aprovado'&&ISOWNER?`data-act="custoAprovar" data-id="${x.id}" style="cursor:pointer" title="Analisar"`:''}>${ap[0]}</span>`+(x.pagamento==='Pago'?' <span class="pill ok">Pago</span>':'');return stPag(x)};
+  const stPag=x=>{if(x.pagamento==='Pago')return '<span class="pill ok">Pago</span>';const d=x.dataPagamento?diasAte(x.dataPagamento):null;if(d!==null&&d<0)return `<span class="pill crit">Vencido há ${-d}d</span>`;if(d!==null&&d<=7)return `<span class="pill warn">${d===0?'Vence hoje':'Vence em '+d+'d'}</span>`;return `<span class="pill">${esc(x.pagamento||'Pendente')}</span>`};
+  return `${blocoMargem(ev)}
   <div class="row" style="margin-top:8px"><h2 style="margin:0">Custos com fornecedores</h2><span class="spacer"></span><button class="btn pri" data-act="novoOrc" data-ro>+ Custo de fornecedor</button></div>
   <p class="small muted" style="margin:0">Lance aqui o valor fechado com cada fornecedor, a data de pagamento combinada, o responsável no financeiro e o contrato ou proposta recebida.</p>
-  <div class="grid g4">
-   <div class="card kpi"><span class="v">${V.v?brl(V.v):'—'}</span><span class="l">Venda ao cliente${V.f?` (${esc(V.f)})`:' · suba o Excel da proposta ou monte a planilha'}</span>${selBaseVenda(ev)}</div>
-   <div class="card kpi"><span class="v">${brl(custo)}</span><span class="l">Custos fechados (${O.length} item(ns))</span></div>
-   <div class="card kpi ${mg===null?'':ev.margemMeta&&mg<+ev.margemMeta?'crit':'ok'}"><span class="v">${mg===null?'—':mg.toFixed(1).replace('.',',')+'%'}</span><span class="l">Margem bruta${V.v&&custo?' · '+brl(V.v-custo):''}${ev.margemMeta?` · meta ${ev.margemMeta}%`:''}</span></div>
+  <div class="grid g2">
    <div class="card kpi"><span class="v">${brl(bvT)}</span><span class="l">BV de fornecedores · recebido ${brl(bvRec)} · a receber ${brl(bvT-bvRec)}${mgBV!==null&&bvT?` · margem com BV ${mgBV.toFixed(1).replace('.',',')}%`:''}</span></div>
    <div class="card kpi ${venc.length?'crit':''}"><span class="v">${brl(aPagar)}</span><span class="l">A pagar · ${brl(prox30)} nos próximos 30 dias${venc.length?` · <b style="color:var(--crit)">${venc.length} vencido(s)</b>`:''} · pago ${brl(pago)}</span></div>
   </div>
   <div class="card">${O.length?`<div class="tblwrap"><table><thead><tr><th>Item / serviço</th><th>Fornecedor</th><th class="r">Valor fechado</th><th class="r">BV</th><th>Pagamento</th><th>Status</th><th>Responsável (fin.)</th><th>Contrato / proposta</th></tr></thead><tbody>
   ${O.map(x=>{const ip=x.itemProposta&&itsP.get(x.itemProposta);return `<tr class="click" data-act="editOrc" data-id="${x.id}"><td><b>${esc(x.item)}</b><div class="small muted">${esc(x.categoria||'')}${ip?` · proposta: ${esc(ip.curto)}${ip.v?` · ${ip.semSub?'venda':'subtotal'} ${brl(ip.v)}`:''}`:''}</div>${x.obs?`<div class="small muted">${esc(x.obs.slice(0,80))}</div>`:''}</td><td>${esc(fornNome(x))||'<span class="muted">—</span>'}${x.regimeTributario?`<div class="small muted">${esc(x.regimeTributario)}</div>`:''}</td><td class="r num"><b>${brl(custoItem(x))}</b></td><td class="r num small">${bvItem(x)?`${brl(bvItem(x))}${x.bvTipo==='Percentual (%)'?`<div class="muted">${fmtInNum(x.bvPercent)}%</div>`:''}<div><span class="pill ${x.bvStatus==='Recebido'?'ok':x.bvStatus==='Cancelado'?'':'acc'}">${esc(x.bvStatus||'A receber')}</span></div>`:'<span class="muted">—</span>'}</td><td class="mono small">${x.dataPagamento?fd(x.dataPagamento):'<span style="color:var(--warn)">sem data</span>'}${x.formaPagamento?`<div class="muted">${esc(x.formaPagamento)}</div>`:''}</td><td>${st(x)}</td><td>${esc(pnome(x.responsavelFinId))||'<span style="color:var(--warn)">não definido</span>'}</td><td class="small">${docs(x)}</td></tr>`}).join('')}
   <tr><td colspan="2"><b>Total de custos</b></td><td class="r num"><b>${brl(custo)}</b></td><td class="r num"><b>${brl(bvT)}</b></td><td colspan="4"></td></tr></tbody></table></div>`:'<div class="empty">Nenhum custo lançado. Clique em “+ Custo de fornecedor” para registrar o valor fechado, a data de pagamento e o contrato.</div>'}</div>
-  <p class="small muted">Margem bruta = venda da última versão do Excel (total geral) − custos fechados. Margem com BV soma as bonificações não canceladas. Vincule cada custo ao item da proposta para, depois, comparar a margem item a item.</p>`;
+  <p class="small muted">BV soma as bonificações não canceladas. Vincule cada custo ao item da proposta para ver a comparação item a item e a margem projetada no topo.</p>`;
 }
 
 function tabRiscos(ev){
@@ -846,6 +896,7 @@ const F_ORC=ev=>{const its=itensPropostaJob(ev);
  {k:'responsavelFinId',l:'Responsável (financeiro)',t:'select',o:optsPessoas(ev,p=>p.tipo==='Equipe interna'||p.tipo==='Freelancer'||!p.tipo)},
  {k:'anexo',l:'Contrato ou proposta do fornecedor (PDF, imagem, Word ou Excel, até 15 MB)',t:'file',full:true},
  {k:'link',l:'Ou link do documento (Drive, e-mail, Word/Excel)',t:'url',full:true},
+ {k:'justificativa',l:'Justificativa (obrigatória se o custo passar 5% do item previsto: vai para aprovação)',t:'textarea'},
  {k:'obs',l:'Observações (condições, parcelas, multa)',t:'textarea'}]};
 const F_RISCO=ev=>[
  {k:'descricao',l:'Risco',req:true,full:true},{k:'probabilidade',l:'Probabilidade',t:'select',o:['Baixa','Média','Alta']},{k:'impacto',l:'Impacto',t:'select',o:['Baixo','Médio','Alto']},
@@ -907,6 +958,11 @@ document.addEventListener('click',async e=>{
   case 'novaPessoa': modal('Nova pessoa ou fornecedor',F_PESSOA,{tipo:'Equipe interna',cobIgual:'Mesmo do comercial'},v=>save('pessoas',{...v,eventoId:E.id},`${v.tipo} adicionado: ${v.nome}`),btnIAPessoa(),{larga:true});break;
   case 'editPessoa': {const p=S.pessoas.get(id);modal(p.nome,F_PESSOA,p,v=>save('pessoas',{...p,...v},`Cadastro atualizado: ${v.nome}`),delBtn('pessoas',id)+btnIAPessoa(),{larga:true});break}
   case 'iaPessoa': preencherPessoaIA(el);break;
+  case 'irTab': UI.tab=id;render();$('main').scrollTop=0;break;
+  case 'custoAprovar': {const x=S.orcamento.get(id);if(x)modalAprovacao(x);break}
+  case 'aprovSim': case 'aprovNao': {const x=S.orcamento.get(id);if(!x||!ISOWNER)break;const ok=a==='aprovSim',com=$('#aprovCom')?.value.trim()||'';
+    if(!ok&&!com){$('#aprovMsg').textContent='Escreva o motivo da recusa para a equipe.';break}
+    fechar();await save('orcamento',{...x,aprovacao:{...(x.aprovacao||{}),status:ok?'aprovado':'recusado',valor:custoItem(x),por:meuNome()||'',porId:ME||'',em:Date.now(),comentario:com}},`Custo ${ok?'aprovado':'recusado'}: ${x.item} (${brl(custoItem(x))})${com?' · '+com:''}`);toast(ok?'Custo aprovado.':'Custo recusado.');break}
   case 'novoOrc': modal('Novo custo de fornecedor',F_ORC(E.id),{pagamento:'Pendente'},v=>salvarCusto(null,v));break;
   case 'editOrc': {const o=S.orcamento.get(id);modal('Custo de fornecedor',F_ORC(o.eventoId),{...o,valorFechado:o.valorFechado??(o.custoRealizado||o.custoPrevisto||'')},v=>salvarCusto(o,v),delBtn('orcamento',id));break}
   case 'abrirArq': abrirArquivo(id);break;
@@ -1096,7 +1152,7 @@ document.addEventListener('click',async e=>{
     $('#drawer').classList.remove('on');UI.ev=t.eventoId;UI.tab='tarefas';location.hash='ev-'+t.eventoId;render();setTimeout(()=>{const c=document.querySelector(`.tcard[data-id="${id}"]`);c?.click()},50);break}
   case 'irNotif': {const alvo=document.getElementById(el.dataset.alvo);if(alvo)alvo.scrollIntoView({behavior:'smooth',block:'start'});break}
   case 'abrirTarefa': {const t=S.tarefas.get(id);if(!t)break;$('#drawer').classList.remove('on');UI.ev=t.eventoId;UI.tab='tarefas';location.hash='ev-'+t.eventoId;render();setTimeout(()=>{const c=document.querySelector(`.tcard[data-id="${id}"]`);c?.click()},50);break}
-  case 'abrirCusto': {const x=S.orcamento.get(id);if(!x)break;$('#drawer').classList.remove('on');UI.ev=x.eventoId;UI.tab='orcamento';location.hash='ev-'+x.eventoId;render();break}
+  case 'abrirCusto': {const x=S.orcamento.get(id);if(!x)break;$('#drawer').classList.remove('on');UI.ev=x.eventoId;UI.tab='financeiro';location.hash='ev-'+x.eventoId;render();break}
   case 'abrirRisco': {const k=S.riscos.get(id);if(!k)break;$('#drawer').classList.remove('on');UI.ev=k.eventoId;UI.tab='riscos';location.hash='ev-'+k.eventoId;render();break}
   }
 });
@@ -1859,6 +1915,14 @@ async function salvarCusto(o,v){
   const E=ev(); const f=v.anexo; delete v.anexo; let anexos=[...((o&&o.anexos)||[])];
   if(f&&f.size){ const an=await enviarArquivo(f,(o&&o.eventoId)||E.id); if(an)anexos.push(an); }
   const dados={...(o||{}),...v,valorFechado:v.valorFechado===''?'':+v.valorFechado||0,anexos,eventoId:(o&&o.eventoId)||E.id};
+  const r=analisarAprov({...dados,id:dados.id||'__novo'}),a=dados.aprovacao||{};
+  if(r&&r.precisa){const jaAprov=a.status==='aprovado'&&custoItem(dados)<=+a.valor+0.009;
+    if(!jaAprov){if(ISOWNER)dados.aprovacao={status:'aprovado',auto:true,valor:custoItem(dados),por:meuNome()||'',porId:ME||'',em:Date.now()};
+      else{dados.aprovacao={status:'pendente',valor:custoItem(dados),pedidoPor:meuNome()||'',pedidoPorId:ME||'',pedidoEm:Date.now()};
+        if(dados.pagamento==='Pago'){dados.pagamento=(o&&o.pagamento!=='Pago'&&o.pagamento)||'Pendente';}
+        setTimeout(()=>toast(`Custo ${Math.round(r.pct*100)}% acima do previsto para o item: foi para aprovação de um administrador${dados.justificativa?'':'. Explique o motivo no campo Justificativa'}.`,9000),300)}}}
+  else if(a.status==='pendente')dados.aprovacao={...a,status:'dispensado',em:Date.now()};
+  if(dados.pagamento==='Pago'&&(dados.aprovacao||{}).status==='recusado'&&!ISOWNER){dados.pagamento=(o&&o.pagamento!=='Pago'&&o.pagamento)||'Pendente';setTimeout(()=>toast('Este custo foi recusado por um administrador: não pode ser marcado como pago.',8000),300)}
   return save('orcamento',dados,o?`Custo atualizado: ${v.item}`:`Custo lançado: ${v.item} — ${brl(dados.valorFechado)} (${pnome(v.fornecedorId)||v.fornecedorNome||'fornecedor não informado'})`);
 }
 
@@ -2387,11 +2451,13 @@ function desenharNotif(g){
     <button class="nk warn ${g.nHoje?'':'zero'}" data-act="irNotif" data-alvo="n-hoje"><b>${g.nHoje}</b><span>Para hoje</span></button>
     <button class="nk acc ${g.nNovas?'':'zero'}" data-act="irNotif" data-alvo="n-novas"><b>${g.nNovas}</b><span>Novas para você</span></button></div>`;
   const fazer=grp('Atrasadas',g.atrasadas,'crit','',true,'n-atr')+grp('Para hoje',g.hoje,'warn','',true,'n-hoje');
+  const apv=ISOWNER?list('orcamento').filter(x=>(x.aprovacao||{}).status==='pendente'&&S.eventos.get(x.eventoId)):[];
+  const aprovBloco=apv.length?`<div class="ngrp"><h4>Custos para aprovar <span class="pill warn">${apv.length}</span></h4>${apv.map(x=>`<div class="nit"><span class="bar warn"></span><div><div class="t" data-act="custoAprovar" data-id="${x.id}">${esc(x.item)} · ${brl(custoItem(x))}</div><div class="s">${esc((S.eventos.get(x.eventoId)||{}).nome||'')} · pedido por ${esc(x.aprovacao.pedidoPor||'')}</div></div></div>`).join('')}</div>`:'';
   const acompanhar=comIt+pags+grp('Próximos 3 dias',g.vencendo,'',null,false)+grp('Bloqueadas',g.bloqueadas,'warn',t=>t.notas?' · '+esc(t.notas.slice(0,60)):'')
    +grp('Como backup: precisam de atenção',g.backup,'warn',t=>' · dono: '+esc(pnome(t.responsavelId)||'ninguém'))+riscos;
   const demais=g.outras.length?`<details class="ngrp"><summary><h4 style="display:inline-flex">Demais tarefas abertas <span class="pill">${g.outras.length}</span></h4></summary>${g.outras.map(t=>item(t,'','',false)).join('')}</details>`:'';
   const tudoEmDia=!g.nAtr&&!g.nHoje?'<p class="small" style="margin:6px 0 2px;color:var(--ok)">✓ Nada atrasado e nada para hoje.</p>':'';
-  dr.innerHTML=head+`<div class="bd">${resumo}${tudoEmDia}${fazer}${mudou}${acompanhar?`<div class="nsep">Acompanhar</div>${acompanhar}`:''}${demais}
+  dr.innerHTML=head+`<div class="bd">${resumo}${tudoEmDia}${aprovBloco}${fazer}${mudou}${acompanhar?`<div class="nsep">Acompanhar</div>${acompanhar}`:''}${demais}
     <div class="nfoot"><label class="nchk"><input type="checkbox" data-chg2="prefEmail" ${PREF_EMAIL.resumoDiario?'checked':''} ${READONLY||SIM?'disabled':''}> <span><b>Resumo diário por e-mail</b><br><span class="small muted">Dias úteis, às 8h, só quando houver algo atrasado, para hoje ou novo${MYEMAIL?` · ${esc(MYEMAIL)}`:''}</span></span></label>
     ${ISOWNER?`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="resumoTeste">Enviar um teste para mim</button><button class="btn sm ghost" data-act="resumoSimular">Quem receberia hoje?</button><button class="btn sm ghost" data-act="equipeConf">Conferência da equipe</button><button class="btn sm ghost" data-act="resumoHist">Histórico de envios</button></div>`:''}
     <div class="small muted" style="margin-top:10px">${esc(meuNome())} · ${g.minhas.length} tarefa(s) aberta(s) como responsável</div></div></div>`;

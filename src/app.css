@@ -583,3 +583,7 @@ details.hist summary{cursor:pointer;display:flex;gap:10px;align-items:center;fle
 #faixaVersao{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;
   background:var(--surface);color:var(--ink);border:1px solid var(--accent);border-radius:12px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-width:94vw;font-size:14px}
 #faixaVersao .small{color:var(--muted)}
+
+.mgbar{position:relative;height:8px;border-radius:6px;background:var(--line);margin-top:8px}
+.mgbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.mgbar b{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--ink)}
