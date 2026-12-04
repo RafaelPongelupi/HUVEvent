@@ -727,10 +727,10 @@ function tabIA(ev){
 /* ============ MODAL / FORMULÁRIOS ============ */
 let MCB=null;
 function optsPessoas(ev,filtro){return [['','—'],...list('pessoas',ev).filter(p=>!filtro||filtro(p)).map(p=>[p.id,p.nome+(p.papel?' · '+p.papel:'')])]}
-function modal(title,fields,vals,onSave,extra){
-  vals=vals||{};$('#modal').classList.remove('larga');
+function modal(title,fields,vals,onSave,extra,opts){
+  vals=vals||{};$('#modal').classList.toggle('larga',!!(opts&&opts.larga));
   $('#modal').innerHTML=`<div class="row"><h2>${esc(title)}</h2><span class="spacer"></span><button class="btn ghost" data-act="fechar" aria-label="Fechar">✕</button></div>
-  <form class="form" id="mform">${fields.map(f=>{const v=vals[f.k]??f.def??'';const id='m_'+f.k;
+  <form class="form ${opts&&opts.larga?'f4':''}" id="mform">${fields.map(f=>{const v=vals[f.k]??f.def??'';const id='m_'+f.k;
     let inp;
     if(f.t==='select')inp=`<select id="${id}" name="${f.k}" ${f.req?'required':''}>${f.o.map(o=>{const [ov,ol]=Array.isArray(o)?o:[o,o];return `<option value="${esc(ov)}" ${String(v)===String(ov)?'selected':''}>${esc(ol)}</option>`}).join('')}</select>`;
     else if(f.t==='file')inp=`<input id="${id}" name="${f.k}" type="file" accept="${f.accept||'.pdf,image/*,.doc,.docx,.xls,.xlsx'}" ${f.multiple?'multiple':''}>${(vals.anexos||[]).length?`<div class="small muted">Já anexado: ${vals.anexos.map(a=>esc(a.nome)).join(', ')}. ${f.multiple?'Os arquivos novos são adicionados à lista.':'Um novo arquivo é adicionado à lista.'}</div>`:f.multiple?'<div class="small muted">Pode escolher vários arquivos de uma vez (até 50 MB cada).</div>':''}`;
@@ -741,7 +741,7 @@ function modal(title,fields,vals,onSave,extra){
     if(f.k==='cnpj'&&!READONLY)inp=`<div class="cnpjrow">${inp}<button type="button" class="btn sm cnpjbtn" data-act="buscarCNPJ" title="Preenche os campos vazios com os dados públicos da Receita Federal">🔎 Buscar na Receita</button></div><div class="small cnpjmsg" aria-live="polite"></div>`;
     const sh=f.show?` data-showk="${f.show[0]}" data-showv="${esc(f.show[1])}"`:'';
     if(f.t==='sep')return `<div class="full" style="font-weight:700;margin-top:4px;border-top:1px solid var(--line);padding-top:10px"${sh}>${esc(f.l)}${f.ph?` <span class="small muted" style="font-weight:400">${esc(f.ph)}</span>`:''}</div>`;
-    return `<div class="fld ${f.full||f.t==='textarea'?'full':''}"${sh}><label for="${id}">${esc(f.l)}${f.req?' *':''}</label>${inp}${f.hint!==undefined?`<div class="small muted" id="${id}_h">${f.hint}</div>`:''}</div>`}).join('')}
+    return `<div class="fld ${f.full||f.t==='textarea'?'full':''} ${f.w2?'w2':''}"${sh}><label for="${id}">${esc(f.l)}${f.req?' *':''}</label>${inp}${f.hint!==undefined?`<div class="small muted" id="${id}_h">${f.hint}</div>`:''}</div>`}).join('')}
   ${datalists(fields.filter(f=>f.ac||f.dl).map(f=>f.ac||f.dl))}<div class="full row" style="margin-top:4px">${extra||''}<span class="spacer"></span><button type="button" class="btn" data-act="fechar">Cancelar</button><button type="submit" class="btn pri" ${READONLY?'disabled':''}>Salvar</button></div></form>`;
   MCB=onSave; $('#scrim').classList.add('on'); aplicarShow(); setTimeout(()=>$('#mform [name]')?.focus(),30);
 }
@@ -797,21 +797,21 @@ const F_REG=[
  {k:'parte',l:'Contrato com',t:'select',o:['Cliente','Fornecedor']}];
 const UFS=['','AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 const REGIMES=['','Simples Nacional - Tradicional','Simples Nacional - Híbrido','MEI - Microempreendedor Individual','Lucro Presumido','Lucro Real','Lucro Arbitrado','Pessoa Física','Imune/Isento','Exterior','Não informado'];
-const endFields=(pre,show)=>[{k:pre+'Cep',l:'CEP',ph:'00000-000',show},{k:pre+'Logradouro',l:'Logradouro',show},{k:pre+'Numero',l:'Número',show},{k:pre+'Complemento',l:'Complemento',show},{k:pre+'Bairro',l:'Bairro',show},{k:pre+'Cidade',l:'Cidade',show},{k:pre+'Uf',l:'UF',t:'select',o:UFS,show}];
+const endFields=(pre,show)=>[{k:pre+'Cep',l:'CEP',ph:'00000-000',show},{k:pre+'Logradouro',l:'Logradouro',show,w2:true},{k:pre+'Numero',l:'Número',show},{k:pre+'Complemento',l:'Complemento',show},{k:pre+'Bairro',l:'Bairro',show},{k:pre+'Cidade',l:'Cidade',show},{k:pre+'Uf',l:'UF',t:'select',o:UFS,show}];
 const PJ=['natureza','Pessoa Jurídica'], PF=['natureza','Pessoa Física'];
 const F_PESSOA=[
  {k:'_colar',l:'Preencher automaticamente (opcional): cole aqui o cartão CNPJ, a assinatura de e-mail ou os dados enviados pela pessoa ou empresa',t:'textarea',ph:'Cole o texto e clique em “Preencher com IA”'},
  {k:'nome',l:'Nome / empresa',req:true,ac:'pessoa'},{k:'tipo',l:'Tipo',t:'select',o:['Equipe interna','Cliente','Fornecedor','Freelancer']},
  {k:'natureza',l:'Pessoa física ou jurídica',t:'select',o:['','Pessoa Física','Pessoa Jurídica']},
- {k:'papel',l:'Papel / função'},{k:'area',l:'Área',t:'select',o:['',...AREAS],show:['tipo','Equipe interna|Cliente|Freelancer']},{k:'email',l:'E-mail (o mesmo do login da pessoa no HUB; ativa o sino de pendências)',t:'email',full:true},{k:'telefone',l:'Telefone / WhatsApp'},
+ {k:'papel',l:'Papel / função'},{k:'area',l:'Área',t:'select',o:['',...AREAS],show:['tipo','Equipe interna|Cliente|Freelancer']},{k:'email',l:'E-mail (o mesmo do login da pessoa no HUB; ativa o sino de pendências)',t:'email',w2:true},{k:'telefone',l:'Telefone / WhatsApp'},
  {k:'contrato',l:'Contrato (fornecedor)',t:'select',o:['','Sem contrato','Em negociação','Enviado','Assinado']},{k:'valor',l:'Valor contratado (R$)',t:'number'},
  {k:'_s1',t:'sep',l:'Dados da pessoa física',show:PF},
  {k:'cpf',l:'CPF',ph:'000.000.000-00',show:PF,hint:''},{k:'rg',l:'RG',show:PF},{k:'nascimento',l:'Data de nascimento',t:'date',show:PF},{k:'pix',l:'Chave PIX',show:PF},
  {k:'_s1b',t:'sep',l:'Endereço',show:PF},...endFields('pf',PF),
  {k:'_s2',t:'sep',l:'Dados da pessoa jurídica',show:PJ},
- {k:'cnpj',l:'CNPJ',ph:'00.000.000/0000-00',show:PJ,hint:''},{k:'razaoSocial',l:'Razão social',show:PJ},{k:'nomeFantasia',l:'Nome fantasia',show:PJ},{k:'regimeTributario',l:'Regime tributário',t:'select',o:REGIMES,show:PJ},{k:'ie',l:'Inscrição estadual',show:PJ},{k:'im',l:'Inscrição municipal',show:PJ},
+ {k:'cnpj',l:'CNPJ',ph:'00.000.000/0000-00',show:PJ,hint:'',w2:true},{k:'razaoSocial',l:'Razão social',show:PJ,w2:true},{k:'nomeFantasia',l:'Nome fantasia',show:PJ},{k:'regimeTributario',l:'Regime tributário',t:'select',o:REGIMES,show:PJ},{k:'ie',l:'Inscrição estadual',show:PJ},{k:'im',l:'Inscrição municipal',show:PJ},
  {k:'_s3',t:'sep',l:'Endereço comercial',show:PJ},...endFields('com',PJ),
- {k:'_s4',t:'sep',l:'Endereço de cobrança',show:PJ},{k:'cobIgual',l:'Endereço de cobrança',t:'select',o:['Mesmo do comercial','Outro endereço'],show:PJ},{k:'cobEmail',l:'E-mail de cobrança / financeiro',t:'email',show:PJ},
+ {k:'_s4',t:'sep',l:'Endereço de cobrança',show:PJ},{k:'cobIgual',l:'Endereço de cobrança',t:'select',o:['Mesmo do comercial','Outro endereço'],show:PJ},{k:'cobEmail',l:'E-mail de cobrança / financeiro',t:'email',show:PJ,w2:true},
  ...endFields('cob',['cobIgual','Outro endereço'])];
 const CATS=['Locação','Cenografia','Técnica (AV/LED)','Conteúdo','Alimentação','Logística','Equipe','Brindes','Influenciadores','Ativação','Operacional','Taxas e impostos','Outros'];
 /* Itens da proposta que um custo pode vincular: planilhas montadas no sistema + última versão em Excel */
@@ -901,8 +901,8 @@ document.addEventListener('click',async e=>{
   case 'regDelAnexo': {const r=S.registros.get(id);const i=+el.dataset.i;const an=r&&(r.anexos||[])[i];if(!an)break;
     if(!confirm(`Remover o arquivo "${an.nome}" deste registro?`))break;
     await save('registros',{...r,anexos:(r.anexos||[]).filter((_,j)=>j!==i)},`Arquivo removido de ${r.titulo}: ${an.nome}`);break}
-  case 'novaPessoa': modal('Nova pessoa ou fornecedor',F_PESSOA,{tipo:'Equipe interna',cobIgual:'Mesmo do comercial'},v=>save('pessoas',{...v,eventoId:E.id},`${v.tipo} adicionado: ${v.nome}`),btnIAPessoa());break;
-  case 'editPessoa': {const p=S.pessoas.get(id);modal(p.nome,F_PESSOA,p,v=>save('pessoas',{...p,...v},`Cadastro atualizado: ${v.nome}`),delBtn('pessoas',id)+btnIAPessoa());break}
+  case 'novaPessoa': modal('Nova pessoa ou fornecedor',F_PESSOA,{tipo:'Equipe interna',cobIgual:'Mesmo do comercial'},v=>save('pessoas',{...v,eventoId:E.id},`${v.tipo} adicionado: ${v.nome}`),btnIAPessoa(),{larga:true});break;
+  case 'editPessoa': {const p=S.pessoas.get(id);modal(p.nome,F_PESSOA,p,v=>save('pessoas',{...p,...v},`Cadastro atualizado: ${v.nome}`),delBtn('pessoas',id)+btnIAPessoa(),{larga:true});break}
   case 'iaPessoa': preencherPessoaIA(el);break;
   case 'novoOrc': modal('Novo custo de fornecedor',F_ORC(E.id),{pagamento:'Pendente'},v=>salvarCusto(null,v));break;
   case 'editOrc': {const o=S.orcamento.get(id);modal('Custo de fornecedor',F_ORC(o.eventoId),{...o,valorFechado:o.valorFechado??(o.custoRealizado||o.custoPrevisto||'')},v=>salvarCusto(o,v),delBtn('orcamento',id));break}

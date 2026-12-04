@@ -564,3 +564,10 @@ aside .navlist::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,
 main.entra .vb.prevb .pilha{animation:cresceY .9s cubic-bezier(.2,.8,.2,1) both;transform-origin:bottom}
 @media (min-width:760px){.cliform .fld.largo2{grid-column:span 2}}
 .cliform .cnpjrow .cnpjbtn{padding:0 14px}
+
+/* formulários largos (pessoa / fornecedor): 4 colunas */
+.modal.larga .form.f4{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:14px}
+.form.f4 .fld.w2{grid-column:span 2}
+.form.f4 .fld textarea{min-height:64px}
+@media (max-width:980px){.modal.larga .form.f4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.modal.larga .form.f4{grid-template-columns:1fr}.form.f4 .fld.w2{grid-column:auto}}
