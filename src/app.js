@@ -319,6 +319,8 @@ function render(){
   if(RO_JOB){READONLY=false;RO_JOB=false} // Comercial edita os próprios jobs em qualquer status
   const _html=(MODE==='carregando'||(MODE==='db'&&!VISTO.has('eventos')))?telaCarregando():'<div class="wrap">'+(UI.view==='comercial'&&verComercial()?(UI.comOpp&&S.oportunidades.get(UI.comOpp)?renderOpp(S.oportunidades.get(UI.comOpp)):renderComercial()):UI.view==='base'&&!restrito()?renderBase():UI.view==='lixeira'&&!restrito()?renderLixeira():ev?renderEvento(ev):renderPortfolio())+'</div>';
   const _igual=soDados&&_html===render._h&&$('#main').dataset.ctx===ctxTela(); render._h=_html;
+  // animação de entrada só no 1º desenho de cada tela: se os dados chegam e a tela redesenha logo depois, nada pisca de novo
+  if(!_igual&&$('#main').dataset.ctx===ctxTela()&&$('#main').classList.contains('entra')){clearTimeout(render._ent);$('#main').classList.remove('entra')}
   if(!_igual)$('#main').innerHTML=_html;
   if(!_igual)restoreState(st);
   if($('#main').dataset.ctx!==ctxTela()){const m=$('#main');m.classList.remove('entra');void m.offsetWidth;m.classList.add('entra');clearTimeout(render._ent);render._ent=setTimeout(()=>m.classList.remove('entra'),1400)}
@@ -345,6 +347,7 @@ function ajustarKpis(){const grupos=new Map();
     els.forEach(el=>{const w=el.clientWidth,sw=el.scrollWidth;if(w>0&&sw>w+1){let f=Math.max(11,Math.floor(base*w/sw*10)/10);el.style.fontSize=f+'px';let n=0;while(el.scrollWidth>el.clientWidth+1&&f>11&&n++<20){f-=.5;el.style.fontSize=f+'px'}menor=Math.min(menor,f)}});
     els.forEach(el=>{el.style.fontSize=menor<base?menor+'px':''})})}
 addEventListener('resize',()=>{clearTimeout(ajustarKpis._t);ajustarKpis._t=setTimeout(ajustarKpis,100)});
+if(document.fonts&&document.fonts.load)['400 1em "IBM Plex Sans"','500 1em "IBM Plex Sans"','600 1em "IBM Plex Sans"','400 1em "IBM Plex Mono"','500 1em "IBM Plex Mono"','700 1em "Bricolage Grotesque"'].forEach(f=>document.fonts.load(f).catch(()=>{})); // todas as fontes prontas desde o início: trocar de tela não troca a fonte
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>ajustarKpis());
 function eventosOrdenados(){return list('eventos').filter(e=>!soComercial()||jobDoVendedor(e)).sort((a,b)=>(a.data||'9').localeCompare(b.data||'9'))}
 function renderNav(){
