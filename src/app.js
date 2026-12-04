@@ -949,6 +949,10 @@ document.addEventListener('click',async e=>{
   case 'planDup': {const b=S.planilhas.get(id);if(b)planNova(E,b);break}
   case 'planAbrir': UI.planEdit=id;render();$('main').scrollTop=0;break;
   case 'planFechar': UI.planEdit=null;render();break;
+  case 'planPDF': {const pl=S.planilhas.get(id);if(pl)await escolherPDF(pl);break}
+  case 'planPDFgerar': {const pl=S.planilhas.get(id);const op={enc:$('#ppEnc').checked,opc:$('#ppOpc').checked,det:$('#ppDet').checked,pagamento:$('#ppPag').value};
+    if(pl&&!READONLY&&String(pl.pagamento||'')!==op.pagamento)save('planilhas',{...pl,pagamento:op.pagamento},null).catch(()=>{});fechar();const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:30px">Montando a proposta…</p>');if(pl)await gerarPropostaPDF(pl,op,w);break}
+  case 'propCfg': await modalPropCfg();break;
   case 'planExport': {const pl=S.planilhas.get(id);if(pl)exportarPlan(pl,el);break}
   case 'planVersao': {const pl=S.planilhas.get(id);if(pl){el.disabled=true;await gerarVersaoPlan(pl);el.disabled=false}break}
   case 'planAddItem': {const pl=plAtual();if(!pl)break;const c=el.dataset.c;const idx=pl.itens.map(i=>i.c).lastIndexOf(c);const it=novoItem(c);pl.itens.splice(idx+1,0,it);plMudou(pl,true);setTimeout(()=>plFocoNovo(it.id),30);break}
@@ -1137,12 +1141,127 @@ function calcPlan(pl){
 function cabPadrao(ev){const b=ev.briefing||{},d=diasAte(ev.data);
   return {emissor:'BFrees',cliente:(ev.clienteDados||{}).razaoSocial||ev.cliente||'',evento:ev.nome||'',proposta:ev.proposta||'',dataEvento:ev.data?fd(ev.data):'',prazo:d===null?'':d>180?'Mais de 6 meses':d>90?'De 3 a 6 meses':d>30?'De 1 a 3 meses':'Menos de 1 mês',local:ev.local||'',diasEvento:'',montagem:'',desmontagem:'',publico:b.pax||'',area:'',padrao:''}}
 const CAB=[['emissor','Empresa emissora'],['cliente','Cliente'],['evento','Evento'],['proposta','Proposta Nº'],['dataEvento','Data do evento'],['prazo','Prazo até o evento'],['local','Local'],['diasEvento','Dias de evento'],['montagem','Dias de montagem'],['desmontagem','Dias de desmontagem'],['publico','Público estimado'],['area','Área da estrutura'],['padrao','Padrão de entrega']];
+/* ============ PROPOSTA EM PDF (BFrees) a partir da planilha do HUB ============ */
+const PROP_PADRAO={
+  empresa:'BFREES CRIACAO E EXECUCAO LTDA',cnpj:'58.257.464/0001-68',site:'www.bfrees.com.br',endereco:'',email:'',telefone:'',
+  validadeDias:15,
+  apresentacao:'Agradecemos a oportunidade de apresentar esta proposta. A seguir estão os itens, quantidades e valores para a realização do evento, de acordo com o briefing recebido. Estamos à disposição para ajustar o que for necessário.',
+  pagamento:'50% na aprovação da proposta e 50% até 5 (cinco) dias antes da data do evento.\nPagamento por transferência bancária, PIX ou boleto, mediante emissão de nota fiscal e/ou nota de débito.',
+  observacoes:'Valores em reais (R$). O total geral já inclui honorários, custo financeiro e impostos, conforme o resumo.\nItens marcados como NF são faturados por nota fiscal de serviço; itens ND, por nota de débito (reembolso de despesas).\nItens opcionais não estão somados ao total e podem ser incluídos mediante aprovação.\nAlterações de escopo, quantidades, datas ou local após a aprovação podem alterar os valores.\nNão estão inclusos, salvo quando descritos nesta proposta: taxas do local, ECAD, alvarás e licenças, energia elétrica e gerador.\nA reserva de fornecedores e datas é confirmada somente após o aceite e o pagamento da primeira parcela.\nEm caso de cancelamento, os custos já assumidos com fornecedores serão cobrados conforme o contrato.'};
+async function lerPropCfg(){let c={};if(DB){try{const d=await DB.collection('config').doc('proposta').get();if(d.exists)c=d.data()||{}}catch(e){}}return {...PROP_PADRAO,...c}}
+async function modalPropCfg(){
+  if(!ISOWNER)return;const c=await lerPropCfg();
+  modal('Padrões da proposta (BFrees)',[
+    {k:'_a',t:'sep',l:'Rodapé e dados da empresa',larga:true},
+    {k:'empresa',l:'Razão social',w2:true},{k:'cnpj',l:'CNPJ'},{k:'site',l:'Site'},
+    {k:'endereco',l:'Endereço (opcional)',w2:true},{k:'email',l:'E-mail comercial (opcional)',t:'email'},{k:'telefone',l:'Telefone (opcional)'},
+    {k:'_b',t:'sep',l:'Textos padrão'},
+    {k:'validadeDias',l:'Validade da proposta (dias)',t:'number'},
+    {k:'apresentacao',l:'Apresentação (abre a proposta)',t:'textarea'},
+    {k:'pagamento',l:'Condições de pagamento padrão (ponto de partida; cada proposta pode ajustar as suas)',t:'textarea'},
+    {k:'observacoes',l:'Observações gerais (uma por linha)',t:'textarea'}],c,async v=>{
+      const nv={...c,...v,validadeDias:Math.max(1,parseInt(v.validadeDias,10)||15),atualizadoEm:Date.now()};
+      try{await DB.collection('config').doc('proposta').set(nv);toast('Padrões da proposta salvos.')}catch(e){toast('Não foi possível salvar. Só o administrador pode alterar.');return false}});
+}
+async function escolherPDF(pl){
+  const cfg=await lerPropCfg(),pag=pl.pagamento!=null&&String(pl.pagamento).trim()?pl.pagamento:cfg.pagamento;
+  bkModal(`<h2>Proposta em PDF</h2><p class="small muted" style="margin-top:0">Gerada a partir da planilha <b>${esc(pl.nome||'sem nome')}</b>. Custo interno e margem nunca aparecem.</p>
+   <label class="row" style="gap:8px;margin:10px 0"><input type="checkbox" id="ppEnc" checked> Mostrar honorários, custo financeiro e impostos separados no resumo</label>
+   <label class="row" style="gap:8px;margin:10px 0"><input type="checkbox" id="ppOpc" checked> Listar os itens opcionais (sem somar ao total)</label>
+   <label class="row" style="gap:8px;margin:10px 0"><input type="checkbox" id="ppDet" checked> Mostrar o detalhamento de cada item</label>
+   <label for="ppPag" style="display:block;font-weight:600;margin:14px 0 4px">Condições de pagamento desta proposta <span class="small muted" style="font-weight:400">(uma por linha; fica salva nesta planilha)</span></label>
+   <textarea id="ppPag" style="width:100%;min-height:90px">${esc(pag||'')}</textarea>
+   <div class="small muted" style="margin-top:4px">${pl.pagamento!=null&&String(pl.pagamento).trim()?'Texto já ajustado para esta planilha.':'Começa com o texto padrão. Ajuste o prazo e a forma combinados com este cliente.'}</div>
+   <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-act="planPDFgerar" data-id="${esc(pl.id)}">Gerar PDF</button></div>`);
+}
+const DATAURL={};
+async function comoDataUrl(cam){if(DATAURL[cam])return DATAURL[cam];try{const r=await fetch(cam);if(!r.ok)throw 0;const b=await r.blob();
+  DATAURL[cam]=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)})}catch(e){DATAURL[cam]=new URL(cam,location.href).href}return DATAURL[cam]}
+async function gerarPropostaPDF(pl,op,w){
+  const ev=S.eventos.get(pl.eventoId)||{},cfg=await lerPropCfg(),C=calcPlan(pl),cab={...cabPadrao(ev),...(pl.cab||{})},cd=ev.clienteDados||{};
+  const tx={fee:(+pl.taxas?.fee||0),fin:(+pl.taxas?.fin||0),tax:(+pl.taxas?.tax||0)};
+  const hoje=new Date(),val=new Date(hoje.getTime()+(+cfg.validadeDias||15)*864e5),dt=d=>d.toLocaleDateString('pt-BR');
+  const R=v=>'R$ '+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const qf=v=>(+v||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+  const linhasTxt=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const opcV=it=>r2((+it.q||0)*(+it.p||0)*(+it.u||0));
+  let opcTot=0;
+  const cats=C.cats.map(cg=>{const rows=cg.rows.filter(r=>r.inc||op.opc);if(!rows.length)return '';
+    const soOpc=rows.every(r=>!r.inc);
+    return `<tr class="cat"><td>${cg.num}</td><td colspan="4">${esc(cg.cn)}</td><td class="r">${soOpc?'<small>opcional</small>':R(op.enc?cg.sub:cg.tot)}</td></tr>`+rows.map(r=>{const it=r.it;
+      if(!r.inc){const v=opcV(it);opcTot+=v;return `<tr class="opc"><td>${r.num}</td><td><b>${esc(it.n||'')}</b> <span class="tag">Opcional</span>${op.det&&it.d?`<div class="det">${esc(it.d)}</div>`:''}</td><td class="r">${qf(it.q)}${it.t?` <small>${esc(it.t)}</small>`:''}</td><td class="r">${qf(it.p)}</td><td class="r">${R(it.u)}</td><td class="r"><small>não somado</small><br>${R(v)}</td></tr>`}
+      return `<tr><td>${r.num}</td><td><b>${esc(it.n||'')}</b>${it.nota?` <span class="tag">${esc(it.nota)}</span>`:''}${op.det&&it.d?`<div class="det">${esc(it.d)}</div>`:''}</td><td class="r">${qf(it.q)}${it.t?` <small>${esc(it.t)}</small>`:''}</td><td class="r">${qf(it.p)}</td><td class="r">${R(it.u)}</td><td class="r">${R(op.enc?r.sub:r.tot)}</td></tr>`}).join('')}).join('');
+  const res=op.enc?`<tr><td>Subtotal dos itens</td><td class="r">${R(C.sub)}</td></tr>${C.fee?`<tr><td>Honorários${tx.fee?` (${qf(tx.fee)}%)`:''}</td><td class="r">${R(C.fee)}</td></tr>`:''}${C.fin?`<tr><td>Custo financeiro${tx.fin?` (${qf(tx.fin)}%)`:''}</td><td class="r">${R(C.fin)}</td></tr>`:''}${C.tax?`<tr><td>Impostos</td><td class="r">${R(C.tax)}</td></tr>`:''}`:'';
+  const nfnd=C.nf&&C.nd?`<p class="mini">Faturamento: ${R(C.nf)} por nota fiscal (NF) e ${R(C.nd)} por nota de débito (ND).</p>`:'';
+  const F={};for(const f of ['bricolage-latin.woff2','plex-sans-400.woff2','plex-sans-500.woff2','plex-sans-600.woff2'])F[f]=await comoDataUrl('/fonts/'+f);
+  const logo=await comoDataUrl('/marca/bfrees-logo.png'),fonte=p=>F[p];
+  const contato=[cd.contatoNome,cd.contatoCargo].filter(Boolean).join(' · ');
+  const info=[['Cliente',cd.razaoSocial||cab.cliente||ev.cliente],['Contato',contato],['E-mail',cd.contatoEmail],['Evento',cab.evento||ev.nome],['Data do evento',cab.dataEvento],['Local',cab.local],['Público estimado',cab.publico]].filter(([,v])=>v);
+  const rod=[cfg.empresa,cfg.cnpj&&('CNPJ '+cfg.cnpj),cfg.endereco,cfg.telefone,cfg.email,cfg.site].filter(Boolean).map(esc).join('  ·  ');
+  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Proposta ${esc(cab.proposta||'')} · ${esc(cab.evento||ev.nome||'')} · BFrees</title><style>
+@font-face{font-family:"Bricolage Grotesque";font-weight:200 800;src:url(${fonte('bricolage-latin.woff2')}) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:400;src:url(${fonte('plex-sans-400.woff2')}) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:500;src:url(${fonte('plex-sans-500.woff2')}) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:600;src:url(${fonte('plex-sans-600.woff2')}) format("woff2")}
+@page{size:A4;margin:14mm 14mm 20mm}
+*{box-sizing:border-box}body{margin:0;font:400 10pt/1.45 "IBM Plex Sans",system-ui,sans-serif;color:#24204E;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#f1f1f5}
+.pg{max-width:210mm;margin:0 auto;background:#fff;padding:0 0 10mm}
+.cab{background:#24204E;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:9mm 10mm;border-bottom:4px solid #E8810A}
+.cab img{height:22mm}.cab .t{text-align:right}.cab .t h1{font:700 17pt/1.1 "Bricolage Grotesque",sans-serif;margin:0 0 2mm;letter-spacing:.02em}
+.cab .t div{font-size:9pt;opacity:.85}
+.cnt{padding:7mm 10mm 0}
+.info{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm 6mm;border:1px solid #e3e2ee;border-radius:3mm;padding:4mm 5mm;margin-bottom:6mm}
+.info div small{display:block;font-size:7.5pt;text-transform:uppercase;letter-spacing:.06em;color:#77787B}.info div b{font-weight:500}
+h2{font:700 12pt "Bricolage Grotesque",sans-serif;margin:7mm 0 3mm;color:#24204E;display:flex;align-items:center;gap:3mm}
+h2:before{content:"";width:4mm;height:4mm;background:#E8810A;border-radius:1mm}
+p{margin:0 0 3mm}
+table{width:100%;border-collapse:collapse;font-size:9pt}
+th{font-size:7.5pt;text-transform:uppercase;letter-spacing:.05em;color:#77787B;text-align:left;border-bottom:1.5px solid #24204E;padding:2mm 1.5mm;font-weight:600}
+td{padding:2mm 1.5mm;border-bottom:1px solid #ececf3;vertical-align:top}
+.r{text-align:right;white-space:nowrap}
+tr.cat td{background:#f3f2f9;font-weight:600;border-bottom:none}
+tr.opc td{color:#77787B;font-style:italic}
+.det{color:#55566a;font-size:8.3pt;margin-top:.8mm;white-space:pre-line}
+small{font-size:7.5pt;color:#77787B}
+.tag{display:inline-block;font:600 6.8pt/1 "IBM Plex Sans";letter-spacing:.04em;color:#E8810A;border:1px solid #E8810A;border-radius:1mm;padding:.6mm 1.2mm;margin-left:1mm;vertical-align:1px;font-style:normal}
+.res{width:92mm;margin:5mm 0 0 auto}.res td{font-size:9.5pt}
+.tot{background:#24204E;color:#fff;border-radius:2mm;display:flex;justify-content:space-between;align-items:center;padding:4mm 5mm;margin:2mm 0 0 auto;width:92mm}
+.tot span{font-size:8pt;text-transform:uppercase;letter-spacing:.08em;opacity:.85}.tot b{font:700 15pt "Bricolage Grotesque",sans-serif}
+.mini{font-size:8pt;color:#77787B;text-align:right;margin-top:2mm}
+ul{margin:0;padding-left:5mm}li{margin:0 0 1.5mm}
+.ass{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:16mm}.ass div{border-top:1px solid #24204E;padding-top:2mm;font-size:8.5pt;color:#55566a}
+.pgw{width:100%;border-collapse:collapse}.pgw>tbody>tr>td,.pgw>tfoot>tr>td{padding:0;border:0}
+.rod{text-align:center;font-size:7.5pt;color:#77787B;border-top:1px solid #e3e2ee;padding:2mm 10mm 0;margin-top:6mm}
+.barra{position:sticky;top:0;background:#24204E;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:center;font:500 13px "IBM Plex Sans",sans-serif;z-index:5}
+.barra button{font:600 13px "IBM Plex Sans";background:#E8810A;color:#fff;border:0;border-radius:8px;padding:8px 16px;cursor:pointer}
+@media print{.barra{display:none}body{background:#fff}.pg{max-width:none;padding:0}}
+tr,.info,.tot,.res{break-inside:avoid}h2{break-after:avoid}
+</style></head><body>
+<div class="barra">Confira a proposta e clique em <b>Salvar em PDF</b> (no destino da impressão, escolha "Salvar como PDF").<button onclick="print()">Salvar em PDF</button></div>
+<div class="pg"><table class="pgw"><tfoot><tr><td><div class="rod">${rod}</div></td></tr></tfoot><tbody><tr><td><div class="cab"><img src="${logo}" alt="BFrees"><div class="t"><h1>PROPOSTA COMERCIAL</h1>${cab.proposta?`<div>Nº <b>${esc(cab.proposta)}</b></div>`:''}<div>Emitida em ${dt(hoje)} · válida até ${dt(val)}</div></div></div>
+<div class="cnt">
+<div class="info">${info.map(([k,v])=>`<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
+${cfg.apresentacao?`<p>${esc(cfg.apresentacao)}</p>`:''}
+<h2>Itens da proposta</h2>
+<table><thead><tr><th style="width:9mm">Nº</th><th>Descrição</th><th class="r">Qtd.</th><th class="r">Per.</th><th class="r">Valor unit.</th><th class="r">${op.enc?'Subtotal':'Total'}</th></tr></thead><tbody>${cats}</tbody></table>
+${op.enc?`<table class="res"><tbody>${res}</tbody></table>`:''}
+<div class="tot"><span>Total geral</span><b>${R(C.tot)}</b></div>
+${nfnd}${opcTot?`<p class="mini">Itens opcionais listados (não somados): ${R(opcTot)}.</p>`:''}
+${linhasTxt(op.pagamento??cfg.pagamento).length?`<h2>Condições de pagamento</h2><ul>${linhasTxt(op.pagamento??cfg.pagamento).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+<h2>Validade</h2><p>Esta proposta é válida por ${+cfg.validadeDias||15} dias, até ${dt(val)}.</p>
+${linhasTxt(cfg.observacoes).length?`<h2>Observações</h2><ul>${linhasTxt(cfg.observacoes).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+<div style="break-inside:avoid"><h2>De acordo</h2><p class="mini" style="text-align:left">Ao assinar, o cliente aprova os itens, valores e condições desta proposta.</p>
+<div class="ass"><div>${esc(cfg.empresa)}</div><div>${esc(cd.razaoSocial||cab.cliente||'Cliente')}<br>Nome, cargo e data</div></div></div>
+</div></td></tr></tbody></table></div></body></html>`;
+  if(!w){toast('O navegador bloqueou a nova aba. Permita pop-ups para o HUB e tente de novo.',8000);return}
+  w.document.open();w.document.write(html);w.document.close();
+}
 function blocoPlanilhas(ev){
   const P=list('planilhas',ev.id).sort((a,b)=>(b.atualizadoEm||0)-(a.atualizadoEm||0));
-  return `<div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Planilha do cliente (montar no hub)</h3><span class="pill acc">${P.length}</span><span class="spacer"></span><button class="btn pri" data-act="planNova" data-ro>+ Nova planilha</button></div>
+  return `<div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Planilha do cliente (montar no hub)</h3><span class="pill acc">${P.length}</span><span class="spacer"></span>${ISOWNER?'<button class="btn" data-act="propCfg" title="Logo, rodapé, condições de pagamento, validade e observações">Padrões da proposta</button>':''}<button class="btn pri" data-act="planNova" data-ro>+ Nova planilha</button></div>
    <p class="small muted" style="margin:0 0 10px">Monte o orçamento on-line no mesmo modelo da planilha BFrees (NF/ND, honorários, custo financeiro e impostos) e exporte o Excel para enviar ao cliente.</p>
    ${P.length?`<div class="tblwrap"><table><thead><tr><th>Planilha</th><th class="r">Itens</th><th class="r">Total geral</th><th>Criada por</th><th>Última atualização por</th><th>Atualizada em</th><th></th></tr></thead><tbody>${P.map(pl=>{const c=calcPlan(pl);return `<tr><td><button class="btn sm ghost" style="color:var(--accent);padding:0;font-weight:600" data-act="planAbrir" data-id="${pl.id}">${esc(pl.nome)}</button>${pl.versaoN?`<div class="small muted">gerou a versão v${pl.versaoN}</div>`:''}</td><td class="r num">${c.itens}</td><td class="r num"><b>${brl2(c.tot)}</b></td><td class="small">${pl.criadoPor?`<span data-uid="${esc(pl.criadoPor)}" data-suf=""></span>`:'—'}<div class="muted mono">${pl.criadoEm?fdt(pl.criadoEm):''}</div></td><td class="small">${(pl.atualizadoPor||pl.criadoPor)?`<span data-uid="${esc(pl.atualizadoPor||pl.criadoPor)}" data-suf=""></span>`:'—'}</td><td class="small mono">${fdt(pl.atualizadoEm||Date.now())}</td>
-     <td class="r" style="white-space:nowrap"><button class="btn sm" data-act="planAbrir" data-id="${pl.id}">Abrir</button><button class="btn sm" data-act="planExport" data-id="${pl.id}">⬇ Excel</button><button class="btn sm" data-act="planDup" data-id="${pl.id}" data-ro>Duplicar</button><button class="btn sm ghost" style="color:var(--crit)" data-act="del" data-c="planilhas" data-id="${pl.id}" data-ro>Excluir</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted small" style="margin:0">Nenhuma planilha montada ainda.</p>'}
+     <td class="r" style="white-space:nowrap"><button class="btn sm" data-act="planAbrir" data-id="${pl.id}">Abrir</button><button class="btn sm" data-act="planExport" data-id="${pl.id}">⬇ Excel</button><button class="btn sm" data-act="planPDF" data-id="${pl.id}">📄 Proposta PDF</button><button class="btn sm" data-act="planDup" data-id="${pl.id}" data-ro>Duplicar</button><button class="btn sm ghost" style="color:var(--crit)" data-act="del" data-c="planilhas" data-id="${pl.id}" data-ro>Excluir</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted small" style="margin:0">Nenhuma planilha montada ainda.</p>'}
   </div>`;
 }
 function catalogoItens(){ // itens já usados em outras planilhas: autopreenchimento
@@ -1180,7 +1299,7 @@ function editorPlanilha(ev,pl){
   const tabela=`<div class="pl-wrap" id="plWrap" data-keepscroll><table class="pl-tbl" style="min-width:${largura}px"><colgroup>${vis.map(c=>`<col style="width:${c[2]}px">`).join('')}<col style="width:92px"></colgroup><thead><tr>${vis.map(([k,l])=>`<th ${k==='cf'?'title="Custo financeiro: S = aplica, N = não aplica"':''}>${l}</th>`).join('')}<th></th></tr></thead><tbody>${linhas}
     <tr class="tot"><td colspan="${nv}">TOTAIS</td>${vv.map(k=>`<td class="r" id="pt2_${k}">${brl2(C[k])}</td>`).join('')}<td></td></tr></tbody></table></div>`;
   return `<div class="row"><button class="btn ghost" data-act="planFechar">← Orçamento</button><input id="plNome" class="btn" style="font-weight:700;font-size:16px;min-width:280px" value="${esc(pl.nome)}" ${ro?'readonly':''} aria-label="Nome da planilha"><span class="savest" id="plSave">${PLSAVE.txt||'Salvo'}</span><span class="small muted">${pl.criadoPor?`Criada por <b data-uid="${esc(pl.criadoPor)}" data-suf=""></b>`:''}${pl.atualizadoPor?` · última atualização por <b data-uid="${esc(pl.atualizadoPor)}" data-suf=""></b>`:''}</span><span class="spacer"></span>
-    <button class="btn" data-act="planExport" data-id="${pl.id}">⬇ Exportar Excel</button>${ro?'':`<button class="btn pri" data-act="planVersao" data-id="${pl.id}" title="Registra esta planilha como nova versão da proposta, para comparar">Gerar versão da proposta</button>`}</div>
+    <button class="btn" data-act="planExport" data-id="${pl.id}">⬇ Exportar Excel</button><button class="btn" data-act="planPDF" data-id="${pl.id}">📄 Proposta PDF</button>${ro?'':`<button class="btn pri" data-act="planVersao" data-id="${pl.id}" title="Registra esta planilha como nova versão da proposta, para comparar">Gerar versão da proposta</button>`}</div>
    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
     <div class="card kpi"><span class="v" id="pt_tot">${brl2(C.tot)}</span><span class="l">Total geral (com taxas e impostos)</span></div>
     <div class="card kpi"><span class="v" id="pt_sub">${brl2(C.sub)}</span><span class="l">Subtotal dos itens inclusos</span></div>
