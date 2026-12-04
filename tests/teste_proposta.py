@@ -43,12 +43,15 @@ with sync_playwright() as p:
   ok('BF-2027-014' in t and 'Mariana Souza' in t and 'CNPJ 58.257.464/0001-68' in t,'número, contato e rodapé da BFrees')
   ok(w.evaluate("document.querySelector('.cab img').src.startsWith('data:image/png')"),'logo embutido')
   ok('margem' not in t.lower() and 'custo interno' not in t.lower(),'sem custo interno nem margem')
-  pg.wait_for_timeout(500)
+  try: pg.wait_for_function("S.planilhas.get('pl1').pagamento", timeout=5000)
+  except Exception: pass
   ok(pg.evaluate("S.planilhas.get('pl1').pagamento")=='30% no aceite\n70% em 28 dias após o evento','condições ficam salvas na planilha')
   w.close();pg.click('[data-act=planPDF] >> nth=0');pg.wait_for_selector('#ppPag')
   ok(pg.input_value('#ppPag').startswith('30% no aceite'),'na próxima vez, abre com o texto desta planilha')
   pg.click('#modal [data-act=fechar] >> nth=0');pg.click('[data-act=propCfg]');pg.wait_for_selector('#m_validadeDias')
-  pg.fill('#m_validadeDias','10');pg.click('#mform button[type=submit]');pg.wait_for_timeout(500)
+  pg.fill('#m_validadeDias','10');pg.click('#mform button[type=submit]')
+  try: pg.wait_for_function("[...window.__SB.docs.values()].some(r=>r.col==='config'&&r.id==='proposta')", timeout=5000)
+  except Exception: pass
   ok(pg.evaluate("[...window.__SB.docs.values()].find(r=>r.col==='config'&&r.id==='proposta')?.data.validadeDias")==10,'padrões salvos em config/proposta')
   ok(not errs,'sem erros de JavaScript '+str(errs[:2]))
   b.close()
